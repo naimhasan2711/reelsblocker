@@ -19,6 +19,13 @@ naming:
     constantPattern: '[A-Z][A-Za-z0-9_]*'
 
 style:
+  ReturnCount:
+    # Early-return guard clauses are the house style for validation and hot-path short-circuits.
+    max: 3
+    excludeGuardClauses: true
+    excludeReturnFromLambda: true
+  MaxLineLength:
+    maxLineLength: 120
   MagicNumber:
     excludes: ['**/test/**', '**/androidTest/**', '**/designsystem/**', '**/*.kts']
     ignorePropertyDeclaration: true
@@ -54,8 +61,6 @@ style:
 formatting:
   # ktlint itself runs via the ktlint Gradle plugin with .editorconfig; keep detekt-formatting aligned.
   android: true
-  MaximumLineLength:
-    maxLineLength: 120
   # ktlint (android_studio style, run by the ktlint plugin) is the formatting authority; rules whose
   # defaults disagree with it are turned off here to avoid contradictory findings.
   FunctionSignature:
@@ -66,5 +71,9 @@ formatting:
     active: false
   ImportOrdering:
     active: false
+  Indentation:
+    active: false
+  MaximumLineLength:
+    active: false # duplicate of style.MaxLineLength
   FunctionNaming:
     ignoreWhenAnnotatedWith: ['Composable']

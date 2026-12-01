@@ -1,0 +1,47 @@
+package com.nakibul.hassan.reelsblocker.blocker.engine.screen
+
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.TextSource
+import java.time.Duration
+
+/** Accessibility event types the service forwards (brief §3.3). */
+enum class EventKind {
+    WINDOW_STATE_CHANGED,
+    WINDOW_CONTENT_CHANGED,
+    VIEW_SCROLLED,
+
+    /** Synthetic: the engine asked to look again (dwell timer or escalation re-check). */
+    RECHECK
+}
+
+/**
+ * Scroll position from `TYPE_VIEW_SCROLLED`. In a paged feed the event reports the first/last
+ * visible item; a settled page shows exactly one item, so `fromIndex == toIndex`.
+ */
+data class ScrollInfo(val fromIndex: Int, val toIndex: Int, val itemCount: Int) {
+    val isSettled: Boolean get() = fromIndex >= 0 && fromIndex == toIndex
+}
+
+/** Event metadata only — never screen content. [at] is elapsed realtime. */
+data class ScreenEvent(
+    val packageName: String,
+    val kind: EventKind,
+    val at: Duration,
+    /** Only for scroll events from one of the target's feed containers. */
+    val scroll: ScrollInfo? = null
+)
+
+/**
+ * Read-only, lazy view of the current window, implemented by the service adapter over
+ * `AccessibilityNodeInfo` (view-ID lookups only, never a full-tree walk) and by test fixtures.
+ * Strings returned here stay inside the engine for the duration of one evaluation and are never
+ * stored, logged or sent (THREAT_MODEL I1).
+ */
+interface ScreenQuery {
+    fun hasViewId(fullViewId: String): Boolean
+
+    /** First non-empty [source] value on the node with [fullViewId] or its close descendants (depth ≤ 2). */
+    fun readText(
+        fullViewId: String,
+        source: TextSource
+    ): String?
+}

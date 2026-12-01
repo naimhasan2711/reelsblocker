@@ -22,4 +22,10 @@ interface TimeSource {
     fun zone(): ZoneId
 
     fun bootCount(): Int
+
+    /**
+     * True when the device takes its wall clock from the network (`Settings.Global.AUTO_TIME`).
+     * Wall-clock progress across a reboot is only fully trusted in that case (ADR-012a).
+     */
+    fun autoTimeEnabled(): Boolean
 }

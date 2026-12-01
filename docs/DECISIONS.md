@@ -102,11 +102,44 @@ Format: Context → Decision → Consequences. ADR-001…021 were accepted at th
 
 ### ADR-024 — Coverage ratchet (P0)
 **Context:** Brief §8 asks for ≥ 70 % overall coverage, but the P0 skeleton is mostly Compose shell code whose UI tests arrive in P3.
-**Decision:** The overall Kover rule reads `reels.coverage.overallMin` (P0 = 30, P1 = 50, P3+ = 70; never lowered). `core:domain` and `blocker:engine` enforce 85 % from P0. Generated code (Hilt, Compose singletons, BuildConfig, R) and `@Preview` functions are excluded.
+**Decision:** The overall Kover rule reads `reels.coverage.overallMin` (P0 = 30; raised to the brief's 70 in P1 once real logic landed; never lowered). `core:domain` and `blocker:engine` enforce 85 % from P0. Generated code (Hilt, Compose singletons, BuildConfig, R) and `@Preview` functions are excluded.
 
 ### ADR-025 — Dependency-analysis plugin deferred (P0)
-**Decision:** The custom `checkModuleGraph` task enforces the architecture rules now. The `com.autonomousapps.dependency-analysis` plugin (unused/misdeclared deps) is evaluated against AGP 9.5 in P1 and only added if it runs cleanly with the configuration cache.
+**Decision:** The custom `checkModuleGraph` task enforces the architecture rules. The `com.autonomousapps.dependency-analysis` plugin (unused/misdeclared deps) is evaluated in P2, when the Android modules gain real dependencies, and only added if it runs cleanly with AGP 9.5 and the configuration cache.
 
 ### ADR-026 — Gradle dependency verification with platform-specific trust (P0)
 **Context:** `gradle/verification-metadata.xml` pins SHA-256 checksums for every resolved artifact. A few artifacts differ per OS (e.g. `aapt2`, `protoc` native binaries), so metadata generated on one OS fails on another.
 **Decision:** Verification is strict for every artifact. For OS-specific artifacts (`com.android.tools.build:aapt2`) the Linux and macOS checksums are added manually from Google Maven next to the generated Windows one (the Windows hash was cross-checked against a direct download). No artifact is trusted by coordinates alone. Metadata is regenerated in the same PR as any dependency change (CONTRIBUTING.md; Renovate post-upgrade task).
+
+### ADR-012a — Trusting wall-clock progress across reboots only with network time (P1)
+**Context:** After a reboot, elapsed realtime restarts, so remaining lock time must come from the wall clock — which the user can change.
+**Decision:** `TrustedClock.remaining()` credits wall-clock time since the last checkpoint in full when `Settings.Global.AUTO_TIME` is on; otherwise the credit is capped at uptime + 30 min. Within one boot only elapsed realtime is used (wall changes in either direction are ignored). Deadlines are re-checkpointed on boot, on clock changes and at least every 15 min (`CheckpointDeadlinesUseCase`).
+**Consequences:** Reboot + manual clock jump can shorten a lock by at most ~30 min plus the checkpoint interval; an honest user with auto time gets correct behavior even when the phone was off for hours.
+
+### ADR-012b — Trusted period rollover with a 3 h tolerance (P1)
+**Context:** Resetting daily counters purely from the wall clock lets a user skip ahead a day; using only a trusted deadline breaks time-zone travel.
+**Decision:** `UsageCounter.periodEnds` is a `TrustedDeadline` to the next reset. A new period starts when that deadline passes, or when the wall-clock period label changes *and* the deadline is ≤ 3 h away. An active lock survives rollover and ends only by its own deadline.
+**Consequences:** DST (±1 h) and most travel roll over correctly; a manual clock change gains at most 3 h of counter reset. Changing the reset time in settings must recompute `periodEnds` (BACKLOG).
+
+### ADR-027 — Shorts identity: strong fingerprint > feed index > weak fingerprint (P1)
+**Context:** On YouTube 21.47 the Shorts overlay exposes almost no text to accessibility; the only per-Short value is the time-bar description, whose total duration is shared by many Shorts. A duration-keyed LRU would undercount badly.
+**Decision:** See DETECTION_RULES §4. Weak fingerprints are change-detection only; de-dup in the app uses the settled feed index within a visit; browsers use a strong hash of the `/shorts/<id>`.
+**Consequences:** Swiping back within a visit never double-counts; returning to an old Short in a *later* app visit counts again (accepted; within ±1 acceptance tolerance for typical use). Real `TYPE_VIEW_SCROLLED` indices must be verified on device in P2.
+
+### ADR-028 — Escalation timing vs. the 800 ms debounce (P1)
+**Context:** The brief asks for ≤ 1 action per 800 ms *and* HOME escalation ~400 ms after a failed BACK, within a 500 ms budget.
+**Decision:** The 800 ms debounce applies between blocking *episodes*. Within one episode, actions are spaced 400 ms: BACK, BACK, HOME, then stop with an `EscalationExhausted` health event. Lock episodes repeat `LockApp` up to 3 times. An episode ends when the screen is no longer a Short or after 5 s without action. A stronger action (e.g. a lock arriving mid-episode) starts immediately.
+**Consequences:** Never more than one action per 400 ms, never an endless loop, and shared-link Shorts escalate to HOME within ~800 ms.
+
+### ADR-029 — Remote rules can't target arbitrary apps or sites (P1)
+**Context:** A compromised rules channel could otherwise send BACK on a banking app or block any website.
+**Decision:** `APP` targets must have a `youtube` package segment; YouTube hosts are limited to a built-in allowlist; regexes only refine matches on those hosts; view ids must belong to the target package. Browsers may be any package (so new browsers can be added remotely), but they can only ever react to YouTube URLs.
+**Consequences:** Worst case from malicious-but-signed rules is blocking YouTube itself.
+
+### ADR-030 — A limit lock overrides schedules (P1)
+**Decision:** State precedence is Off → Pending → LockedOut → OutsideSchedule → mode. Once the user hits their limit, YouTube stays locked until the lock ends even if the schedule window closes.
+
+### ADR-031 — Lazy `ScreenQuery` instead of an eager snapshot (P1)
+**Context:** The brief's `ScreenSnapshot` would make the adapter collect every possibly-needed value up front.
+**Decision:** The engine receives a `ScreenEvent` (metadata only) plus a `ScreenQuery` it can ask for specific view ids / texts. The adapter implements it with targeted lookups. Strings returned stay inside one evaluation; engine outputs and persisted types are guarded by `PrivacyTest` to contain no strings.
+**Consequences:** Fewer node lookups on the hot path (short-circuit scoring); the same detectors run against `uiautomator` fixtures in JVM tests.

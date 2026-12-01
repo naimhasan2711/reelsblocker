@@ -1,0 +1,46 @@
+package com.nakibul.hassan.reelsblocker.core.model
+
+import java.time.Duration
+
+/**
+ * The single answer to "should we block right now?" (brief §3.2). Produced only by
+ * `BlockingStateCalculator`; UI, service, tile and widget all observe the same value.
+ */
+sealed interface BlockingState {
+    /** Master switch off: the service does nothing beyond reading this cached value. */
+    data object Off : BlockingState
+
+    /** Switched on, waiting for the activation delay. */
+    data class Pending(val remaining: Duration) : BlockingState
+
+    /** Switched on, but outside every configured schedule window. */
+    data object OutsideSchedule : BlockingState
+
+    /** Blocking is live. */
+    sealed interface Active : BlockingState {
+        /** Mode A: every Short is blocked. */
+        data object AllShorts : Active
+
+        /** Mode B, before the lock engages. */
+        data class Counting(
+            val count: Int,
+            val limit: Int,
+            val minWatch: Duration,
+            val onLimit: LimitAction,
+            /** True when the next unseen Short must trigger the lock (count ≥ limit, OnNextShort). */
+            val lockOnNextShort: Boolean,
+            /** True when the next counted Short reaches the limit and must lock at once (AtLimit). */
+            val lockOnNextCount: Boolean,
+            /** True when the remaining count is at or below the highest warning threshold. */
+            val warning: Boolean
+        ) : Active {
+            val remaining: Int get() = (limit - count).coerceAtLeast(0)
+        }
+
+        /** Mode C, before the allowance runs out. */
+        data class Allowance(val remaining: Duration, val total: Duration, val warning: Boolean) : Active
+    }
+
+    /** A limit was reached; [action] applies until the lock ends. */
+    data class LockedOut(val remaining: Duration, val action: LimitAction) : BlockingState
+}

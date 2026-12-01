@@ -21,9 +21,10 @@ stores screen content. See [`BLOCKING.md`](BLOCKING.md) (Phase 2) for the runtim
    "elapse". AlarmManager only *notifies*; it never decides.
 3. **Pure Kotlin core.** `core:model`, `core:domain`, `core:common` and `blocker:engine` have no
    `android.*` imports and are covered by fast JVM tests (≥ 85–90 % coverage).
-4. **Thin Android adapters.** The accessibility service converts `AccessibilityNodeInfo` into a tiny
-   `ScreenSnapshot` (view-ID presence, a boolean "URL matched", scroll indices, an in-memory hash)
-   and hands it to the engine. Text never leaves the adapter.
+4. **Thin Android adapters.** The accessibility service wraps the active window in a lazy
+   `ScreenQuery` (targeted view-ID lookups) and passes it with event metadata to the engine
+   (ADR-031). Strings never leave one engine evaluation; engine outputs carry booleans, scores and
+   salted hashes only (enforced by `PrivacyTest`).
 5. **Offline first.** Blocking works with no network permission in the path. The only network use is
    optional refresh of **signed** detection rules.
 6. **Privacy by construction.** Only settings and aggregate counters are persisted. No titles, URLs,
@@ -138,19 +139,20 @@ Compose UI ──UiEvent──▶ ViewModel ──▶ UseCase ──▶ Reposito
 sequenceDiagram
     participant OS as Android (a11y events)
     participant S as BlockerAccessibilityService
-    participant A as SnapshotAdapter
-    participant E as blocker:engine
+    participant Q as ScreenQuery (adapter)
+    participant E as BlockerEngine
     participant D as core:domain
     OS->>S: TYPE_WINDOW_STATE_CHANGED (YouTube)
-    S->>S: package filter + throttle (≥250 ms) — cached BlockingState?
-    S->>A: build ScreenSnapshot (view-ID lookups only)
-    A->>E: ShortsDetector.evaluate(snapshot, ruleSet)
-    E-->>S: Detection(isShort, score, fingerprintHash?)
-    S->>E: ShortsSessionTracker.onSnapshot(...)
-    E-->>S: ShortViewed / none
-    S->>D: RecordShortViewedUseCase (async, persists counter)
-    S->>E: DecideAction(state, detection) → BlockAction
-    S->>OS: performGlobalAction(BACK) / HOME / launch BlockedActivity
+    S->>E: onEvent(ScreenEvent, query, cached BlockingState)
+    Note over E: Off / Pending / OutsideSchedule → return at once, no lookups
+    E->>E: EventThrottle (content changes ≥ 250 ms)
+    E->>Q: hasViewId / readText (strongest signal first, short-circuit)
+    E->>E: ShortsSessionTracker → UnseenShortShown / ShortViewed / WatchTime
+    E->>E: ActionDecider (episodes, 400 ms re-check, 800 ms debounce)
+    E-->>S: EngineOutput(decision, usageEvents, health, recheckIn)
+    S->>OS: performGlobalAction(BACK / HOME) or LockApp (pause, HOME, BlockedActivity)
+    S->>D: RecordUsageEventUseCase (async, persists counter)
+    S-->>E: after recheckIn: onEvent(RECHECK, fresh query, state)
 ```
 
 ---
@@ -159,19 +161,24 @@ sequenceDiagram
 
 | Type | Module | Purpose |
 |---|---|---|
-| `BlockingPolicy` | model | enabled, `activateAt`, `mode: BlockMode`, schedules, lock config |
-| `BlockMode` | model | `BlockAllShorts` · `ShortsLimit(limit, countRule, onLimit, lockDuration)` · `TimeAllowance(minutes)` — sealed, open for new modes |
-| `UsageCounter` | model | `count`, `periodStart`, `lockedUntil`, `lockedUntilElapsed`, `bootCount` |
-| `CounterResetPolicy` | model | `DailyAt(LocalTime)` · `Cooldown(Duration)` |
-| `BlockingState` | model | `Off` · `Pending(remaining)` · `Active` · `Warning(remaining)` · `LockedOut(until)` · `AllowanceRemaining(x)` · `OutsideSchedule` |
-| `BlockingStateCalculator` | domain | pure `(policy, counter, now: TrustedTime) -> BlockingState` |
-| `TrustedClock` | common | wall clock + `elapsedRealtime` + boot count → tamper-resistant "now" for locks |
-| `DetectionRuleSet` | engine | versioned, signed; per-target signals/thresholds/url matchers, kill switches |
-| `ScreenSnapshot` | engine | package, event type, matched view IDs, `urlMatched: Boolean?`, scroll indices, `fingerprintHash: Long?` |
-| `ShortsDetector` | engine | strategy: `AppScreenDetector`, `BrowserUrlDetector` |
-| `ShortsSessionTracker` | engine | snapshots over time → `ShortViewed` (dwell, de-dup LRU of 50 salted hashes, in memory) |
-| `BlockAction` | engine | `Back` · `BackThenHome` · `OverlayMessage` · `LockApp` |
-| `ActionDecider` | engine | `(BlockingState, Detection, onLimit) -> BlockAction?` with debounce/escalation state |
+| `BlockingPolicy` | model | enabled, `activation: TrustedDeadline?`, `mode`, `dailyResetTime`, schedules, `LockSettings` (auth, commitment, emergency budget) |
+| `BlockMode` | model | `BlockAllShorts` · `ShortsLimit(limit, minWatch, onLimit, lockDuration, trigger, warnAtRemaining)` · `TimeAllowance(allowance, onLimit, warnAtRemaining)` — sealed |
+| `LockDuration` / `LimitAction` / `LimitTrigger` | model | `UntilDailyReset` · `Cooldown(d)` / `LockAllYouTube` · `BlockShortsOnly` / `OnNextShort` · `AtLimit` |
+| `TrustedDeadline` | model | wall deadline + boot count + elapsed deadline + checkpoint (ADR-012) |
+| `UsageCounter` | model | `period`, `periodEnds: TrustedDeadline`, `shortsCount`, `watchTime`, `lock`, `emergencyUnlocks` |
+| `UsageEvent` / `UsageEffect` | model | engine → domain facts / domain → UI effects (warnings, limit reached) |
+| `BlockingState` | model | `Off` · `Pending(remaining)` · `OutsideSchedule` · `Active.AllShorts` · `Active.Counting(…)` · `Active.Allowance(…)` · `LockedOut(remaining, action)` |
+| `TimeSource` | common | wall clock, elapsed realtime, zone, boot count, auto-time flag (port) |
+| `TrustedClock` | domain | tamper-resistant deadline arithmetic over `TimeSource` (ADR-012a) |
+| `BlockingStateCalculator` | domain | pure `(policy, counter) -> StateEvaluation(state, recheckIn)` |
+| `UsageCounterReducer` | domain | pure counter transitions: period rollover (ADR-012b), counting, locks, allowance |
+| `ProtectionGuard` | domain | PIN gate, commitment lock (≤ 30 days), emergency-unlock budget |
+| `DetectionRuleSet` | engine | versioned rules: YouTube URL rule, `APP`/`BROWSER` targets, fingerprints, kill switch; `RuleSetLoader`/`RuleSetValidator` |
+| `ScreenEvent` + `ScreenQuery` | engine | event metadata + lazy window lookups (ADR-031) |
+| `ShortsDetector` | engine | strategy: `AppScreenDetector` (weighted, short-circuit), `BrowserUrlDetector` (`YouTubeUrlMatcher`) |
+| `ShortsSessionTracker` | engine | detections over time → `UnseenShortShown` / `ShortViewed` / `WatchTime` (ADR-027) |
+| `ActionDecider` | engine | `Back` · `Home` · `LockApp` with episodes, escalation and loop protection (ADR-028) |
+| `BlockerEngine` | engine | façade the service calls on its evaluator thread |
 
 State machine (from the brief, implemented by `BlockingStateCalculator` + counter transitions):
 

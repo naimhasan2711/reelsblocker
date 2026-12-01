@@ -1,0 +1,116 @@
+package com.nakibul.hassan.reelsblocker.blocker.engine.rules
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/**
+ * Versioned detection rules (brief §3.2, docs/DETECTION_RULES.md). Pure data: no executable code.
+ * Bundled with the app and optionally refreshed remotely (signed, monotonic [version]).
+ */
+@Serializable
+data class DetectionRuleSet(
+    val version: Int,
+    /** Oldest app versionCode that understands this schema. */
+    val minAppVersion: Int,
+    val youtube: YouTubeUrlRule,
+    val targets: List<TargetRule>,
+    /** Kill switch: detector ids to disable in the field (e.g. "app-screen", "browser-url"). */
+    val disabledDetectors: Set<String> = emptySet()
+) {
+    val packages: Set<String> get() = targets.filter { it.enabled }.mapTo(linkedSetOf()) { it.packageName }
+
+    fun targetFor(packageName: String): TargetRule? = targets.firstOrNull {
+        it.enabled && it.packageName == packageName
+    }
+}
+
+/** What counts as YouTube and as a Shorts URL, shared by every browser target (ADR-011). */
+@Serializable
+data class YouTubeUrlRule(
+    val hostSuffixes: List<String>,
+    val shortsPathPrefixes: List<String>,
+    /** Optional extra regexes, validated by [SafeRegex]; only consulted for YouTube hosts. */
+    val shortsUrlPatterns: List<String> = emptyList()
+)
+
+@Serializable
+sealed interface TargetRule {
+    val packageName: String
+    val enabled: Boolean
+    val detector: String
+}
+
+/** A native app whose Shorts screen is recognized from view IDs (e.g. the YouTube app). */
+@Serializable
+@SerialName("APP")
+data class AppTarget(
+    @SerialName("package") override val packageName: String,
+    val signals: List<Signal>,
+    val threshold: Double,
+    val fingerprint: FingerprintRule? = null,
+    /** Scrolling feed containers whose settled scroll position identifies the current Short. */
+    val feedViewIds: List<String> = emptyList(),
+    override val enabled: Boolean = true,
+    override val detector: String = APP_SCREEN_DETECTOR_ID
+) : TargetRule
+
+/** A browser whose address bar shows the current URL. */
+@Serializable
+@SerialName("BROWSER")
+data class BrowserTarget(
+    @SerialName("package") override val packageName: String,
+    val urlBarIds: List<String>,
+    override val enabled: Boolean = true,
+    override val detector: String = BROWSER_URL_DETECTOR_ID
+) : TargetRule
+
+@Serializable
+data class Signal(
+    val kind: SignalKind,
+    /** View ID; short ids ("reel_recycler") are expanded to "<package>:id/reel_recycler". */
+    val value: String,
+    val weight: Double,
+    /** For [SignalKind.CONTENT_DESC_CONTAINS]: the text to look for (case-insensitive). */
+    val contains: String? = null
+)
+
+@Serializable
+enum class SignalKind {
+    /** The view ID is present on screen. */
+    VIEW_ID,
+
+    /** The node with view ID [Signal.value] (or a close descendant) has a description containing [Signal.contains]. */
+    CONTENT_DESC_CONTAINS
+}
+
+/**
+ * Where to read an in-memory identity for the current Short (brief §5.5.3). Never persisted.
+ * [strength] says whether equal fingerprints really mean "same Short" (de-dup across a session)
+ * or only that the Short probably didn't change (change detection only).
+ */
+@Serializable
+data class FingerprintRule(
+    val viewId: String,
+    val source: TextSource,
+    val transform: FingerprintTransform = FingerprintTransform.NONE,
+    /** For [FingerprintTransform.TRAILING_NUMBERS]: how many trailing numbers to keep. */
+    val keepLastNumbers: Int = 0,
+    val strength: FingerprintStrength = FingerprintStrength.WEAK
+)
+
+@Serializable
+enum class TextSource { TEXT, CONTENT_DESC }
+
+@Serializable
+enum class FingerprintTransform {
+    NONE,
+
+    /** Keep only the last N numbers (e.g. a Short's total duration from "0:03 of 0:48"). */
+    TRAILING_NUMBERS
+}
+
+@Serializable
+enum class FingerprintStrength { STRONG, WEAK }
+
+const val APP_SCREEN_DETECTOR_ID = "app-screen"
+const val BROWSER_URL_DETECTOR_ID = "browser-url"

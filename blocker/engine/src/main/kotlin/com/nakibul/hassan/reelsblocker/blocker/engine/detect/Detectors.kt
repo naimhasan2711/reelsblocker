@@ -1,0 +1,115 @@
+package com.nakibul.hassan.reelsblocker.blocker.engine.detect
+
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.APP_SCREEN_DETECTOR_ID
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.AppTarget
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.BROWSER_URL_DETECTOR_ID
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.BrowserTarget
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.FingerprintRule
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.FingerprintStrength
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.FingerprintTransform
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.SignalKind
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.TargetRule
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.TextSource
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.fullViewId
+import com.nakibul.hassan.reelsblocker.blocker.engine.screen.ScreenQuery
+
+/**
+ * Weighted multi-signal scoring for native YouTube clients (brief §5.0). Signals are checked in
+ * descending weight and evaluation stops as soon as the outcome is decided, keeping the hot path
+ * to a handful of view-ID lookups.
+ */
+object AppScreenDetector : ShortsDetector {
+    override val id: String = APP_SCREEN_DETECTOR_ID
+
+    override fun detect(
+        target: TargetRule,
+        query: ScreenQuery,
+        context: DetectionContext
+    ): Detection? {
+        if (target !is AppTarget) return null
+        val ordered = target.signals.withIndex().sortedByDescending { it.value.weight }
+        var remainingWeight = target.signals.sumOf { it.weight }
+        var score = 0.0
+        var mask = 0L
+        for ((index, signal) in ordered) {
+            if (score >= target.threshold || score + remainingWeight < target.threshold) break
+            remainingWeight -= signal.weight
+            val viewId = fullViewId(target.packageName, signal.value)
+            val matched =
+                when (signal.kind) {
+                    SignalKind.VIEW_ID -> query.hasViewId(viewId)
+
+                    SignalKind.CONTENT_DESC_CONTAINS ->
+                        query
+                            .readText(viewId, TextSource.CONTENT_DESC)
+                            ?.contains(signal.contains.orEmpty(), ignoreCase = true) == true
+                }
+            if (matched) {
+                score += signal.weight
+                if (index < Long.SIZE_BITS) mask = mask or (1L shl index)
+            }
+        }
+        val isShort = score >= target.threshold
+        val fingerprint = if (isShort) target.fingerprint?.let { read(it, target, query, context) } else null
+        return Detection(
+            isShort = isShort,
+            isYouTubeSurface = true,
+            score = score,
+            fingerprint = fingerprint,
+            fingerprintExpected = isShort && target.fingerprint != null,
+            matchedSignals = mask
+        )
+    }
+
+    private fun read(
+        rule: FingerprintRule,
+        target: AppTarget,
+        query: ScreenQuery,
+        context: DetectionContext
+    ): Fingerprint? {
+        val raw = query.readText(fullViewId(target.packageName, rule.viewId), rule.source) ?: return null
+        val material =
+            when (rule.transform) {
+                FingerprintTransform.NONE -> raw
+
+                FingerprintTransform.TRAILING_NUMBERS ->
+                    NUMBERS
+                        .findAll(raw)
+                        .map { it.value }
+                        .toList()
+                        .takeLast(rule.keepLastNumbers)
+                        .takeIf { it.size == rule.keepLastNumbers }
+                        ?.joinToString(":")
+            } ?: return null
+        return Fingerprint(context.fingerprinter.hash(material), rule.strength)
+    }
+
+    private val NUMBERS = Regex("""\d+""")
+}
+
+/** Reads the browser address bar and matches it against the YouTube Shorts URL rule (brief §5.2). */
+object BrowserUrlDetector : ShortsDetector {
+    override val id: String = BROWSER_URL_DETECTOR_ID
+
+    override fun detect(
+        target: TargetRule,
+        query: ScreenQuery,
+        context: DetectionContext
+    ): Detection? {
+        if (target !is BrowserTarget) return null
+        val text =
+            target.urlBarIds.firstNotNullOfOrNull { id ->
+                query.readText(fullViewId(target.packageName, id), TextSource.TEXT)
+            } ?: return null
+        val match = context.urlMatcher.match(text)
+        return Detection(
+            isShort = match.isShort,
+            isYouTubeSurface = match.isYouTube,
+            score = if (match.isShort) 1.0 else 0.0,
+            fingerprint = match.shortId?.let {
+                Fingerprint(context.fingerprinter.hash(it), FingerprintStrength.STRONG)
+            },
+            fingerprintExpected = false
+        )
+    }
+}

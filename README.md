@@ -3,7 +3,7 @@
 Block or limit YouTube Shorts in the YouTube Android app and in mobile browsers — on-device, offline,
 with no data collection. *Works with YouTube Shorts. Not affiliated with Google or YouTube.*
 
-> Status: **Phase 0 (foundation)**. See [`docs/BACKLOG.md`](docs/BACKLOG.md) for the phase plan.
+> Status: **Phase 1 (domain & detection engine) done**. See [`docs/BACKLOG.md`](docs/BACKLOG.md) for the phase plan.
 
 ## Requirements
 

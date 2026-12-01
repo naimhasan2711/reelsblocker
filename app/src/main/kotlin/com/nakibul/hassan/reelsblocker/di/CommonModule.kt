@@ -74,4 +74,6 @@ private class AndroidTimeSource(context: Context) : TimeSource {
     override fun zone(): ZoneId = ZoneId.systemDefault()
 
     override fun bootCount(): Int = Settings.Global.getInt(resolver, Settings.Global.BOOT_COUNT, 0)
+
+    override fun autoTimeEnabled(): Boolean = Settings.Global.getInt(resolver, Settings.Global.AUTO_TIME, 1) == 1
 }

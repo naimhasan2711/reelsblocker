@@ -10,11 +10,11 @@ dependencies {
     testImplementation(project(":core:testing"))
 }
 
-// Brief §8: ≥ 85 % line coverage for pure decision logic (engine targets 90 % in Phase 1).
+// Brief §8 requires ≥ 85 %; Phase 1 exit criterion raised the engine gate to 90 %.
 kover {
     reports {
         verify {
-            rule("Pure logic line coverage") { minBound(85) }
+            rule("Engine line coverage") { minBound(90) }
         }
     }
 }

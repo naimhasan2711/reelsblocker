@@ -8,8 +8,8 @@ placeholders (enforced by detekt `ForbiddenComment`); anything deferred is track
 | Phase | Scope | Status |
 |---|---|---|
 | P0 | Foundation: build-logic, catalog, module skeleton, Hilt, design tokens, CI, docs, threat model v1 | **Done** |
-| P1 | Domain & engine: models, `BlockingStateCalculator`, `TrustedClock`, rule schema, detectors, session tracker, fixtures | Next |
-| P2 | Accessibility service, counting, lockout, Blocked screen launch, edge cases | — |
+| P1 | Domain & engine: models, `BlockingStateCalculator`, `TrustedClock`, rule schema, detectors, session tracker, real-device fixtures | **Done** |
+| P2 | Accessibility service, counting, lockout, Blocked screen launch, edge cases | Next |
 | P3 | Pro UI: components, signature animations, onboarding, settings, screenshot tests | — |
 | P4 | Security hardening: Tink DataStore, Argon2id PIN, biometric, pinning, rule signatures, threat model v2 | — |
 | P5 | Schedules, allowance, stats, streaks, notifications, emergency unlock, QS tile, widget | — |
@@ -17,20 +17,28 @@ placeholders (enforced by detekt `ForbiddenComment`); anything deferred is track
 
 ## Coverage ratchet
 
-The overall Kover threshold (`reels.coverage.overallMin` in `gradle.properties`) rises each phase and
-never goes down: **P0 = 30 %**, P1 = 50 %, P3 onward = 70 % (brief §8). `core:domain` and
-`blocker:engine` enforce 85 % from day one.
+The overall Kover threshold (`reels.coverage.overallMin` in `gradle.properties`) never goes down:
+**P0 = 30 %**, **P1 onward = 70 %** (brief §8; actual after P1: 80.5 %). `core:domain` enforces 85 % and
+`blocker:engine` 90 % (actual: 99.3 % and 98.6 %).
 
 ## Deferred items
 
 | Item | Target phase | Notes |
 |---|---|---|
+| Verify URL-bar ids for Firefox, Samsung Internet, Edge, Opera, DuckDuckGo, Vivaldi | P2 | Install on a test device, capture + scrub fixtures (DETECTION_RULES §3) |
+| Verify `TYPE_VIEW_SCROLLED` from `reel_recycler` reports `fromIndex == toIndex` when settled | P2 | Core assumption of ADR-027; capture an event trace on device |
+| Check whether the a11y service (with `flagIncludeNotImportantViews`) sees a stronger Short identity than `uiautomator` | P2 | Would upgrade the YouTube fingerprint from WEAK to STRONG |
+| Non-English and landscape/tablet fixtures; search, channel and subscriptions screens | P2 | Content-description signals aren't used, but layouts may differ |
+| `ScreenQuery` adapter over `AccessibilityNodeInfo` with node recycling (API < 33) | P2 | Must mirror `UiAutomatorScreen` semantics (descendant depth ≤ 2) |
+| Recompute `UsageCounter.periodEnds` when the daily reset time changes | P5 | ADR-012b |
+| "Tightening" settings (stricter limit, longer lock) shouldn't need authentication | P5 | `ProtectionGuard.canRelax` treats every change while on as relaxing today |
 | Bundle brand font (Plus Jakarta Sans, OFL) | P3 | `Type.kt` uses the system sans-serif until then; scale is final |
 | Animated-vector splash shield | P3 | Static vector in P0 |
 | Roborazzi screenshot tests + convention plugin | P3 | Plugin version already pinned in the catalog |
 | `:benchmark` module (Macrobenchmark + Baseline Profiles) | P6 | |
-| Gradle dependency-analysis plugin | P1 | Deferred until it supports AGP 9.5 cleanly; `checkModuleGraph` enforces architecture meanwhile (ADR-025) |
+| Gradle dependency-analysis plugin | P2 | Evaluate when Android modules gain real deps (ADR-025) |
 | Certificate pins for `<<RULES_ENDPOINT>>` | P4 | Needs the real host |
+| Signed bundled rules (Ed25519) | P4 | `BundledRules` loads unsigned JSON from the engine's resources until then |
 | Firebase Crashlytics (opt-in) | P6 | No-op bindings until then (ADR-009) |
 | Store listing copy & screenshots | P6 | |
 

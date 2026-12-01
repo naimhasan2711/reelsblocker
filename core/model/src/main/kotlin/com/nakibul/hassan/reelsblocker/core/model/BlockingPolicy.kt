@@ -1,0 +1,54 @@
+package com.nakibul.hassan.reelsblocker.core.model
+
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.LocalTime
+
+/** Everything the user configured. Persisted; the blocking state is derived from it (ARCHITECTURE §1). */
+data class BlockingPolicy(
+    /** The master switch (F1). */
+    val enabled: Boolean = false,
+    /** When set, blocking starts once this deadline passes (activation delay, F2). */
+    val activation: TrustedDeadline? = null,
+    val mode: BlockMode = BlockMode.BlockAllShorts,
+    /** Local time at which daily counters reset (F19, default midnight). */
+    val dailyResetTime: LocalTime = LocalTime.MIDNIGHT,
+    /** Blocking windows (F8). Empty means "always". */
+    val schedules: List<Schedule> = emptyList(),
+    val lock: LockSettings = LockSettings()
+)
+
+/**
+ * A weekly blocking window. When [end] is before [start] the window runs overnight into the next
+ * day; [days] are the days on which the window *starts*. `start == end` means the whole day.
+ */
+data class Schedule(val days: Set<DayOfWeek>, val start: LocalTime, val end: LocalTime) {
+    init {
+        require(days.isNotEmpty()) { "a schedule needs at least one day" }
+    }
+
+    val isOvernight: Boolean get() = end < start
+    val isAllDay: Boolean get() = end == start
+}
+
+/** Lock / strict-mode settings (F10, F23). */
+data class LockSettings(
+    /** Turning protection off or relaxing settings needs PIN or biometric. */
+    val authRequired: Boolean = false,
+    /** Commitment lock: protection can't be turned off until this deadline passes. */
+    val commitment: TrustedDeadline? = null,
+    /** Emergency unlocks allowed per period (F23). */
+    val emergencyUnlocksPerPeriod: Int = DEFAULT_EMERGENCY_UNLOCKS
+) {
+    init {
+        require(emergencyUnlocksPerPeriod in 0..MAX_EMERGENCY_UNLOCKS) { "emergency unlocks out of range" }
+    }
+
+    companion object {
+        const val DEFAULT_EMERGENCY_UNLOCKS = 2
+        const val MAX_EMERGENCY_UNLOCKS = 10
+
+        /** A commitment lock can never be longer than this, so nobody is trapped (brief §4.2). */
+        val MAX_COMMITMENT: Duration = Duration.ofDays(30)
+    }
+}

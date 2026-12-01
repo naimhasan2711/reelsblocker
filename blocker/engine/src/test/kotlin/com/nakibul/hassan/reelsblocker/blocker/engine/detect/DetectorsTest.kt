@@ -1,0 +1,117 @@
+package com.nakibul.hassan.reelsblocker.blocker.engine.detect
+
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.AppTarget
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.BrowserTarget
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.BundledRules
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.FingerprintRule
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.FingerprintStrength
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.FingerprintTransform
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.Signal
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.SignalKind
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.TextSource
+import com.nakibul.hassan.reelsblocker.blocker.engine.url.YouTubeUrlMatcher
+import com.nakibul.hassan.reelsblocker.core.testing.FakeScreenQuery
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+class DetectorsTest {
+    private val pkg = "com.google.android.youtube"
+    private val context = DetectionContext(YouTubeUrlMatcher(BundledRules.load().youtube), ShortFingerprinter())
+
+    private fun id(short: String) = "$pkg:id/$short"
+
+    private val target =
+        AppTarget(
+            packageName = pkg,
+            signals =
+                listOf(
+                    Signal(SignalKind.VIEW_ID, "low", 0.3),
+                    Signal(SignalKind.VIEW_ID, "high", 1.0),
+                    Signal(SignalKind.CONTENT_DESC_CONTAINS, "label", 0.6, contains = "shorts")
+                ),
+            threshold = 0.8
+        )
+
+    @Test
+    fun `stops after the strongest signal already decides`() {
+        val query = FakeScreenQuery(viewIds = setOf(id("high")))
+        val detection = checkNotNull(AppScreenDetector.detect(target, query, context))
+        assertTrue(detection.isShort)
+        assertEquals(1, query.lookups)
+        assertEquals(1L shl 1, detection.matchedSignals)
+    }
+
+    @Test
+    fun `stops when the threshold can no longer be reached`() {
+        val query = FakeScreenQuery()
+        val detection = checkNotNull(AppScreenDetector.detect(target, query, context))
+        assertFalse(detection.isShort)
+        assertEquals(2, query.lookups) // high, then label; low alone can't reach 0.8
+        assertNull(detection.fingerprint)
+        assertFalse(detection.fingerprintExpected)
+    }
+
+    @Test
+    fun `weaker signals add up, content description match is case-insensitive`() {
+        val query =
+            FakeScreenQuery(viewIds = setOf(id("low")), descriptions = mapOf(id("label") to "Open SHORTS player"))
+        val detection = checkNotNull(AppScreenDetector.detect(target, query, context))
+        assertTrue(detection.isShort)
+        assertEquals(0.9, detection.score, 1e-9)
+    }
+
+    @Test
+    fun `fingerprint transforms`() {
+        val trailing =
+            FingerprintRule("bar", TextSource.CONTENT_DESC, FingerprintTransform.TRAILING_NUMBERS, keepLastNumbers = 2)
+        val withFp = target.copy(fingerprint = trailing)
+        val a =
+            FakeScreenQuery(
+                viewIds = setOf(id("high")),
+                descriptions = mapOf(id("bar") to "0 minutes 3 seconds of 0 minutes 48 seconds")
+            )
+        val b =
+            FakeScreenQuery(
+                viewIds = setOf(id("high")),
+                descriptions = mapOf(id("bar") to "0 minutes 9 seconds of 0 minutes 48 seconds")
+            )
+        val fpA = AppScreenDetector.detect(withFp, a, context)?.fingerprint
+        assertNotNull(fpA)
+        assertEquals(fpA, AppScreenDetector.detect(withFp, b, context)?.fingerprint) // elapsed time ignored
+
+        val tooFewNumbers =
+            FakeScreenQuery(viewIds = setOf(id("high")), descriptions = mapOf(id("bar") to "48 seconds"))
+        assertNull(AppScreenDetector.detect(withFp, tooFewNumbers, context)?.fingerprint)
+
+        val raw = target.copy(
+            fingerprint = FingerprintRule("title", TextSource.TEXT, strength = FingerprintStrength.STRONG)
+        )
+        val titled = FakeScreenQuery(viewIds = setOf(id("high")), texts = mapOf(id("title") to "anything"))
+        assertEquals(FingerprintStrength.STRONG, AppScreenDetector.detect(raw, titled, context)?.fingerprint?.strength)
+    }
+
+    @Test
+    fun `detectors ignore targets of the wrong type`() {
+        val browser = BrowserTarget("com.android.chrome", listOf("url_bar"))
+        assertNull(AppScreenDetector.detect(browser, FakeScreenQuery(), context))
+        assertNull(BrowserUrlDetector.detect(target, FakeScreenQuery(), context))
+    }
+
+    @Test
+    fun `browser detector tries each address bar id in order`() {
+        val browser = BrowserTarget("org.example.browser", listOf("primary_bar", "fallback_bar"))
+        val query =
+            FakeScreenQuery(texts = mapOf("org.example.browser:id/fallback_bar" to "m.youtube.com/shorts/abc123"))
+        val detection = checkNotNull(BrowserUrlDetector.detect(browser, query, context))
+        assertTrue(detection.isShort)
+        assertEquals(1.0, detection.score)
+        val other = FakeScreenQuery(texts = mapOf("org.example.browser:id/primary_bar" to "news.example.com"))
+        val notYouTube = checkNotNull(BrowserUrlDetector.detect(browser, other, context))
+        assertFalse(notYouTube.isYouTubeSurface)
+        assertEquals(0.0, notYouTube.score)
+    }
+}

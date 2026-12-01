@@ -1,37 +1,141 @@
 # Detection rules
 
-Status: skeleton (P0). Filled in during P1 (schema, matchers, fixtures) and P4 (signing).
+Status: **Phase 1** — schema, matchers, counting and real-device fixtures done. Signing lands in Phase 4.
+Code: `blocker/engine` (`rules/`, `detect/`, `url/`, `track/`). Bundled rules:
+[`blocker/engine/src/main/resources/rules/default-rules.json`](../blocker/engine/src/main/resources/rules/default-rules.json).
 
 ## 1. How a Short is recognized
 
 No public `isShorts` flag exists. Shorts and normal videos are rendered by different YouTube screens
-with different internal view IDs (Shorts use a `reel_` prefix). The engine scores several weighted
-signals and treats the screen as a Short when the score reaches the target's threshold. Browsers are
-matched on the normalized address-bar URL (`youtube.com/shorts/…`).
+with different internal view IDs (YouTube calls Shorts "reels", so the Shorts UI uses a `reel_`
+prefix). The engine scores weighted signals and treats the screen as a Short when the score reaches
+the target's threshold. Signals are checked strongest first and evaluation stops as soon as the
+outcome is decided, so a typical evaluation is one or two `findAccessibilityNodeInfosByViewId` calls.
+
+Browsers are matched on the address-bar text (`youtube.com/shorts/…`) with a structured matcher.
+
+### Verified view IDs — YouTube 21.47.483 (2026-12-01, Vivo V2405A, Android 17)
+
+| Screen | IDs present | Used as |
+|---|---|---|
+| Shorts (tab, swipe feed, shared link) | `reel_player_page_container`, `reel_watch_player`, `reel_recycler`, `reel_watch_fragment_root`, `reel_time_bar`, `reel_player_overlay_*`, `reel_video_interactions` … | signals 1.0 / 1.0 / 0.8 / 0.8 / 0.3; threshold 0.8 |
+| Normal video | `watch_player`, `player_view`, `next_gen_watch_*`, `watch_panel` … — **no `reel_*`** | true negative |
+| Home feed (with mini-player) | `pivot_bar`, `home_tabs_bar`, `watch_player` (mini-player) — **no `reel_*`** | true negative |
+
+The pivot-bar "Shorts" tab label appears on *every* screen, so a "content description contains
+Shorts" signal is not used: it would be a false-positive generator.
+
+### Browser address bars
+
+| Browser | Package | URL bar id | Status |
+|---|---|---|---|
+| Chrome | `com.android.chrome` | `url_bar` | **verified** 2026-12-01 (shows `m.youtube.com/shorts/<id>`, no scheme) |
+| Brave | `com.brave.browser` | `url_bar` | **verified** 2026-12-01 |
+| Firefox | `org.mozilla.firefox` | `mozac_browser_toolbar_url_view` | from brief — verify on device (P2) |
+| Samsung Internet | `com.sec.android.app.sbrowser` | `location_bar_edit_text` | from brief — verify (P2) |
+| Edge | `com.microsoft.emmx` | `url_bar` | Chromium default — verify (P2) |
+| Opera | `com.opera.browser` | `url_field` | unverified guess — verify (P2) |
+| DuckDuckGo | `com.duckduckgo.mobile.android` | `omnibarTextInput` | unverified guess — verify (P2) |
+| Vivaldi | `com.vivaldi.browser` | `url_bar` | Chromium default — verify (P2) |
+
+An unverified id simply never matches; it can't cause false positives because only YouTube Shorts
+URLs ever match.
 
 ## 2. Rule schema
 
-Defined in P1 (`blocker:engine`, `DetectionRuleSet`). See the example in the product brief §3.2 and
-ADR-011 for the structured URL matcher and regex guard.
+```jsonc
+{
+  "version": 1,               // monotonic; older or equal versions are rejected (rollback protection)
+  "minAppVersion": 1,         // app versionCode needed to understand this document
+  "youtube": {
+    "hostSuffixes": ["youtube.com", "youtube-nocookie.com"],   // must be in the built-in allowlist
+    "shortsPathPrefixes": ["/shorts/", "/shorts"],
+    "shortsUrlPatterns": []                                    // optional, validated regexes (ADR-011)
+  },
+  "targets": [
+    { "type": "APP", "package": "com.google.android.youtube",
+      "signals": [{ "kind": "VIEW_ID", "value": "reel_player_page_container", "weight": 1.0 }],
+      "threshold": 0.8,
+      "fingerprint": { "viewId": "reel_time_bar", "source": "CONTENT_DESC",
+                       "transform": "TRAILING_NUMBERS", "keepLastNumbers": 2, "strength": "WEAK" },
+      "feedViewIds": ["reel_recycler"] },
+    { "type": "BROWSER", "package": "com.android.chrome", "urlBarIds": ["url_bar"] }
+  ],
+  "disabledDetectors": []     // kill switch: "app-screen" and/or "browser-url"
+}
+```
 
-## 3. Verifying view IDs on a real device
+Signal kinds: `VIEW_ID` (present on screen) and `CONTENT_DESC_CONTAINS` (description of that node or a
+close descendant contains `contains`, case-insensitive). Short ids expand to `<package>:id/<id>`.
 
-1. Connect a device with USB debugging enabled.
-2. Open a **normal video**: `adb shell uiautomator dump /sdcard/video.xml && adb pull /sdcard/video.xml`
-3. Open a **Short**: `adb shell uiautomator dump /sdcard/short.xml && adb pull /sdcard/short.xml`
+### Safety limits (THREAT_MODEL T-5, ADR-029)
+
+| Rule | Limit |
+|---|---|
+| Document size | ≤ 256 KB |
+| Targets / signals per target | ≤ 64 / ≤ 16 |
+| Signal weight / threshold | (0, 1] / (0, sum of weights] |
+| `APP` targets | package must have a `youtube` segment (e.g. `app.revanced.android.youtube`) |
+| View ids | `[a-zA-Z][a-zA-Z0-9_]*`, or a full id of the target's *own* package |
+| YouTube hosts | only `youtube.com`, `youtu.be`, `youtube-nocookie.com` |
+| Regex | ≤ 256 chars; no backreferences, lookaround, atomic groups, possessive or nested quantifiers; input capped at 2 KB; only consulted for YouTube hosts |
+| Fingerprint `keepLastNumbers` | 1–4 |
+
+Invalid documents are rejected whole; the previous good rules (or the bundled ones) stay active.
+
+## 3. Verifying view IDs and capturing fixtures
+
+1. Connect a device with USB debugging, unlocked, notification shade closed.
+2. Open a **normal video**: `adb shell am start -a android.intent.action.VIEW -d "https://www.youtube.com/watch?v=<id>" com.google.android.youtube`, then
+   `adb shell uiautomator dump /sdcard/video.xml && adb pull /sdcard/video.xml`.
+3. Open a **Short** (Shorts tab, or a `/shorts/<id>` link) and dump to `short.xml` the same way.
 4. Diff resource IDs:
    ```bash
    grep -o 'resource-id="[^"]*"' short.xml | sort -u > s.txt
    grep -o 'resource-id="[^"]*"' video.xml | sort -u > v.txt
    comm -23 s.txt v.txt
    ```
-5. Save both XMLs as fixtures in `core/testing` with the YouTube `versionName` in the file name, then
-   update the rule set and run the fixture tests.
+5. **Scrub before committing** — raw dumps contain titles, channel and account names:
+   `python3 scripts/fixtures/scrub_dump.py raw.xml core/testing/src/main/resources/fixtures/<app>-<version>_<screen>.xml`.
+   It keeps resource ids and layout, generic UI labels, YouTube URLs with fake video ids, and the
+   Shorts time-bar digits; everything else becomes `[text]` / `[desc]`. Grep the result before committing.
+6. Add the file to `core/testing/.../fixtures/Fixture.kt` with its expectations, update the rules,
+   and run `./gradlew :blocker:engine:test`. `FixtureDetectionTest` runs every rule against every fixture.
 
-## 4. Counting logic
+Record the YouTube `versionName` in the file name; health signals carry the rules version so breakage
+can be tied to a YouTube release.
 
-Documented in P1/P2 alongside `ShortsSessionTracker` (brief §5.5).
+## 4. Counting Shorts (ADR-027)
 
-## 5. Signing & publishing rules
+`ShortsSessionTracker` turns successive detections into "new Short on screen" and "Short watched":
 
-Documented in P4 (Ed25519 via Tink, offline private key, monotonic version, `minAppVersion`).
+| Identity source | Example | Meaning of "equal" | De-duplication scope |
+|---|---|---|---|
+| STRONG fingerprint | hash of `/shorts/<id>` in a browser | same Short | whole service session (LRU of 50 salted hashes) |
+| Settled feed index | `TYPE_VIEW_SCROLLED` from `reel_recycler` with `fromIndex == toIndex` | same Short | current visit to the Shorts feed |
+| WEAK fingerprint | hash of the Short's duration from `reel_time_bar` ("…of 0 minutes 48 seconds") | probably same Short | none — change detection only |
+
+- Once a visit has index information, weak fingerprints are ignored (the time bar can lag behind a swipe).
+- The first Short of a visit has no index; when the first swipe settles on index *n*, the previous Short
+  is recorded as *n − 1*, so swiping back to it doesn't count twice.
+- Dwell rule: a Short counts after `minWatch` (default 2 s; 0 = every Short shown). The engine asks the
+  service for a re-check when the dwell time is due.
+- Limit (default): exactly N Shorts; the (N+1)th *unseen* Short triggers the lock. Re-watching an
+  already counted Short at the limit is allowed. "Lock at N" locks right after the Nth is counted.
+- Fallback: if the fingerprint node is missing, a settled scroll still counts as a new Short and one
+  `FingerprintUnavailable` health event is raised per visit. Counting failures never block normal videos.
+- Watch time (allowance mode) accumulates while Shorts are on screen, with gaps capped at 10 s, flushed
+  every ≥ 5 s and on exit.
+- Privacy: hashes use a random per-session salt, live only in memory and are cleared when the service
+  stops. Only the per-period **count** is persisted.
+
+## 5. Updating after a YouTube change
+
+1. Health signals (escalation exhausted, fingerprint unavailable) spike for a YouTube version.
+2. Capture fresh fixtures (§3) on that version; diff ids against the previous fixtures.
+3. Update `default-rules.json` (and publish a signed remote rule set from Phase 4) with a higher `version`.
+4. Add the new fixtures — keep the old ones so older YouTube versions stay covered.
+
+## 6. Signing & publishing rules
+
+Phase 4: Ed25519 via Tink, offline private key, monotonic version, `minAppVersion`.
