@@ -24,7 +24,7 @@
         "keepLastNumbers": 2,
         "strength": "WEAK"
       },
-      "feedViewIds": ["reel_recycler"]
+      "feedViewIds": ["reel_recycler", "reel_player_underlay"]
     },
     { "type": "BROWSER", "package": "com.android.chrome", "urlBarIds": ["url_bar"] },
     { "type": "BROWSER", "package": "com.brave.browser", "urlBarIds": ["url_bar"] },

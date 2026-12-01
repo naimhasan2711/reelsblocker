@@ -1,0 +1,230 @@
+package com.nakibul.hassan.reelsblocker.blocker.service
+
+import com.nakibul.hassan.reelsblocker.blocker.engine.BlockerEngine
+import com.nakibul.hassan.reelsblocker.blocker.engine.EngineOutput
+import com.nakibul.hassan.reelsblocker.blocker.engine.action.BlockDecision
+import com.nakibul.hassan.reelsblocker.blocker.engine.action.EventThrottle
+import com.nakibul.hassan.reelsblocker.blocker.engine.action.HealthEvent
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.DetectionRuleSet
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.RuleSetSource
+import com.nakibul.hassan.reelsblocker.blocker.engine.screen.EventKind
+import com.nakibul.hassan.reelsblocker.blocker.engine.screen.ScreenEvent
+import com.nakibul.hassan.reelsblocker.blocker.engine.screen.ScrollInfo
+import com.nakibul.hassan.reelsblocker.blocker.service.health.ServiceHealthTracker
+import com.nakibul.hassan.reelsblocker.blocker.service.screen.ClosableScreenQuery
+import com.nakibul.hassan.reelsblocker.core.common.dispatchers.Dispatcher
+import com.nakibul.hassan.reelsblocker.core.common.dispatchers.ReelsDispatcher
+import com.nakibul.hassan.reelsblocker.core.common.logging.AppLogger
+import com.nakibul.hassan.reelsblocker.core.common.telemetry.HealthSignals
+import com.nakibul.hassan.reelsblocker.core.common.time.TimeSource
+import com.nakibul.hassan.reelsblocker.core.domain.repository.TimeChangeSignal
+import com.nakibul.hassan.reelsblocker.core.domain.usecase.CheckpointDeadlinesUseCase
+import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObserveBlockingStateUseCase
+import com.nakibul.hassan.reelsblocker.core.domain.usecase.RecordUsageEventUseCase
+import com.nakibul.hassan.reelsblocker.core.model.BlockingState
+import com.nakibul.hassan.reelsblocker.core.model.UsageEvent
+import java.time.Duration
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** What the controller needs from the Android service. Implemented by [BlockerAccessibilityService]. */
+interface BlockerHost {
+    /** Restricts the service to these packages (brief §3.3: dynamic `serviceInfo.packageNames`). */
+    fun setTargetPackages(packages: Set<String>)
+
+    /** The window of [packageName], or null if it isn't on screen. Caller closes it. */
+    fun openScreen(packageName: String): ClosableScreenQuery?
+
+    fun perform(
+        decision: BlockDecision,
+        packageName: String
+    )
+}
+
+/** Accessibility event metadata extracted on the main thread. [sourceViewId] is read lazily. */
+class RawEvent(
+    val packageName: String,
+    val kind: EventKind,
+    val scroll: ScrollInfo? = null,
+    /** Time between the system creating the event and our service receiving it. */
+    val deliveryDelayMillis: Long = 0,
+    val sourceViewId: () -> String? = { null }
+)
+
+/**
+ * Glue between the accessibility service and the pure engine (brief §3.3, ARCHITECTURE §3).
+ *
+ * - The main thread does only cached-state and package checks plus throttling; everything else
+ *   runs on the single-threaded evaluator dispatcher, which also confines the engine.
+ * - The blocking state and rules are cached in memory from flows, so the hot path never reads disk.
+ * - Usage events are persisted in order through one channel consumer.
+ */
+// Every parameter is a separate Hilt-injected collaborator; bundling them would only hide dependencies.
+@Suppress("LongParameterList")
+class BlockerController
+@Inject
+constructor(
+    private val observeState: ObserveBlockingStateUseCase,
+    private val rules: RuleSetSource,
+    private val recordUsage: RecordUsageEventUseCase,
+    private val checkpoint: CheckpointDeadlinesUseCase,
+    private val timeChanges: TimeChangeSignal,
+    private val health: ServiceHealthTracker,
+    private val healthSignals: HealthSignals,
+    private val time: TimeSource,
+    private val logger: AppLogger,
+    @Dispatcher(ReelsDispatcher.Evaluator) private val evaluator: CoroutineDispatcher
+) {
+    @Volatile
+    var state: BlockingState = BlockingState.Off
+        private set
+
+    @Volatile
+    private var ruleSet: DetectionRuleSet = rules.rules.value
+
+    private var scope: CoroutineScope? = null
+    private var host: BlockerHost? = null
+    private var engine: BlockerEngine? = null
+    private val mainThrottle = EventThrottle()
+    private val rechecks = HashMap<String, Job>()
+    private val usage = Channel<UsageEvent>(Channel.UNLIMITED)
+
+    fun start(host: BlockerHost) {
+        stop()
+        this.host = host
+        val newScope = CoroutineScope(SupervisorJob() + evaluator)
+        scope = newScope
+        engine = BlockerEngine(rules.rules.value)
+        newScope.launch { observeState().collect { state = it } }
+        newScope.launch {
+            rules.rules.collect { latest ->
+                ruleSet = latest
+                engine?.updateRules(latest)
+                health.onRulesChanged()
+                host.setTargetPackages(latest.packages)
+            }
+        }
+        newScope.launch { for (event in usage) safely("record usage") { recordUsage(event) } }
+        newScope.launch {
+            while (true) {
+                safely("checkpoint") { checkpoint() }
+                delay(CHECKPOINT_INTERVAL.toMillis())
+            }
+        }
+        newScope.launch { timeChanges.changes.collect { safely("checkpoint") { checkpoint() } } }
+        health.onConnected()
+    }
+
+    /** Called on the main thread for every accessibility event. Must stay cheap. */
+    fun onEvent(event: RawEvent) {
+        if (!state.isEvaluated() || event.packageName !in ruleSet.packages) return
+        // YouTube 21.47 reports no indices (-1): every feed scroll is still a swipe signal.
+        val scroll = if (event.kind == EventKind.VIEW_SCROLLED) feedScroll(event) ?: return else null
+        val screenEvent = ScreenEvent(event.packageName, event.kind, time.elapsedRealtime(), scroll)
+        if (!mainThrottle.allow(screenEvent)) return
+        val delivery = event.deliveryDelayMillis
+        scope?.launch { evaluate(screenEvent, delivery) }
+    }
+
+    /** Off, Pending and OutsideSchedule never block, so their events are dropped without any work (criterion 4). */
+    private fun BlockingState.isEvaluated(): Boolean =
+        this != BlockingState.Off && this != BlockingState.OutsideSchedule && this !is BlockingState.Pending
+
+    /** The scroll info, only when the scroll came from a Shorts feed container; reads the source id lazily. */
+    private fun feedScroll(event: RawEvent): ScrollInfo? =
+        event.scroll?.takeIf { ruleSet.isFeedContainer(event.packageName, event.sourceViewId()) }
+
+    fun stop() {
+        scope?.cancel()
+        scope = null
+        rechecks.clear()
+        engine?.reset()
+        engine = null
+        host = null
+        mainThrottle.reset()
+        health.onDisconnected()
+    }
+
+    private fun evaluate(
+        event: ScreenEvent,
+        deliveryDelayMillis: Long = 0
+    ) {
+        val engine = engine ?: return
+        val host = host ?: return
+        val query = host.openScreen(event.packageName) ?: return
+        val started = System.nanoTime()
+        val output = query.use { engine.onEvent(event, it, state) }
+        health.recordEvaluation(System.nanoTime() - started)
+        output.decision?.let { decision ->
+            // Debug builds only (release logger is a no-op): action, package and timing, no content.
+            logger.debug(TAG) {
+                val queued = time.elapsedRealtime().minus(event.at).toMillis()
+                "action=${decision.action} reason=${decision.reason} pkg=${event.packageName} " +
+                    "kind=${event.kind} latencyMs=${deliveryDelayMillis + queued}"
+            }
+        }
+        handle(event.packageName, output, host)
+    }
+
+    private fun handle(
+        packageName: String,
+        output: EngineOutput,
+        host: BlockerHost
+    ) {
+        output.decision?.let { host.perform(it, packageName) }
+        output.usageEvents.forEach { event ->
+            logger.debug(TAG) {
+                "usage=${event::class.simpleName} pkg=$packageName state=${state::class.simpleName}"
+            }
+            usage.trySend(event)
+        }
+        output.health.forEach { event ->
+            if (event is HealthEvent.EscalationExhausted) {
+                health.onEscalationExhausted()
+                healthSignals.detectionEscalated(ruleSet.version, packageName)
+            }
+        }
+        output.recheckIn?.let { scheduleRecheck(packageName, it) }
+    }
+
+    private fun scheduleRecheck(
+        packageName: String,
+        after: Duration
+    ) {
+        rechecks.remove(packageName)?.cancel()
+        val job =
+            scope?.launch {
+                delay(after.toMillis())
+                rechecks.remove(packageName)
+                evaluate(ScreenEvent(packageName, EventKind.RECHECK, time.elapsedRealtime()))
+            } ?: return
+        rechecks[packageName] = job
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun safely(
+        what: String,
+        block: suspend () -> Unit
+    ) {
+        try {
+            block()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Storage failures must never stop blocking; the next event or checkpoint retries.
+            logger.warn(TAG, e) { "$what failed" }
+        }
+    }
+
+    private companion object {
+        const val TAG = "BlockerController"
+        val CHECKPOINT_INTERVAL: Duration = Duration.ofMinutes(15)
+    }
+}

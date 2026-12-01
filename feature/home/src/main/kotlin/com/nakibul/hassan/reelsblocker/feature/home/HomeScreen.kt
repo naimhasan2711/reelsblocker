@@ -1,57 +1,746 @@
 package com.nakibul.hassan.reelsblocker.feature.home
 
+import android.content.Intent
+import android.provider.Settings
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ChoiceRow
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.IconBadge
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ProgressRing
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSizes
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.SectionHeader
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.StatusBanner
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.StatusPill
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.StatusTone
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ValueStepper
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.formatCountdown
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
+import com.nakibul.hassan.reelsblocker.core.designsystem.theme.tabularFigures
+import com.nakibul.hassan.reelsblocker.core.model.BlockMode
+import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
+import com.nakibul.hassan.reelsblocker.core.model.BlockingState
+import com.nakibul.hassan.reelsblocker.core.model.LimitAction
+import com.nakibul.hassan.reelsblocker.core.model.ProtectionHealth
+import com.nakibul.hassan.reelsblocker.core.ui.ObserveAsEffects
+import com.nakibul.hassan.reelsblocker.core.ui.rememberCountdown
+import java.time.Duration
 
-/**
- * Phase 0 Home shell: brand title and tagline only. The master switch, countdown, mode picker and
- * health status arrive in Phase 3 (docs/BACKLOG.md tracks the phase plan).
- */
+private val DELAY_PRESETS = listOf(0, 5, 15, 30, 60, 120)
+
+/** Home screen (F1, F2, F6, F17): health, status hero with the master switch, and mode settings. */
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier) {
-    Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = Modifier.safeDrawingPadding().padding(ReelsTokens.spacing.xl),
-            verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+fun HomeScreenRoute(viewModel: HomeViewModel = hiltViewModel()) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    LifecycleResumeEffect(Unit) {
+        viewModel.onEvent(HomeEvent.Resumed)
+        onPauseOrDispose { }
+    }
+    ObserveAsEffects(viewModel.effects) { effect ->
+        when (effect) {
+            HomeEffect.OpenAccessibilitySettings ->
+                context.startActivity(
+                    Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+        }
+    }
+    HomeScreen(state = state, onEvent = viewModel::onEvent)
+}
+
+@Composable
+fun HomeScreen(
+    state: HomeUiState,
+    onEvent: (HomeEvent) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val snackbar = remember { SnackbarHostState() }
+    val messageText = state.message?.let { messageText(it) }
+    LaunchedEffect(state.message) {
+        if (messageText != null) {
+            snackbar.showSnackbar(messageText)
+            onEvent(HomeEvent.MessageShown)
+        }
+    }
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbar) }
+    ) { padding ->
+        if (state.loading) {
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+        } else {
+            HomeContent(state, onEvent, Modifier.padding(padding))
+        }
+    }
+    if (state.showDisclosure) DisclosureDialog(onEvent)
+}
+
+@Composable
+private fun HomeContent(
+    state: HomeUiState,
+    onEvent: (HomeEvent) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val spacing = ReelsTokens.spacing
+    Column(
+        modifier =
+            modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = spacing.lg, vertical = spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(spacing.md)
+    ) {
+        Header()
+        HealthBanner(state.health, onFix = { onEvent(HomeEvent.FixProtection) })
+        HeroCard(state, onEvent)
+        SectionHeader(stringResource(R.string.feature_home_mode_label))
+        ModeCard(state.modeKind, onEvent)
+        ModeSettings(state.policy.mode, onEvent)
+        PrivacyNote()
+    }
+}
+
+@Composable
+private fun messageText(message: HomeMessage): String =
+    when (message) {
+        HomeMessage.NeedsAuthentication -> stringResource(R.string.feature_home_needs_auth)
+        HomeMessage.CommitmentActive -> stringResource(R.string.feature_home_commitment_active)
+    }
+
+@Composable
+private fun Header() {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = ReelsTokens.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)
+    ) {
+        IconBadge(icon = ReelsIcons.Shield, container = colors.primary, content = colors.onPrimary)
+        Column {
             Text(
                 text = stringResource(R.string.feature_home_title),
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onBackground,
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.onBackground,
                 modifier = Modifier.semantics { heading() }
             )
             Text(
                 text = stringResource(R.string.feature_home_tagline),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant
             )
         }
     }
 }
+
+@Composable
+private fun HealthBanner(
+    health: ProtectionHealth,
+    onFix: () -> Unit
+) {
+    val problem =
+        when {
+            !health.serviceEnabled ->
+                Triple(
+                    R.string.feature_home_health_disabled_title,
+                    R.string.feature_home_health_disabled,
+                    StatusTone.Danger
+                )
+
+            !health.serviceRunning ->
+                Triple(
+                    R.string.feature_home_health_not_running_title,
+                    R.string.feature_home_health_not_running,
+                    StatusTone.Danger
+                )
+
+            health.detectionNeedsUpdate ->
+                Triple(
+                    R.string.feature_home_health_needs_update_title,
+                    R.string.feature_home_health_needs_update,
+                    StatusTone.Warning
+                )
+
+            else -> null
+        } ?: return
+    val (title, body, tone) = problem
+    StatusBanner(
+        title = stringResource(title),
+        body = stringResource(body),
+        tone = tone,
+        action =
+            if (tone == StatusTone.Danger) {
+                {
+                    val semantic = ReelsTokens.semanticColors
+                    Button(
+                        onClick = onFix,
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = semantic.onDangerContainer,
+                                contentColor = semantic.dangerContainer
+                            ),
+                        modifier = Modifier.padding(
+                            top = ReelsTokens.spacing.sm
+                        ).heightIn(min = ReelsTokens.spacing.minTouchTarget)
+                    ) { Text(stringResource(R.string.feature_home_fix)) }
+                }
+            } else {
+                null
+            }
+    )
+}
+
+/** Everything the hero shows for one [BlockingState]. */
+private data class HeroVisual(
+    val progress: Float,
+    val color: Color,
+    @DrawableRes val icon: Int?,
+    val value: String?,
+    val caption: String?,
+    val headline: String
+)
+
+@Composable
+private fun heroVisual(state: BlockingState): HeroVisual {
+    val colors = MaterialTheme.colorScheme
+    val semantic = ReelsTokens.semanticColors
+    return when (state) {
+        BlockingState.Off ->
+            HeroVisual(
+                0f,
+                colors.outline,
+                ReelsIcons.Paused,
+                null,
+                null,
+                stringResource(R.string.feature_home_hero_off)
+            )
+
+        is BlockingState.Pending -> {
+            val left = rememberCountdown(state.remaining)
+            HeroVisual(
+                progress = 0f,
+                color = colors.primary,
+                icon = ReelsIcons.Schedule,
+                value = formatCountdown(left),
+                caption = null,
+                headline = stringResource(R.string.feature_home_hero_pending)
+            )
+        }
+
+        BlockingState.OutsideSchedule ->
+            HeroVisual(
+                0f,
+                colors.outline,
+                ReelsIcons.Paused,
+                null,
+                null,
+                stringResource(R.string.feature_home_hero_outside_schedule)
+            )
+
+        BlockingState.Active.AllShorts ->
+            HeroVisual(
+                1f,
+                semantic.success,
+                ReelsIcons.Shield,
+                null,
+                null,
+                stringResource(R.string.feature_home_hero_all)
+            )
+
+        is BlockingState.Active.Counting -> {
+            val left = (state.limit - state.count).coerceAtLeast(0)
+            HeroVisual(
+                progress = if (state.limit > 0) state.count.toFloat() / state.limit else 1f,
+                color =
+                    when {
+                        left == 0 -> semantic.danger
+                        state.warning -> semantic.warning
+                        else -> colors.primary
+                    },
+                icon = null,
+                value = state.count.toString(),
+                caption = stringResource(R.string.feature_home_ring_of, state.limit),
+                headline =
+                    if (left == 0) {
+                        stringResource(R.string.feature_home_hero_limit_reached)
+                    } else {
+                        pluralStringResource(R.plurals.feature_home_hero_counting, left, left)
+                    }
+            )
+        }
+
+        is BlockingState.Active.Allowance ->
+            HeroVisual(
+                progress = allowanceProgress(state),
+                color = if (state.warning) semantic.warning else colors.primary,
+                icon = null,
+                value = formatCountdown(state.remaining),
+                caption = stringResource(R.string.feature_home_ring_left),
+                headline = stringResource(R.string.feature_home_hero_allowance)
+            )
+
+        is BlockingState.LockedOut ->
+            HeroVisual(
+                progress = 1f,
+                color = semantic.danger,
+                icon = ReelsIcons.Lock,
+                value = formatCountdown(rememberCountdown(state.remaining)),
+                caption = null,
+                headline = stringResource(R.string.feature_home_hero_locked)
+            )
+    }
+}
+
+private fun allowanceProgress(state: BlockingState.Active.Allowance): Float =
+    if (state.total.isZero) 0f else state.remaining.toMillis().toFloat() / state.total.toMillis()
+
+@Composable
+private fun HeroCard(
+    state: HomeUiState,
+    onEvent: (HomeEvent) -> Unit
+) {
+    val visual = heroVisual(state.state)
+    val status = statusText(state.state)
+    val colors = MaterialTheme.colorScheme
+    val spacing = ReelsTokens.spacing
+    ReelsCard {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = spacing.sm),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(spacing.md)
+        ) {
+            ProgressRing(progress = visual.progress, color = visual.color) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    visual.icon?.let {
+                        Icon(
+                            painter = painterResource(it),
+                            contentDescription = null,
+                            tint = visual.color,
+                            modifier = Modifier.size(
+                                if (visual.value ==
+                                    null
+                                ) {
+                                    ReelsSizes.badgeLarge
+                                } else {
+                                    ReelsSizes.icon
+                                }
+                            )
+                        )
+                    }
+                    visual.value?.let {
+                        Text(
+                            text = it,
+                            style =
+                                (
+                                    if (visual.icon ==
+                                        null
+                                    ) {
+                                        MaterialTheme.typography.displaySmall
+                                    } else {
+                                        MaterialTheme.typography.headlineSmall
+                                    }
+                                    )
+                                    .tabularFigures(),
+                            color = colors.onSurface
+                        )
+                    }
+                    visual.caption?.let {
+                        Text(it, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                    }
+                }
+            }
+            Text(
+                text = visual.headline,
+                style = MaterialTheme.typography.headlineSmall,
+                color = colors.onSurface,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = status,
+                style = MaterialTheme.typography.bodyLarge.tabularFigures(),
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            if (state.health.isHealthy &&
+                !state.health.detectionNeedsUpdate
+            ) {
+                StatusPill(stringResource(R.string.feature_home_health_ok), StatusTone.Success)
+            }
+        }
+        HorizontalDivider(Modifier.padding(vertical = spacing.md), color = colors.outlineVariant)
+        MasterSwitchRow(enabled = state.policy.enabled, status = status, onEvent = onEvent)
+        AnimatedVisibility(visible = !state.policy.enabled) {
+            DelayPicker(selected = state.delayMinutes, onSelect = { onEvent(HomeEvent.SelectDelay(it)) })
+        }
+    }
+}
+
+@Composable
+private fun MasterSwitchRow(
+    enabled: Boolean,
+    status: String,
+    onEvent: (HomeEvent) -> Unit
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = ReelsTokens.spacing.minTouchTarget)
+                .toggleable(value = enabled, role = Role.Switch, onValueChange = { onEvent(HomeEvent.SetEnabled(it)) })
+                .semantics { stateDescription = status },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = stringResource(R.string.feature_home_switch_label),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+        Switch(
+            checked = enabled,
+            onCheckedChange = null,
+            thumbContent =
+                if (enabled) {
+                    {
+                        Icon(
+                            painterResource(ReelsIcons.Check),
+                            contentDescription = null,
+                            modifier = Modifier.size(SwitchDefaults.IconSize)
+                        )
+                    }
+                } else {
+                    null
+                }
+        )
+    }
+}
+
+@Composable
+private fun DelayPicker(
+    selected: Int,
+    onSelect: (Int) -> Unit
+) {
+    Column(
+        modifier = Modifier.padding(top = ReelsTokens.spacing.md),
+        verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)
+    ) {
+        Text(
+            stringResource(R.string.feature_home_delay_label),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)) {
+            DELAY_PRESETS.forEach { minutes ->
+                FilterChip(
+                    selected = selected == minutes,
+                    onClick = { onSelect(minutes) },
+                    colors =
+                        FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        ),
+                    leadingIcon =
+                        if (selected == minutes) {
+                            {
+                                Icon(
+                                    painterResource(ReelsIcons.Check),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(ReelsSizes.iconSmall)
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                    label = {
+                        Text(delayLabel(minutes))
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun delayLabel(minutes: Int): String =
+    when {
+        minutes == 0 -> stringResource(R.string.feature_home_delay_now)
+
+        minutes % MINUTES_PER_HOUR == 0 -> pluralStringResource(
+            R.plurals.feature_home_delay_hours,
+            minutes / MINUTES_PER_HOUR,
+            minutes / MINUTES_PER_HOUR
+        )
+
+        else -> pluralStringResource(R.plurals.feature_home_delay_minutes, minutes, minutes)
+    }
+
+@Composable
+private fun statusText(state: BlockingState): String =
+    when (state) {
+        BlockingState.Off -> stringResource(R.string.feature_home_status_off)
+
+        is BlockingState.Pending ->
+            stringResource(R.string.feature_home_status_pending, formatCountdown(rememberCountdown(state.remaining)))
+
+        BlockingState.OutsideSchedule -> stringResource(R.string.feature_home_status_outside_schedule)
+
+        BlockingState.Active.AllShorts -> stringResource(R.string.feature_home_status_all)
+
+        is BlockingState.Active.Counting -> stringResource(
+            R.string.feature_home_status_counting,
+            state.count,
+            state.limit
+        )
+
+        is BlockingState.Active.Allowance ->
+            stringResource(R.string.feature_home_status_allowance, formatCountdown(state.remaining))
+
+        is BlockingState.LockedOut ->
+            stringResource(R.string.feature_home_status_locked, formatCountdown(rememberCountdown(state.remaining)))
+    }
+
+@Composable
+private fun ModeCard(
+    selected: ModeKind,
+    onEvent: (HomeEvent) -> Unit
+) {
+    val options =
+        listOf(
+            ModeOption(
+                ModeKind.AllShorts,
+                R.string.feature_home_mode_all,
+                R.string.feature_home_mode_all_desc,
+                ReelsIcons.Block
+            ),
+            ModeOption(
+                ModeKind.Limit,
+                R.string.feature_home_mode_limit,
+                R.string.feature_home_mode_limit_desc,
+                ReelsIcons.Counter
+            ),
+            ModeOption(
+                ModeKind.Allowance,
+                R.string.feature_home_mode_allowance,
+                R.string.feature_home_mode_allowance_desc,
+                ReelsIcons.Timer
+            )
+        )
+    ReelsCard {
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.xs)) {
+            options.forEach { option ->
+                ChoiceRow(
+                    title = stringResource(option.title),
+                    description = stringResource(option.description),
+                    icon = option.icon,
+                    selected = selected == option.kind,
+                    onClick = { onEvent(HomeEvent.SelectMode(option.kind)) }
+                )
+            }
+        }
+    }
+}
+
+private data class ModeOption(val kind: ModeKind, val title: Int, val description: Int, @DrawableRes val icon: Int)
+
+@Composable
+private fun ModeSettings(
+    mode: BlockMode,
+    onEvent: (HomeEvent) -> Unit
+) {
+    when (mode) {
+        is BlockMode.ShortsLimit -> {
+            SectionHeader(stringResource(R.string.feature_home_limit_label))
+            ReelsCard {
+                ValueStepper(
+                    value = pluralStringResource(R.plurals.feature_home_limit_shorts, mode.limit, mode.limit),
+                    decreaseLabel = stringResource(R.string.feature_home_decrease),
+                    increaseLabel = stringResource(R.string.feature_home_increase),
+                    onDecrease = { onEvent(HomeEvent.ChangeLimit(-1)) },
+                    onIncrease = { onEvent(HomeEvent.ChangeLimit(1)) }
+                )
+            }
+            SectionHeader(stringResource(R.string.feature_home_on_limit_label))
+            ReelsCard {
+                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.xs)) {
+                    ChoiceRow(
+                        title = stringResource(R.string.feature_home_on_limit_lock_all),
+                        description = stringResource(R.string.feature_home_on_limit_lock_all_desc),
+                        selected = mode.onLimit == LimitAction.LockAllYouTube,
+                        onClick = { onEvent(HomeEvent.SetLimitAction(LimitAction.LockAllYouTube)) }
+                    )
+                    ChoiceRow(
+                        title = stringResource(R.string.feature_home_on_limit_shorts_only),
+                        description = stringResource(R.string.feature_home_on_limit_shorts_only_desc),
+                        selected = mode.onLimit == LimitAction.BlockShortsOnly,
+                        onClick = { onEvent(HomeEvent.SetLimitAction(LimitAction.BlockShortsOnly)) }
+                    )
+                }
+            }
+        }
+
+        is BlockMode.TimeAllowance -> {
+            SectionHeader(stringResource(R.string.feature_home_allowance_label))
+            ReelsCard {
+                val minutes = mode.allowance.toMinutes().toInt()
+                ValueStepper(
+                    value = pluralStringResource(R.plurals.feature_home_allowance_minutes, minutes, minutes),
+                    decreaseLabel = stringResource(R.string.feature_home_decrease),
+                    increaseLabel = stringResource(R.string.feature_home_increase),
+                    onDecrease = { onEvent(HomeEvent.ChangeAllowance(-ALLOWANCE_STEP)) },
+                    onIncrease = { onEvent(HomeEvent.ChangeAllowance(ALLOWANCE_STEP)) }
+                )
+            }
+        }
+
+        BlockMode.BlockAllShorts -> Unit
+    }
+}
+
+@Composable
+private fun PrivacyNote() {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(ReelsTokens.spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)
+    ) {
+        Icon(
+            painter = painterResource(ReelsIcons.Info),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(ReelsSizes.iconSmall)
+        )
+        Text(
+            text = stringResource(R.string.feature_home_privacy_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/** Prominent disclosure required by Play before sending users to Accessibility settings (brief §4.3). */
+@Composable
+private fun DisclosureDialog(onEvent: (HomeEvent) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = { onEvent(HomeEvent.DisclosureDismissed) },
+        icon = {
+            IconBadge(
+                icon = ReelsIcons.Shield,
+                container = colors.primaryContainer,
+                content = colors.onPrimaryContainer
+            )
+        },
+        title = { Text(stringResource(R.string.feature_home_disclosure_title), textAlign = TextAlign.Center) },
+        text = { Text(stringResource(R.string.feature_home_disclosure_body)) },
+        confirmButton = {
+            Button(onClick = { onEvent(HomeEvent.DisclosureAccepted) }) {
+                Text(stringResource(R.string.feature_home_disclosure_agree))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { onEvent(HomeEvent.DisclosureDismissed) }) {
+                Text(stringResource(R.string.feature_home_disclosure_not_now))
+            }
+        }
+    )
+}
+
+private const val ALLOWANCE_STEP = 5
+private const val MINUTES_PER_HOUR = 60
 
 @Preview(name = "Dark", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
 @Preview(name = "Light")
 @Preview(name = "Font 2x", fontScale = 2f)
 @Preview(name = "RTL", locale = "ar")
 @Composable
-private fun HomeScreenPreview() {
-    ReelsTheme { HomeScreen() }
+private fun HomeScreenOffPreview() {
+    ReelsTheme {
+        HomeScreen(
+            state = HomeUiState(
+                loading = false,
+                state = BlockingState.Off,
+                health = ProtectionHealth(serviceEnabled = false)
+            ),
+            onEvent = {}
+        )
+    }
+}
+
+@Preview(name = "Limit, dark", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Limit, light")
+@Composable
+private fun HomeScreenLimitPreview() {
+    ReelsTheme {
+        HomeScreen(
+            state =
+                HomeUiState(
+                    loading = false,
+                    state = BlockingState.Active.Counting(
+                        7,
+                        10,
+                        Duration.ZERO,
+                        LimitAction.LockAllYouTube,
+                        false,
+                        false,
+                        true
+                    ),
+                    policy = BlockingPolicy(enabled = true, mode = BlockMode.ShortsLimit()),
+                    health = ProtectionHealth(serviceEnabled = true, serviceRunning = true)
+                ),
+            onEvent = {}
+        )
+    }
 }

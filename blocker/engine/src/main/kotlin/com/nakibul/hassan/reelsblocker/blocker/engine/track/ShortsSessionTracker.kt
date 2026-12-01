@@ -21,20 +21,24 @@ sealed interface TrackerEvent {
 
 /**
  * Infers "a new Short is on screen" and "a Short was watched" from successive detections
- * (brief §5.5, ADR-027). Pure, single-threaded, memory-only.
+ * (brief §5.5, ADR-027, ADR-027a). Pure, single-threaded, memory-only.
  *
  * Identity, strongest first:
  * 1. STRONG fingerprint (browser `/shorts/<id>` hash): de-duplicated across the whole session via an
  *    LRU of [lruCapacity] salted hashes.
- * 2. Settled feed index (`fromIndex == toIndex`): de-duplicated within one visit to the Shorts feed.
- *    Once a visit has index information, weak fingerprints are ignored.
- * 3. WEAK fingerprint (e.g. the Short's duration): change detection only, never de-duplication,
- *    because different Shorts can share it.
+ * 2. Settled feed index (`fromIndex == toIndex`, when the app reports indices): de-duplicated within
+ *    one visit to the Shorts feed.
+ * 3. WEAK fingerprint (e.g. the Short's duration) + swipe navigation (YouTube 21.47 reports no
+ *    indices): the paged feed moves exactly one item per swipe, so the visit is modelled as a list of
+ *    weak fingerprints. A fingerprint change that follows a swipe moves one step: back when it equals
+ *    the previous item, forward-revisit when it equals the next item, otherwise a new Short.
+ *    Fingerprint changes without a recent swipe are ignored (time-bar flicker).
  */
 class ShortsSessionTracker(
     private val lruCapacity: Int = DEFAULT_LRU_CAPACITY,
     private val maxGap: Duration = DEFAULT_MAX_GAP,
-    private val flushEvery: Duration = DEFAULT_FLUSH
+    private val flushEvery: Duration = DEFAULT_FLUSH,
+    private val swipeWindow: Duration = DEFAULT_SWIPE_WINDOW
 ) {
     private data class Current(
         val strong: Long?,
@@ -46,8 +50,18 @@ class ShortsSessionTracker(
 
     private var packageName: String? = null
     private var current: Current? = null
+
+    // Settled-index navigation (apps that report scroll indices).
     private var visitUsesIndex = false
     private val visitCountedIndices = HashSet<Int>()
+
+    // Weak-fingerprint navigation (apps that don't): the visit's feed as seen so far.
+    private val visitFeed = mutableListOf<Long?>()
+    private var feedPosition = 0
+    private val countedPositions = HashSet<Int>()
+    private var lastSwipeAt: Duration? = null
+    private var lastMoveAt: Duration? = null
+
     private val countedStrong = LinkedHashSet<Long>()
     private var lastShortsAt: Duration? = null
     private var pendingWatch: Duration = Duration.ZERO
@@ -72,6 +86,9 @@ class ShortsSessionTracker(
             fingerprintWarned = true
             events += TrackerEvent.FingerprintUnavailable
         }
+        // A swipe produces a burst of scroll events; ignore the tail of the burst after a move.
+        val sinceMove = lastMoveAt?.let { now.minus(it) }
+        if (scroll != null && (sinceMove == null || sinceMove > SWIPE_DEBOUNCE)) lastSwipeAt = now
         updateCurrent(detection, scroll?.takeIf { it.isSettled }?.fromIndex, now, events)
         checkDwell(now, minWatch, events)
         return events
@@ -86,16 +103,108 @@ class ShortsSessionTracker(
         val strong = detection.fingerprint?.takeIf { it.strength == FingerprintStrength.STRONG }?.hash
         val weak = detection.fingerprint?.takeIf { it.strength == FingerprintStrength.WEAK }?.hash
         val previous = current
-        val isNew = previous == null || isNewShort(previous, strong, settled, weak)
-        if (isNew && previous != null && settled != null) inferStartIndex(previous, settled)
+        when {
+            previous == null -> enterFeed(strong, settled, weak, now, events)
+
+            strong != null || previous.strong != null ->
+                if (strong != null &&
+                    strong != previous.strong
+                ) {
+                    show(strong, null, weak, isCounted(strong, null), now, events)
+                }
+
+            settled != null || visitUsesIndex -> followIndex(previous, settled, weak, now, events)
+
+            else -> followWeak(previous, weak, now, events)
+        }
+    }
+
+    private fun enterFeed(
+        strong: Long?,
+        settled: Int?,
+        weak: Long?,
+        now: Duration,
+        events: MutableList<TrackerEvent>
+    ) {
+        if (settled != null) visitUsesIndex = true
+        visitFeed.clear()
+        visitFeed += weak
+        feedPosition = 0
+        show(strong, settled, weak, isCounted(strong, settled), now, events)
+    }
+
+    private fun followIndex(
+        previous: Current,
+        settled: Int?,
+        weak: Long?,
+        now: Duration,
+        events: MutableList<TrackerEvent>
+    ) {
+        val isNew =
+            when {
+                settled == null -> false
+
+                previous.index != null -> settled != previous.index
+
+                // First settled index of a visit that started at the top of the feed: same Short.
+                else -> visitUsesIndex || settled != 0
+            }
+        if (isNew && settled != null) inferStartIndex(previous, settled)
         if (settled != null) visitUsesIndex = true
         if (isNew) {
-            val seen = isCounted(strong, settled)
-            current = Current(strong, settled, weak, shownAt = now, counted = seen)
-            if (!seen) events += TrackerEvent.UnseenShortShown
+            show(null, settled, weak, isCounted(null, settled), now, events)
         } else {
-            current = previous?.copy(index = previous.index ?: settled, weak = previous.weak ?: weak)
+            current = previous.copy(index = previous.index ?: settled, weak = previous.weak ?: weak)
         }
+    }
+
+    private fun followWeak(
+        previous: Current,
+        weak: Long?,
+        now: Duration,
+        events: MutableList<TrackerEvent>
+    ) {
+        // The time bar appears late (or never, on ad Shorts): an unreadable fingerprint is never a move.
+        if (weak == null || weak == previous.weak) return
+        val swipe = lastSwipeAt
+        if (swipe == null || now.minus(swipe) > swipeWindow) {
+            // No swipe: a late or flickering time bar on the same Short. Adopt a first reading only.
+            if (previous.weak == null) {
+                current = previous.copy(weak = weak)
+                visitFeed[feedPosition] = weak
+            }
+            return
+        }
+        lastSwipeAt = null
+        lastMoveAt = now
+        when {
+            feedPosition > 0 && visitFeed[feedPosition - 1] == weak -> feedPosition--
+
+            feedPosition + 1 < visitFeed.size && visitFeed[feedPosition + 1] == weak -> feedPosition++
+
+            else -> {
+                // A Short we haven't seen in this visit: anything beyond the current position is stale.
+                while (visitFeed.size > feedPosition + 1) visitFeed.removeAt(visitFeed.lastIndex)
+                countedPositions.removeAll { it > feedPosition }
+                visitFeed += weak
+                feedPosition++
+            }
+        }
+        show(null, null, weak, feedPosition in countedPositions, now, events)
+    }
+
+    // One call site per identity path; the arguments are exactly what a Short on screen is made of.
+    @Suppress("LongParameterList")
+    private fun show(
+        strong: Long?,
+        index: Int?,
+        weak: Long?,
+        seen: Boolean,
+        now: Duration,
+        events: MutableList<TrackerEvent>
+    ) {
+        current = Current(strong, index, weak, shownAt = now, counted = seen)
+        if (!seen) events += TrackerEvent.UnseenShortShown
     }
 
     /**
@@ -126,36 +235,10 @@ class ShortsSessionTracker(
 
     /** Forgets everything, including the session LRU (service stopped or counting disabled). */
     fun reset() {
-        packageName = null
-        current = null
-        visitUsesIndex = false
-        visitCountedIndices.clear()
+        clearVisit()
         countedStrong.clear()
-        lastShortsAt = null
         pendingWatch = Duration.ZERO
-        fingerprintWarned = false
     }
-
-    private fun isNewShort(
-        previous: Current,
-        strong: Long?,
-        settled: Int?,
-        weak: Long?
-    ): Boolean =
-        when {
-            strong != null || previous.strong != null -> strong != null && strong != previous.strong
-
-            settled != null && previous.index != null -> settled != previous.index
-
-            // First settled index of a visit that started at the top of the feed: same Short.
-            settled != null -> visitUsesIndex || settled != 0
-
-            visitUsesIndex -> false
-
-            weak != null && previous.weak != null -> weak != previous.weak
-
-            else -> false
-        }
 
     private fun isCounted(
         strong: Long?,
@@ -175,8 +258,11 @@ class ShortsSessionTracker(
         val short = current ?: return
         if (short.counted || now.minus(short.shownAt) < minWatch) return
         current = short.copy(counted = true)
-        short.strong?.let(::rememberStrong)
-        short.index?.let(visitCountedIndices::add)
+        when {
+            short.strong != null -> rememberStrong(short.strong)
+            short.index != null -> visitCountedIndices += short.index
+            else -> countedPositions += feedPosition
+        }
         events += TrackerEvent.ShortViewed
     }
 
@@ -205,10 +291,19 @@ class ShortsSessionTracker(
 
     private fun exitVisit(events: MutableList<TrackerEvent>) {
         flushWatch(events)
+        clearVisit()
+    }
+
+    private fun clearVisit() {
         packageName = null
         current = null
         visitUsesIndex = false
         visitCountedIndices.clear()
+        visitFeed.clear()
+        feedPosition = 0
+        countedPositions.clear()
+        lastSwipeAt = null
+        lastMoveAt = null
         lastShortsAt = null
         fingerprintWarned = false
     }
@@ -217,5 +312,11 @@ class ShortsSessionTracker(
         const val DEFAULT_LRU_CAPACITY = 50
         val DEFAULT_MAX_GAP: Duration = Duration.ofSeconds(10)
         val DEFAULT_FLUSH: Duration = Duration.ofSeconds(5)
+
+        /** A fingerprint change within this long after a swipe counts as moving one Short. */
+        val DEFAULT_SWIPE_WINDOW: Duration = Duration.ofSeconds(2)
+
+        /** Scroll events this soon after a move belong to the same swipe. */
+        private val SWIPE_DEBOUNCE: Duration = Duration.ofMillis(700)
     }
 }

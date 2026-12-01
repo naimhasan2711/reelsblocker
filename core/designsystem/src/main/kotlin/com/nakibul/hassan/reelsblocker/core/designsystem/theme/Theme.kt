@@ -22,8 +22,9 @@ internal val DarkColors: ColorScheme =
         onPrimaryContainer = BrandColors.Violet200,
         secondary = BrandColors.Teal300,
         onSecondary = BrandColors.Navy950,
-        secondaryContainer = BrandColors.Teal700,
-        onSecondaryContainer = BrandColors.Teal200,
+        // Tonal buttons and chips use secondaryContainer: keep them in the violet family, teal stays an accent.
+        secondaryContainer = BrandColors.Navy700,
+        onSecondaryContainer = BrandColors.Violet200,
         background = BrandColors.Navy950,
         onBackground = BrandColors.Navy100,
         surface = BrandColors.Navy950,
@@ -35,7 +36,12 @@ internal val DarkColors: ColorScheme =
         surfaceContainer = BrandColors.Navy900,
         surfaceContainerHigh = BrandColors.Navy800,
         surfaceContainerHighest = BrandColors.Navy700,
-        outline = BrandColors.Slate600
+        outline = BrandColors.Slate600,
+        outlineVariant = BrandColors.Navy700,
+        error = DarkSemanticColors.danger,
+        onError = BrandColors.Navy950,
+        errorContainer = DarkSemanticColors.dangerContainer,
+        onErrorContainer = DarkSemanticColors.onDangerContainer
     )
 
 internal val LightColors: ColorScheme =
@@ -46,15 +52,26 @@ internal val LightColors: ColorScheme =
         onPrimaryContainer = BrandColors.Violet800,
         secondary = BrandColors.Teal700,
         onSecondary = BrandColors.White,
-        secondaryContainer = BrandColors.Teal200,
-        onSecondaryContainer = BrandColors.Navy900,
+        secondaryContainer = BrandColors.Navy150,
+        onSecondaryContainer = BrandColors.Violet800,
         background = BrandColors.Navy50,
         onBackground = BrandColors.Navy900,
         surface = BrandColors.Navy50,
         onSurface = BrandColors.Navy900,
         surfaceVariant = BrandColors.Navy100,
         onSurfaceVariant = BrandColors.Slate600,
-        outline = BrandColors.Slate400
+        // Without these, Material falls back to its baseline lavender and cards drift off-brand.
+        surfaceContainerLowest = BrandColors.White,
+        surfaceContainerLow = BrandColors.White,
+        surfaceContainer = BrandColors.Navy75,
+        surfaceContainerHigh = BrandColors.Navy100,
+        surfaceContainerHighest = BrandColors.Navy150,
+        outline = BrandColors.Slate400,
+        outlineVariant = BrandColors.Navy150,
+        error = LightSemanticColors.danger,
+        onError = BrandColors.White,
+        errorContainer = LightSemanticColors.dangerContainer,
+        onErrorContainer = LightSemanticColors.onDangerContainer
     )
 
 val LocalSpacing = staticCompositionLocalOf { Spacing() }

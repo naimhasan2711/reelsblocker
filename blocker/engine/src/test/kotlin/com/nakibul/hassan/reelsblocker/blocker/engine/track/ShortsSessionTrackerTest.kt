@@ -130,13 +130,88 @@ class ShortsSessionTrackerTest {
         assertEquals(4, count) // 1 was evicted by 3, so it counts again
     }
 
+    /** YouTube 21.47 on a real device: scroll events carry no indices (-1). */
+    private val swipe = ScrollInfo(-1, -1, -1)
+
+    /** One swipe in the app: a burst of index-less scroll events, then the next Short's time bar. */
+    private fun swipeTo(weak: Long?) {
+        pass(3)
+        feed(short(weak = 41).copy(fingerprint = null), swipe) // burst start; time bar not yet visible
+        feed(short(weak = weak, expected = true))
+    }
+
     @Test
-    fun `weak fingerprints detect a change when no scroll info is available`() {
-        feed(short(weak = 41))
-        feed(short(weak = 41))
-        feed(short(weak = 48))
-        feed(short(weak = 41)) // weak can't de-duplicate: different Shorts may share a duration
+    fun `device scenario without indices - forward 2, back 1, forward 1, forward to a new Short`() {
+        feed(short(weak = 48)) // #0
+        swipeTo(41) // #1
+        swipeTo(59) // #2
         assertEquals(3, viewed)
+        swipeTo(41) // back to #1
+        swipeTo(59) // forward to #2 again
+        assertEquals(3, viewed)
+        assertEquals(3, unseen)
+        swipeTo(30) // #3: new
+        assertEquals(4, unseen)
+        assertEquals(4, viewed)
+    }
+
+    @Test
+    fun `back to the first Short and back again`() {
+        feed(short(weak = 48))
+        swipeTo(41)
+        swipeTo(48) // back to #0
+        swipeTo(41) // forward revisit #1
+        assertEquals(2, viewed)
+        assertEquals(2, unseen)
+    }
+
+    @Test
+    fun `fingerprint changes without a swipe are flicker, not new Shorts`() {
+        feed(short(weak = 41))
+        pass(1)
+        feed(short(weak = 48)) // no scroll event
+        feed(short(weak = 41))
+        assertEquals(1, viewed)
+    }
+
+    @Test
+    fun `a swipe expires when no fingerprint follows in time`() {
+        feed(short(weak = 41))
+        feed(short(weak = 41), swipe)
+        pass(3) // past the swipe window
+        feed(short(weak = 48))
+        assertEquals(1, viewed)
+    }
+
+    @Test
+    fun `a late first time bar is adopted, and an ad without one is skipped`() {
+        feed(short(weak = null, expected = true)) // time bar not visible yet
+        feed(short(weak = 41, expected = true)) // adopted for the same Short
+        swipeTo(null) // ad Short: never readable, not a move
+        swipeTo(48) // next real Short after the ad
+        swipeTo(41) // back (over the ad) to the first Short
+        assertEquals(2, viewed)
+    }
+
+    @Test
+    fun `the tail of a swipe burst doesn't re-arm another move`() {
+        feed(short(weak = 41))
+        swipeTo(48)
+        feed(short(weak = 48), swipe) // late scroll event of the same burst
+        feed(short(weak = 41)) // flicker right after
+        assertEquals(2, viewed)
+    }
+
+    @Test
+    fun `a new Short after going back discards the stale forward history`() {
+        feed(short(weak = 10))
+        swipeTo(20)
+        swipeTo(30)
+        swipeTo(20) // back
+        swipeTo(40) // YouTube refreshed the feed: a different next Short
+        swipeTo(20) // back to #1
+        swipeTo(40) // forward revisit of the new #2
+        assertEquals(4, viewed)
     }
 
     @Test

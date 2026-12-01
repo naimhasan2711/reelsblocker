@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Brief §3.3. packageNames is the initial list and must equal the bundled rules' packages
+    (enforced by AccessibilityConfigTest); the service replaces it at runtime from the active rules.
+    flagIncludeNotImportantViews matches what `uiautomator dump` fixtures show.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows|flagIncludeNotImportantViews"
+    android:canPerformGestures="false"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/blocker_service_description"
+    android:isAccessibilityTool="false"
+    android:notificationTimeout="50"
+    android:packageNames="com.google.android.youtube,com.android.chrome,com.brave.browser,org.mozilla.firefox,com.sec.android.app.sbrowser,com.microsoft.emmx,com.opera.browser,com.duckduckgo.mobile.android,com.vivaldi.browser"
+    android:settingsActivity="com.nakibul.hassan.reelsblocker.MainActivity"
+    android:summary="@string/blocker_service_summary" />

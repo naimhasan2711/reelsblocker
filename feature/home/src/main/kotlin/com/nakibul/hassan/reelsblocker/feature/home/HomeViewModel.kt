@@ -1,0 +1,211 @@
+package com.nakibul.hassan.reelsblocker.feature.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.nakibul.hassan.reelsblocker.core.common.result.Outcome
+import com.nakibul.hassan.reelsblocker.core.domain.protection.ProtectionDecision
+import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObserveBlockingStateUseCase
+import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObservePolicyUseCase
+import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObserveProtectionHealthUseCase
+import com.nakibul.hassan.reelsblocker.core.domain.usecase.SetBlockModeUseCase
+import com.nakibul.hassan.reelsblocker.core.domain.usecase.TurnProtectionOffUseCase
+import com.nakibul.hassan.reelsblocker.core.domain.usecase.TurnProtectionOnUseCase
+import com.nakibul.hassan.reelsblocker.core.model.BlockMode
+import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
+import com.nakibul.hassan.reelsblocker.core.model.BlockingState
+import com.nakibul.hassan.reelsblocker.core.model.LimitAction
+import com.nakibul.hassan.reelsblocker.core.model.ProtectionHealth
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Duration
+import javax.inject.Inject
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+enum class ModeKind { AllShorts, Limit, Allowance }
+
+enum class HomeMessage { NeedsAuthentication, CommitmentActive }
+
+data class HomeUiState(
+    val loading: Boolean = true,
+    val state: BlockingState = BlockingState.Off,
+    val policy: BlockingPolicy = BlockingPolicy(),
+    val health: ProtectionHealth = ProtectionHealth(),
+    val delayMinutes: Int = 0,
+    val showDisclosure: Boolean = false,
+    val message: HomeMessage? = null
+) {
+    val modeKind: ModeKind
+        get() =
+            when (policy.mode) {
+                BlockMode.BlockAllShorts -> ModeKind.AllShorts
+                is BlockMode.ShortsLimit -> ModeKind.Limit
+                is BlockMode.TimeAllowance -> ModeKind.Allowance
+            }
+}
+
+sealed interface HomeEvent {
+    data class SetEnabled(val enabled: Boolean) : HomeEvent
+
+    data class SelectDelay(val minutes: Int) : HomeEvent
+
+    data class SelectMode(val kind: ModeKind) : HomeEvent
+
+    data class ChangeLimit(val delta: Int) : HomeEvent
+
+    data class SetLimitAction(val action: LimitAction) : HomeEvent
+
+    data class ChangeAllowance(val deltaMinutes: Int) : HomeEvent
+
+    data object FixProtection : HomeEvent
+
+    data object DisclosureAccepted : HomeEvent
+
+    data object DisclosureDismissed : HomeEvent
+
+    data object Resumed : HomeEvent
+
+    data object MessageShown : HomeEvent
+}
+
+sealed interface HomeEffect {
+    data object OpenAccessibilitySettings : HomeEffect
+}
+
+/** Home screen state holder (UDF: [uiState] + [onEvent] + one-off [effects]). */
+@HiltViewModel
+class HomeViewModel
+@Inject
+constructor(
+    observeState: ObserveBlockingStateUseCase,
+    private val observePolicy: ObservePolicyUseCase,
+    private val health: ObserveProtectionHealthUseCase,
+    private val turnOn: TurnProtectionOnUseCase,
+    private val turnOff: TurnProtectionOffUseCase,
+    private val setMode: SetBlockModeUseCase
+) : ViewModel() {
+    private data class Local(
+        val delayMinutes: Int = 0,
+        val showDisclosure: Boolean = false,
+        val message: HomeMessage? = null
+    )
+
+    private val local = MutableStateFlow(Local())
+    private val effectChannel = Channel<HomeEffect>(Channel.BUFFERED)
+    val effects: Flow<HomeEffect> = effectChannel.receiveAsFlow()
+
+    val uiState: StateFlow<HomeUiState> =
+        combine(observeState(), observePolicy(), health(), local) { state, policy, health, local ->
+            HomeUiState(
+                loading = false,
+                state = state,
+                policy = policy,
+                health = health,
+                delayMinutes = local.delayMinutes,
+                showDisclosure = local.showDisclosure,
+                message = local.message
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), HomeUiState())
+
+    fun onEvent(event: HomeEvent) {
+        when (event) {
+            is HomeEvent.SetEnabled -> toggle(event.enabled)
+
+            is HomeEvent.SelectDelay -> local.update { it.copy(delayMinutes = event.minutes) }
+
+            is HomeEvent.SelectMode -> changeMode { defaultFor(event.kind, it) }
+
+            is HomeEvent.ChangeLimit -> changeLimit(event.delta)
+
+            is HomeEvent.SetLimitAction -> changeMode {
+                (it as? BlockMode.ShortsLimit)?.copy(onLimit = event.action)
+                    ?: it
+            }
+
+            is HomeEvent.ChangeAllowance -> changeAllowance(event.deltaMinutes)
+
+            HomeEvent.FixProtection -> local.update { it.copy(showDisclosure = true) }
+
+            HomeEvent.DisclosureAccepted -> {
+                local.update { it.copy(showDisclosure = false) }
+                effectChannel.trySend(HomeEffect.OpenAccessibilitySettings)
+            }
+
+            HomeEvent.DisclosureDismissed -> local.update { it.copy(showDisclosure = false) }
+
+            HomeEvent.Resumed -> health.refresh()
+
+            HomeEvent.MessageShown -> local.update { it.copy(message = null) }
+        }
+    }
+
+    private fun toggle(enabled: Boolean) {
+        viewModelScope.launch {
+            if (enabled) {
+                turnOn(Duration.ofMinutes(local.value.delayMinutes.toLong()))
+            } else {
+                report(turnOff(authenticated = false))
+            }
+        }
+    }
+
+    private fun changeLimit(delta: Int) =
+        changeMode { mode ->
+            (mode as? BlockMode.ShortsLimit)
+                ?.let { it.copy(limit = (it.limit + delta).coerceIn(BlockMode.ShortsLimit.LIMIT_RANGE)) }
+                ?: mode
+        }
+
+    private fun changeAllowance(deltaMinutes: Int) =
+        changeMode { mode ->
+            (mode as? BlockMode.TimeAllowance)?.let {
+                val minutes = (it.allowance.toMinutes() + deltaMinutes).coerceIn(
+                    MIN_ALLOWANCE_MINUTES,
+                    MAX_ALLOWANCE_MINUTES
+                )
+                it.copy(allowance = Duration.ofMinutes(minutes))
+            } ?: mode
+        }
+
+    private fun changeMode(transform: (BlockMode) -> BlockMode) {
+        viewModelScope.launch {
+            val current = observePolicy().first().mode
+            val next = transform(current)
+            if (next != current) report(setMode(next, authenticated = false))
+        }
+    }
+
+    private fun report(outcome: Outcome<Unit, ProtectionDecision>) {
+        val error = (outcome as? Outcome.Failure)?.error ?: return
+        val message =
+            when (error) {
+                is ProtectionDecision.DeniedByCommitment -> HomeMessage.CommitmentActive
+                else -> HomeMessage.NeedsAuthentication
+            }
+        local.update { it.copy(message = message) }
+    }
+
+    private fun defaultFor(
+        kind: ModeKind,
+        current: BlockMode
+    ): BlockMode =
+        when (kind) {
+            ModeKind.AllShorts -> BlockMode.BlockAllShorts
+            ModeKind.Limit -> current as? BlockMode.ShortsLimit ?: BlockMode.ShortsLimit()
+            ModeKind.Allowance -> current as? BlockMode.TimeAllowance ?: BlockMode.TimeAllowance()
+        }
+
+    private companion object {
+        const val STOP_TIMEOUT_MS = 5_000L
+        const val MIN_ALLOWANCE_MINUTES = 1L
+        const val MAX_ALLOWANCE_MINUTES = 240L
+    }
+}

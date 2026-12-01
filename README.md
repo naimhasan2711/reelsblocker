@@ -3,13 +3,13 @@
 Block or limit YouTube Shorts in the YouTube Android app and in mobile browsers — on-device, offline,
 with no data collection. *Works with YouTube Shorts. Not affiliated with Google or YouTube.*
 
-> Status: **Phase 1 (domain & detection engine) done**. See [`docs/BACKLOG.md`](docs/BACKLOG.md) for the phase plan.
+> Status: **Phase 2 (accessibility service, counting, lockout) done**. See [`docs/BACKLOG.md`](docs/BACKLOG.md) for the phase plan.
 
 ## Requirements
 
 | Tool | Version |
 |---|---|
-| JDK | 17+ to run Gradle (CI uses 21) |
+| JDK | 21 to run Gradle (Robolectric SDK 36 needs it; Android Studio's bundled JBR works) |
 | Android SDK | Platform `android-37.2` (Gradle downloads it if licenses are accepted) |
 | Android Studio | A release that supports AGP 9.5 |
 

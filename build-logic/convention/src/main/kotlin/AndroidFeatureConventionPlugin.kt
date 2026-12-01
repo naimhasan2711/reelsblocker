@@ -29,6 +29,7 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
                 add("implementation", libs.library("androidx-navigation-compose"))
                 add("implementation", libs.library("kotlinx-serialization-json"))
                 add("implementation", libs.library("androidx-compose-material3"))
+                add("testImplementation", project(":core:testing"))
             }
         }
     }

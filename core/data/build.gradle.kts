@@ -5,9 +5,14 @@ plugins {
 
 dependencies {
     api(project(":core:domain"))
+    api(project(":blocker:engine"))
     implementation(project(":core:datastore"))
     implementation(project(":core:database"))
     implementation(project(":core:network"))
     implementation(project(":core:security"))
-    implementation(project(":blocker:engine"))
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.kotlinx.coroutines.android)
+
+    testImplementation(project(":core:testing"))
+    testImplementation(libs.kotlinx.serialization.protobuf)
 }

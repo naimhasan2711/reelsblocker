@@ -1,0 +1,89 @@
+package com.nakibul.hassan.reelsblocker.core.datastore
+
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.protobuf.ProtoNumber
+
+/*
+ * On-disk schema (ADR-032). Protocol Buffers wire format via kotlinx.serialization: field numbers
+ * are the contract, so never reuse or renumber them; add new fields with new numbers and defaults.
+ * Contains settings and numbers only — never titles, URLs or video IDs (THREAT_MODEL I1).
+ */
+
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class StoredDeadline(
+    @ProtoNumber(1) val wallMillis: Long = 0,
+    @ProtoNumber(2) val bootCount: Int = 0,
+    @ProtoNumber(3) val elapsedMillis: Long = 0,
+    @ProtoNumber(4) val checkpointWallMillis: Long = 0,
+    @ProtoNumber(5) val remainingMillis: Long = 0
+)
+
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class StoredMode(
+    /** 0 = block all Shorts, 1 = Shorts limit, 2 = time allowance. */
+    @ProtoNumber(1) val kind: Int = 0,
+    @ProtoNumber(2) val limit: Int = 10,
+    @ProtoNumber(3) val minWatchMillis: Long = 2_000,
+    /** 0 = lock all of YouTube, 1 = block only Shorts. */
+    @ProtoNumber(4) val limitAction: Int = 0,
+    /** 0 = until daily reset, 1 = cooldown. */
+    @ProtoNumber(5) val lockKind: Int = 0,
+    @ProtoNumber(6) val cooldownMillis: Long = 0,
+    /** 0 = on the next unseen Short, 1 = right after the Nth. */
+    @ProtoNumber(7) val trigger: Int = 0,
+    @ProtoNumber(8) val warnAtRemaining: List<Int> = DEFAULT_WARN_AT_REMAINING,
+    @ProtoNumber(9) val allowanceMillis: Long = DEFAULT_ALLOWANCE_MILLIS,
+    @ProtoNumber(10) val allowanceAction: Int = 1,
+    @ProtoNumber(11) val allowanceWarnMillis: Long = DEFAULT_ALLOWANCE_WARN_MILLIS
+)
+
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class StoredSchedule(
+    /** Bit 0 = Monday … bit 6 = Sunday. */
+    @ProtoNumber(1) val daysMask: Int = 0,
+    @ProtoNumber(2) val startMinute: Int = 0,
+    @ProtoNumber(3) val endMinute: Int = 0
+)
+
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class StoredLock(
+    @ProtoNumber(1) val authRequired: Boolean = false,
+    @ProtoNumber(2) val commitment: StoredDeadline? = null,
+    @ProtoNumber(3) val emergencyUnlocksPerPeriod: Int = 2
+)
+
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class StoredPolicy(
+    @ProtoNumber(1) val enabled: Boolean = false,
+    @ProtoNumber(2) val activation: StoredDeadline? = null,
+    @ProtoNumber(3) val mode: StoredMode = StoredMode(),
+    @ProtoNumber(4) val dailyResetMinute: Int = 0,
+    @ProtoNumber(5) val schedules: List<StoredSchedule> = emptyList(),
+    @ProtoNumber(6) val lock: StoredLock = StoredLock()
+)
+
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class StoredCounter(
+    /** False until the first usage is recorded. */
+    @ProtoNumber(1) val present: Boolean = false,
+    @ProtoNumber(2) val periodEpochDay: Long = 0,
+    @ProtoNumber(3) val periodEnds: StoredDeadline? = null,
+    @ProtoNumber(4) val shortsCount: Int = 0,
+    @ProtoNumber(5) val watchMillis: Long = 0,
+    @ProtoNumber(6) val lock: StoredDeadline? = null,
+    @ProtoNumber(7) val emergencyUnlocks: Int = 0
+)
+
+private const val MILLIS_PER_MINUTE = 60_000L
+
+/** Defaults match `core:model` (ShortsLimit / TimeAllowance); used when a field was never written. */
+private val DEFAULT_WARN_AT_REMAINING = listOf(3, 1)
+private const val DEFAULT_ALLOWANCE_MILLIS = 15 * MILLIS_PER_MINUTE
+private const val DEFAULT_ALLOWANCE_WARN_MILLIS = 2 * MILLIS_PER_MINUTE

@@ -9,8 +9,8 @@ placeholders (enforced by detekt `ForbiddenComment`); anything deferred is track
 |---|---|---|
 | P0 | Foundation: build-logic, catalog, module skeleton, Hilt, design tokens, CI, docs, threat model v1 | **Done** |
 | P1 | Domain & engine: models, `BlockingStateCalculator`, `TrustedClock`, rule schema, detectors, session tracker, real-device fixtures | **Done** |
-| P2 | Accessibility service, counting, lockout, Blocked screen launch, edge cases | Next |
-| P3 | Pro UI: components, signature animations, onboarding, settings, screenshot tests | — |
+| P2 | Accessibility service, counting, lockout, Blocked overlay, edge cases, device verification | **Done** |
+| P3 | Pro UI: components, signature animations, onboarding, settings, screenshot tests | Next |
 | P4 | Security hardening: Tink DataStore, Argon2id PIN, biometric, pinning, rule signatures, threat model v2 | — |
 | P5 | Schedules, allowance, stats, streaks, notifications, emergency unlock, QS tile, widget | — |
 | P6 | Baseline profiles, macrobenchmarks, opt-in telemetry, remote rules, Play compliance, AAB | — |
@@ -25,18 +25,19 @@ The overall Kover threshold (`reels.coverage.overallMin` in `gradle.properties`)
 
 | Item | Target phase | Notes |
 |---|---|---|
-| Verify URL-bar ids for Firefox, Samsung Internet, Edge, Opera, DuckDuckGo, Vivaldi | P2 | Install on a test device, capture + scrub fixtures (DETECTION_RULES §3) |
-| Verify `TYPE_VIEW_SCROLLED` from `reel_recycler` reports `fromIndex == toIndex` when settled | P2 | Core assumption of ADR-027; capture an event trace on device |
-| Check whether the a11y service (with `flagIncludeNotImportantViews`) sees a stronger Short identity than `uiautomator` | P2 | Would upgrade the YouTube fingerprint from WEAK to STRONG |
-| Non-English and landscape/tablet fixtures; search, channel and subscriptions screens | P2 | Content-description signals aren't used, but layouts may differ |
-| `ScreenQuery` adapter over `AccessibilityNodeInfo` with node recycling (API < 33) | P2 | Must mirror `UiAutomatorScreen` semantics (descendant depth ≤ 2) |
+| Verify URL-bar ids for Firefox, Samsung Internet, Edge, Opera, DuckDuckGo, Vivaldi | P3 | Install on a test device, capture + scrub fixtures (DETECTION_RULES §3) |
+| Look for a stronger in-app Short identity (e.g. a node the service sees that `uiautomator` doesn't) | P3 | Would make revisits in later visits free too (ADR-027a) |
+| Non-English and landscape/tablet fixtures; search, channel and subscriptions screens | P3 | Content-description signals aren't used, but layouts may differ |
+| Reboot test of lock persistence on a physical device | P3 | Covered by unit tests; not run on the user's phone |
+| "Protection is off" notification when the service stops | P5 | F22; health card covers it in-app today |
+| Emergency unlock button on the Blocked overlay | P5 | F23, uses `EmergencyUnlockUseCase` + `feature:blocked` friction screen |
 | Recompute `UsageCounter.periodEnds` when the daily reset time changes | P5 | ADR-012b |
 | "Tightening" settings (stricter limit, longer lock) shouldn't need authentication | P5 | `ProtectionGuard.canRelax` treats every change while on as relaxing today |
 | Bundle brand font (Plus Jakarta Sans, OFL) | P3 | `Type.kt` uses the system sans-serif until then; scale is final |
 | Animated-vector splash shield | P3 | Static vector in P0 |
 | Roborazzi screenshot tests + convention plugin | P3 | Plugin version already pinned in the catalog |
 | `:benchmark` module (Macrobenchmark + Baseline Profiles) | P6 | |
-| Gradle dependency-analysis plugin | P2 | Evaluate when Android modules gain real deps (ADR-025) |
+| Gradle dependency-analysis plugin | P3 | Still deferred: P2 time went to device-found issues (ADR-025) |
 | Certificate pins for `<<RULES_ENDPOINT>>` | P4 | Needs the real host |
 | Signed bundled rules (Ed25519) | P4 | `BundledRules` loads unsigned JSON from the engine's resources until then |
 | Firebase Crashlytics (opt-in) | P6 | No-op bindings until then (ADR-009) |

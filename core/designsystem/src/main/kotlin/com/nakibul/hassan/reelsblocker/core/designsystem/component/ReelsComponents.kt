@@ -1,0 +1,357 @@
+package com.nakibul.hassan.reelsblocker.core.designsystem.component
+
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.nakibul.hassan.reelsblocker.core.designsystem.R
+import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
+import com.nakibul.hassan.reelsblocker.core.designsystem.theme.tabularFigures
+
+/** The app's icon set: one Material Symbols family, always tinted by the caller. */
+object ReelsIcons {
+    @DrawableRes val Shield = R.drawable.ic_reels_shield
+
+    @DrawableRes val Add = R.drawable.ic_reels_add
+
+    @DrawableRes val Remove = R.drawable.ic_reels_remove
+
+    @DrawableRes val Check = R.drawable.ic_reels_check
+
+    @DrawableRes val CheckCircle = R.drawable.ic_reels_check_circle
+
+    @DrawableRes val Warning = R.drawable.ic_reels_warning
+
+    @DrawableRes val Error = R.drawable.ic_reels_error
+
+    @DrawableRes val Block = R.drawable.ic_reels_block
+
+    @DrawableRes val Timer = R.drawable.ic_reels_timer
+
+    @DrawableRes val Counter = R.drawable.ic_reels_counter
+
+    @DrawableRes val Lock = R.drawable.ic_reels_lock
+
+    @DrawableRes val Schedule = R.drawable.ic_reels_schedule
+
+    @DrawableRes val Paused = R.drawable.ic_reels_pause_circle
+
+    @DrawableRes val Info = R.drawable.ic_reels_info
+}
+
+/** Fixed component sizes, so every screen uses the same proportions. */
+object ReelsSizes {
+    val iconSmall: Dp = 18.dp
+    val icon: Dp = 24.dp
+    val badge: Dp = 40.dp
+    val badgeLarge: Dp = 56.dp
+    val heroRing: Dp = 176.dp
+    val heroRingStroke: Dp = 12.dp
+    val borderThin: Dp = 1.dp
+    val borderSelected: Dp = 2.dp
+}
+
+/**
+ * Standard card: one shape, one surface color and a hairline border everywhere. When [selected]
+ * is true the border turns primary and the surface takes a primary tint.
+ */
+@Composable
+fun ReelsCard(
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = if (selected) colors.primaryContainer.copy(alpha = SELECTED_TINT) else colors.surfaceContainerLow,
+        border =
+            if (selected) {
+                BorderStroke(ReelsSizes.borderSelected, colors.primary)
+            } else {
+                BorderStroke(ReelsSizes.borderThin, colors.outlineVariant)
+            }
+    ) {
+        Column(Modifier.padding(ReelsTokens.spacing.lg), content = content)
+    }
+}
+
+/** Round icon badge, used for list leading icons and the brand mark. */
+@Composable
+fun IconBadge(
+    @DrawableRes icon: Int,
+    container: Color,
+    content: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = ReelsSizes.badge
+) {
+    Box(
+        modifier = modifier.size(size).clip(CircleShape).background(container),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = content, modifier = Modifier.size(size / 2))
+    }
+}
+
+/** Section title above a group of cards. */
+@Composable
+fun SectionHeader(
+    text: String,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier =
+            modifier
+                .padding(start = ReelsTokens.spacing.xs, top = ReelsTokens.spacing.sm)
+                .semantics { heading() }
+    )
+}
+
+/**
+ * Circular progress with rounded ends and a track; [progress] in 0..1. Content sits in the middle.
+ * Animates changes unless reduce-motion is on.
+ */
+@Composable
+fun ProgressRing(
+    progress: Float,
+    color: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = ReelsSizes.heroRing,
+    stroke: Dp = ReelsSizes.heroRingStroke,
+    trackColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val motion = ReelsTokens.motion
+    val animated by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        animationSpec = if (motion.reduced) snap() else motion.gentle(),
+        label = "progress"
+    )
+    Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val width = stroke.toPx()
+            val inset = width / 2
+            val arcSize = Size(this.size.width - width, this.size.height - width)
+            drawArc(trackColor, 0f, FULL_CIRCLE, false, Offset(inset, inset), arcSize, style = Stroke(width))
+            if (animated > 0f) {
+                drawArc(
+                    color = color,
+                    startAngle = START_ANGLE,
+                    sweepAngle = FULL_CIRCLE * animated,
+                    useCenter = false,
+                    topLeft = Offset(inset, inset),
+                    size = arcSize,
+                    style = Stroke(width, cap = StrokeCap.Round)
+                )
+            }
+        }
+        content()
+    }
+}
+
+/** Tone of a [StatusBanner] or status pill. */
+enum class StatusTone { Success, Warning, Danger }
+
+private data class ToneColors(val container: Color, val content: Color, val accent: Color, @DrawableRes val icon: Int)
+
+@Composable
+private fun toneColors(tone: StatusTone): ToneColors {
+    val semantic = ReelsTokens.semanticColors
+    return when (tone) {
+        StatusTone.Success ->
+            ToneColors(semantic.successContainer, semantic.onSuccessContainer, semantic.success, ReelsIcons.CheckCircle)
+
+        StatusTone.Warning ->
+            ToneColors(semantic.warningContainer, semantic.onWarningContainer, semantic.warning, ReelsIcons.Warning)
+
+        StatusTone.Danger ->
+            ToneColors(semantic.dangerContainer, semantic.onDangerContainer, semantic.danger, ReelsIcons.Error)
+    }
+}
+
+/** Full-width message with an icon and an optional action, e.g. "Protection is off · Fix". */
+@Composable
+fun StatusBanner(
+    title: String,
+    body: String?,
+    tone: StatusTone,
+    modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null
+) {
+    val colors = toneColors(tone)
+    Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = colors.container) {
+        Row(
+            modifier = Modifier.padding(ReelsTokens.spacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)
+        ) {
+            Icon(
+                painterResource(colors.icon),
+                contentDescription = null,
+                tint = colors.content,
+                modifier = Modifier.size(ReelsSizes.icon)
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.xs)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = colors.content)
+                if (body != null) Text(body, style = MaterialTheme.typography.bodyMedium, color = colors.content)
+                if (action != null) action()
+            }
+        }
+    }
+}
+
+/** Small rounded label with a leading icon, e.g. "Protection is running". */
+@Composable
+fun StatusPill(
+    text: String,
+    tone: StatusTone,
+    modifier: Modifier = Modifier
+) {
+    val colors = toneColors(tone)
+    Row(
+        modifier =
+            modifier
+                .clip(CircleShape)
+                .background(colors.container)
+                .padding(
+                    horizontal = ReelsTokens.spacing.md,
+                    vertical =
+                        ReelsTokens.spacing.xs + ReelsTokens.spacing.xxs
+                ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.xs + ReelsTokens.spacing.xxs)
+    ) {
+        Icon(
+            painterResource(colors.icon),
+            contentDescription = null,
+            tint = colors.content,
+            modifier = Modifier.size(ReelsSizes.iconSmall)
+        )
+        Text(text, style = MaterialTheme.typography.labelLarge, color = colors.content)
+    }
+}
+
+/** − value + control with tonal icon buttons and a large tabular value in the middle. */
+@Composable
+fun ValueStepper(
+    value: String,
+    decreaseLabel: String,
+    increaseLabel: String,
+    onDecrease: () -> Unit,
+    onIncrease: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)
+    ) {
+        StepButton(ReelsIcons.Remove, decreaseLabel, onDecrease)
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge.tabularFigures(),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f)
+        )
+        StepButton(ReelsIcons.Add, increaseLabel, onIncrease)
+    }
+}
+
+@Composable
+private fun StepButton(
+    @DrawableRes icon: Int,
+    label: String,
+    onClick: () -> Unit
+) {
+    FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(ReelsTokens.spacing.minTouchTarget)) {
+        Icon(painterResource(icon), contentDescription = label, modifier = Modifier.size(ReelsSizes.icon))
+    }
+}
+
+/**
+ * One choice in a single-choice list: optional leading badge, title, supporting text and a radio
+ * button. The whole row is the touch target and is announced as a radio button.
+ */
+@Composable
+fun ChoiceRow(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    @DrawableRes icon: Int? = null
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = ReelsTokens.spacing.minTouchTarget)
+                .clip(MaterialTheme.shapes.medium)
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+                .padding(vertical = ReelsTokens.spacing.sm, horizontal = ReelsTokens.spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)
+    ) {
+        if (icon != null) {
+            IconBadge(
+                icon = icon,
+                container = if (selected) colors.primary else colors.surfaceContainerHigh,
+                content = if (selected) colors.onPrimary else colors.onSurfaceVariant
+            )
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.xxs)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+            if (description != null) {
+                Text(description, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            }
+        }
+        RadioButton(selected = selected, onClick = null)
+    }
+}
+
+private const val SELECTED_TINT = 0.35f
+private const val FULL_CIRCLE = 360f
+private const val START_ANGLE = -90f

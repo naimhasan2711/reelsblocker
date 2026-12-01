@@ -3,6 +3,7 @@ package com.nakibul.hassan.reelsblocker.di
 import android.content.Context
 import android.os.SystemClock
 import android.provider.Settings
+import com.nakibul.hassan.reelsblocker.BuildConfig
 import com.nakibul.hassan.reelsblocker.core.common.dispatchers.ApplicationScope
 import com.nakibul.hassan.reelsblocker.core.common.dispatchers.Dispatcher
 import com.nakibul.hassan.reelsblocker.core.common.dispatchers.ReelsDispatcher
@@ -11,6 +12,7 @@ import com.nakibul.hassan.reelsblocker.core.common.telemetry.HealthSignals
 import com.nakibul.hassan.reelsblocker.core.common.telemetry.NoOpCrashReporter
 import com.nakibul.hassan.reelsblocker.core.common.telemetry.NoOpHealthSignals
 import com.nakibul.hassan.reelsblocker.core.common.time.TimeSource
+import com.nakibul.hassan.reelsblocker.core.data.repository.AppVersionCode
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -55,6 +57,9 @@ object CommonModule {
     fun timeSource(
         @ApplicationContext context: Context
     ): TimeSource = AndroidTimeSource(context)
+
+    @Provides
+    fun appVersionCode(): AppVersionCode = AppVersionCode(BuildConfig.VERSION_CODE)
 
     // Telemetry stays no-op until the opt-in Crashlytics binding lands in Phase 6 (ADR-009).
     @Provides

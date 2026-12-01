@@ -7,7 +7,10 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
-/** Debug-only Logcat logger. This source set is not compiled into release builds. */
+/**
+ * Debug-only Logcat logger. This source set is not compiled into release builds. `debug` uses the
+ * warning level because some OEM builds (e.g. Vivo) drop D/I app logs, which hides device traces.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 object LoggingModule {
@@ -20,7 +23,7 @@ private object LogcatLogger : AppLogger {
         tag: String,
         message: () -> String
     ) {
-        Log.d(tag, message())
+        Log.w(tag, message())
     }
 
     override fun warn(

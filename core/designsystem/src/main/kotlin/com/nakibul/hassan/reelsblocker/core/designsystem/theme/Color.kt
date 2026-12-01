@@ -13,7 +13,9 @@ internal object BrandColors {
     val Navy900 = Color(0xFF12153A)
     val Navy800 = Color(0xFF1B1F4D)
     val Navy700 = Color(0xFF282D66)
+    val Navy150 = Color(0xFFDADCEE)
     val Navy100 = Color(0xFFE6E7F5)
+    val Navy75 = Color(0xFFEEEFF8)
     val Navy50 = Color(0xFFF6F6FC)
 
     val Violet200 = Color(0xFFC9C1FF)

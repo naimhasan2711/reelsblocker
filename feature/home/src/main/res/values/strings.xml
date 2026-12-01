@@ -1,5 +1,85 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="feature_home_title">Reels Blocker</string>
-    <string name="feature_home_tagline">Take back your focus. Short videos, on your terms.</string>
+    <string name="feature_home_tagline">Focus mode for YouTube</string>
+
+    <string name="feature_home_health_disabled_title">Protection is off</string>
+    <string name="feature_home_health_disabled">Turn on Reels Blocker in Accessibility settings so it can close Shorts for you.</string>
+    <string name="feature_home_health_not_running_title">Protection is not running</string>
+    <string name="feature_home_health_not_running">The service is enabled but stopped. Turning it off and on again in Accessibility settings usually helps.</string>
+    <string name="feature_home_health_needs_update_title">Detection may need an update</string>
+    <string name="feature_home_health_needs_update">YouTube may have changed, so some Shorts could slip through until the rules are updated.</string>
+    <string name="feature_home_health_ok">Protection is running</string>
+    <string name="feature_home_fix">Fix</string>
+
+    <string name="feature_home_switch_label">Block Shorts</string>
+
+    <string name="feature_home_status_off">Shorts play normally</string>
+    <string name="feature_home_status_pending">Blocking starts in %1$s</string>
+    <string name="feature_home_status_outside_schedule">Paused outside your schedule</string>
+    <string name="feature_home_status_all">Every Short is blocked</string>
+    <string name="feature_home_status_counting">%1$d / %2$d Shorts</string>
+    <string name="feature_home_status_allowance">%1$s of Shorts left today</string>
+    <string name="feature_home_status_locked">Locked for %1$s</string>
+
+    <string name="feature_home_hero_off">Blocking is off</string>
+    <string name="feature_home_hero_pending">Starting soon</string>
+    <string name="feature_home_hero_outside_schedule">Paused for now</string>
+    <string name="feature_home_hero_all">Shorts are blocked</string>
+    <plurals name="feature_home_hero_counting">
+        <item quantity="one">%d Short left</item>
+        <item quantity="other">%d Shorts left</item>
+    </plurals>
+    <string name="feature_home_hero_limit_reached">Limit reached</string>
+    <string name="feature_home_hero_allowance">Watch time</string>
+    <string name="feature_home_hero_locked">Taking a break</string>
+    <string name="feature_home_ring_of">of %1$d</string>
+    <string name="feature_home_ring_left">left</string>
+
+    <string name="feature_home_delay_label">Start blocking</string>
+    <string name="feature_home_delay_now">Now</string>
+    <plurals name="feature_home_delay_minutes">
+        <item quantity="one">%d min</item>
+        <item quantity="other">%d min</item>
+    </plurals>
+    <plurals name="feature_home_delay_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+
+    <string name="feature_home_mode_label">Mode</string>
+    <string name="feature_home_mode_all">Block all Shorts</string>
+    <string name="feature_home_mode_all_desc">Every Short closes as soon as it opens</string>
+    <string name="feature_home_mode_limit">Shorts limit</string>
+    <string name="feature_home_mode_limit_desc">Watch a few each day, then take a break</string>
+    <string name="feature_home_mode_allowance">Time allowance</string>
+    <string name="feature_home_mode_allowance_desc">Watch Shorts for a set time each day</string>
+
+    <string name="feature_home_limit_label">Daily limit</string>
+    <string name="feature_home_allowance_label">Daily allowance</string>
+    <plurals name="feature_home_limit_shorts">
+        <item quantity="one">%d Short</item>
+        <item quantity="other">%d Shorts</item>
+    </plurals>
+    <plurals name="feature_home_allowance_minutes">
+        <item quantity="one">%d minute a day</item>
+        <item quantity="other">%d minutes a day</item>
+    </plurals>
+    <string name="feature_home_on_limit_label">When the limit is reached</string>
+    <string name="feature_home_on_limit_lock_all">Lock all of YouTube</string>
+    <string name="feature_home_on_limit_lock_all_desc">The YouTube app is paused until the lock ends</string>
+    <string name="feature_home_on_limit_shorts_only">Block only Shorts</string>
+    <string name="feature_home_on_limit_shorts_only_desc">Normal videos keep working</string>
+    <string name="feature_home_decrease">Decrease</string>
+    <string name="feature_home_increase">Increase</string>
+
+    <string name="feature_home_privacy_note">Everything happens on your phone. Nothing you watch or type is stored or sent.</string>
+
+    <string name="feature_home_needs_auth">Unlock with your PIN to change this</string>
+    <string name="feature_home_commitment_active">Your commitment lock is active, so this can\'t change yet</string>
+
+    <string name="feature_home_disclosure_title">How Reels Blocker works</string>
+    <string name="feature_home_disclosure_body">Reels Blocker uses Android\'s Accessibility Service to see which screen the YouTube app shows (by its internal screen IDs) and the address bar of supported browsers. That is how it tells a Short apart from a normal video, and then presses Back or Home for you.\n\nEverything happens on your phone. Reels Blocker never stores or sends what you see or type.\n\nOn the next screen, open \"Reels Blocker\" and turn it on.</string>
+    <string name="feature_home_disclosure_agree">Agree &amp; continue</string>
+    <string name="feature_home_disclosure_not_now">Not now</string>
 </resources>

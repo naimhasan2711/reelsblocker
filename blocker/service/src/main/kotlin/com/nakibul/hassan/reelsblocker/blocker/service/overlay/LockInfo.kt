@@ -1,0 +1,6 @@
+package com.nakibul.hassan.reelsblocker.blocker.service.overlay
+
+import java.time.Duration
+
+/** Snapshot of the active lock; `remaining` is as of the moment the state was computed. */
+data class LockInfo(val remaining: Duration, val lockAllYouTube: Boolean)

@@ -112,10 +112,14 @@ can be tied to a YouTube release.
 | Identity source | Example | Meaning of "equal" | De-duplication scope |
 |---|---|---|---|
 | STRONG fingerprint | hash of `/shorts/<id>` in a browser | same Short | whole service session (LRU of 50 salted hashes) |
-| Settled feed index | `TYPE_VIEW_SCROLLED` from `reel_recycler` with `fromIndex == toIndex` | same Short | current visit to the Shorts feed |
-| WEAK fingerprint | hash of the Short's duration from `reel_time_bar` ("…of 0 minutes 48 seconds") | probably same Short | none — change detection only |
+| Settled feed index | `TYPE_VIEW_SCROLLED` with `fromIndex == toIndex` (apps that report indices) | same Short | current visit to the Shorts feed |
+| WEAK fingerprint + swipe navigation | hash of the Short's duration from `reel_time_bar`, plus feed scroll events | same position in the feed | current visit (ADR-027a) |
 
-- Once a visit has index information, weak fingerprints are ignored (the time bar can lag behind a swipe).
+- **YouTube 21.47 reports no scroll indices** (`-1`, verified on device). Any scroll from `reel_recycler`
+  or `reel_player_underlay` is a swipe signal; a non-null fingerprint change within 2 s after it moves one
+  step in the visit's list of fingerprints: back, forward-revisit, or a new Short. Unreadable fingerprints
+  (late time bar, ad Shorts) and changes without a swipe are ignored.
+- When an app does report indices, the settled index wins and weak fingerprints are ignored.
 - The first Short of a visit has no index; when the first swipe settles on index *n*, the previous Short
   is recorded as *n − 1*, so swiping back to it doesn't count twice.
 - Dwell rule: a Short counts after `minWatch` (default 2 s; 0 = every Short shown). The engine asks the

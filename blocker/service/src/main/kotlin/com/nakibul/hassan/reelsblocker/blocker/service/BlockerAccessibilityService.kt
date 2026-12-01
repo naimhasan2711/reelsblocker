@@ -1,0 +1,172 @@
+package com.nakibul.hassan.reelsblocker.blocker.service
+
+import android.accessibilityservice.AccessibilityService
+import android.content.Intent
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.view.KeyEvent
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.Toast
+import com.nakibul.hassan.reelsblocker.blocker.engine.action.BlockAction
+import com.nakibul.hassan.reelsblocker.blocker.engine.action.BlockDecision
+import com.nakibul.hassan.reelsblocker.blocker.engine.action.BlockReason
+import com.nakibul.hassan.reelsblocker.blocker.engine.screen.EventKind
+import com.nakibul.hassan.reelsblocker.blocker.engine.screen.ScrollInfo
+import com.nakibul.hassan.reelsblocker.blocker.service.overlay.BlockedOverlay
+import com.nakibul.hassan.reelsblocker.blocker.service.overlay.LockInfo
+import com.nakibul.hassan.reelsblocker.blocker.service.screen.AccessibilityScreenQuery
+import com.nakibul.hassan.reelsblocker.blocker.service.screen.AndroidNodeView
+import com.nakibul.hassan.reelsblocker.blocker.service.screen.ClosableScreenQuery
+import com.nakibul.hassan.reelsblocker.core.model.BlockingState
+import com.nakibul.hassan.reelsblocker.core.model.LimitAction
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+
+/**
+ * Thin Android adapter (brief §3.1, §3.3, §5A). Observes target-package windows and performs global
+ * actions; all decisions live in the pure engine behind [BlockerController]. It never reads,
+ * stores or logs screen text beyond the in-memory engine evaluation (THREAT_MODEL I1).
+ */
+@AndroidEntryPoint
+class BlockerAccessibilityService :
+    AccessibilityService(),
+    BlockerHost {
+    @Inject lateinit var controller: BlockerController
+
+    private val main = Handler(Looper.getMainLooper())
+    private val overlay by lazy { BlockedOverlay(this) }
+    private var lastToastAt = 0L
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        controller.start(this)
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        val packageName = event.packageName?.toString() ?: return
+        val kind =
+            when (event.eventType) {
+                AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> EventKind.WINDOW_STATE_CHANGED
+                AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> EventKind.WINDOW_CONTENT_CHANGED
+                AccessibilityEvent.TYPE_VIEW_SCROLLED -> EventKind.VIEW_SCROLLED
+                else -> return
+            }
+        val scroll = if (kind ==
+            EventKind.VIEW_SCROLLED
+        ) {
+            ScrollInfo(event.fromIndex, event.toIndex, event.itemCount)
+        } else {
+            null
+        }
+        val delay = (SystemClock.uptimeMillis() - event.eventTime).coerceAtLeast(0)
+        controller.onEvent(RawEvent(packageName, kind, scroll, delay) { event.source?.let(::viewIdOf) })
+    }
+
+    override fun onInterrupt() = Unit
+
+    override fun onUnbind(intent: Intent?): Boolean {
+        controller.stop()
+        return super.onUnbind(intent)
+    }
+
+    override fun onDestroy() {
+        if (overlay.isShowing) overlay.hide()
+        controller.stop()
+        super.onDestroy()
+    }
+
+    // region BlockerHost
+
+    override fun setTargetPackages(packages: Set<String>) {
+        main.post {
+            val info = serviceInfo ?: return@post
+            info.packageNames = packages.toTypedArray()
+            serviceInfo = info
+        }
+    }
+
+    override fun openScreen(packageName: String): ClosableScreenQuery? {
+        val root = windowRootOf(packageName) ?: return null
+        return AccessibilityScreenQuery(AndroidNodeView(root))
+    }
+
+    override fun perform(
+        decision: BlockDecision,
+        packageName: String
+    ) {
+        main.post {
+            val focused = rootInActiveWindow?.packageName?.toString() == packageName
+            when {
+                // Picture-in-picture: silence it, but never cover the screen the user is actually using.
+                !focused && isInPictureInPicture(packageName) -> pauseMedia()
+
+                decision.action == BlockAction.LockApp -> lockApp(goHome = true)
+
+                // Split screen / freeform: a global BACK would hit the other app (brief §5A.4).
+                !focused -> lockApp(goHome = false)
+
+                decision.action == BlockAction.Back -> performGlobalAction(GLOBAL_ACTION_BACK)
+
+                decision.action == BlockAction.Home -> performGlobalAction(GLOBAL_ACTION_HOME)
+            }
+            if (decision.reason == BlockReason.ShortBlocked) showFeedback()
+        }
+    }
+
+    // endregion
+
+    private fun isInPictureInPicture(packageName: String): Boolean =
+        windows.any { window -> window.isInPictureInPictureMode && window.root?.packageName?.toString() == packageName }
+
+    /** The window of [packageName]: the active one, or any interactive window (split screen). */
+    private fun windowRootOf(packageName: String): AccessibilityNodeInfo? {
+        rootInActiveWindow?.takeIf { it.packageName?.toString() == packageName }?.let { return it }
+        return windows.firstNotNullOfOrNull { window ->
+            window.root?.takeIf { it.packageName?.toString() == packageName }
+        }
+    }
+
+    /**
+     * Pause media, leave YouTube (unless split screen) and show the Blocked screen as an
+     * accessibility overlay (brief §5A.3, ADR-010b).
+     */
+    private fun lockApp(goHome: Boolean) {
+        pauseMedia()
+        if (goHome) performGlobalAction(GLOBAL_ACTION_HOME)
+        overlay.show(::currentLock)
+    }
+
+    private fun currentLock(): LockInfo? =
+        (controller.state as? BlockingState.LockedOut)?.let {
+            LockInfo(
+                it.remaining,
+                it.action == LimitAction.LockAllYouTube
+            )
+        }
+
+    private fun pauseMedia() {
+        val audio = getSystemService(AudioManager::class.java) ?: return
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE))
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE))
+    }
+
+    private fun showFeedback() {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastToastAt < TOAST_INTERVAL_MS) return
+        lastToastAt = now
+        Toast.makeText(this, R.string.blocker_shorts_blocked_toast, Toast.LENGTH_SHORT).show()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun viewIdOf(node: AccessibilityNodeInfo): String? =
+        node.viewIdResourceName.also {
+            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) node.recycle()
+        }
+
+    private companion object {
+        const val TOAST_INTERVAL_MS = 3_000L
+    }
+}

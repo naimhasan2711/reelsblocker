@@ -10,4 +10,5 @@ dependencies {
     api(libs.kotlinx.coroutines.test)
     api(platform(libs.junit5.bom))
     api(libs.junit5.jupiter)
+    api(libs.junit4)
 }

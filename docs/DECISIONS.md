@@ -143,3 +143,41 @@ Format: Context → Decision → Consequences. ADR-001…021 were accepted at th
 **Context:** The brief's `ScreenSnapshot` would make the adapter collect every possibly-needed value up front.
 **Decision:** The engine receives a `ScreenEvent` (metadata only) plus a `ScreenQuery` it can ask for specific view ids / texts. The adapter implements it with targeted lookups. Strings returned stay inside one evaluation; engine outputs and persisted types are guarded by `PrivacyTest` to contain no strings.
 **Consequences:** Fewer node lookups on the hot path (short-circuit scoring); the same detectors run against `uiautomator` fixtures in JVM tests.
+
+### ADR-032 — Typed DataStore via kotlinx.serialization ProtoBuf (P2)
+**Context:** The brief asks for Proto DataStore with a typed schema. The protobuf Gradle plugin + `protoc` add a native code generator per OS (another verification-metadata special case) and their AGP 9 support is unproven.
+**Decision:** `DataStore<T>` with a custom `Serializer` that encodes `@Serializable` classes in the Protocol Buffers wire format (`kotlinx-serialization-protobuf`). Field numbers (`@ProtoNumber`) are the schema contract. Two files: `settings.pb` (policy, backed up) and `secure.pb` (counter + lock state, never backed up, Tink-encrypted in P4). Corrupted files are replaced by safe defaults; mappers fall back per field rather than crash.
+**Consequences:** Same wire compatibility and typing as Proto DataStore, no codegen, no native tools. A `.proto` file can be generated from the classes later if another client ever needs the schema.
+
+### ADR-033 — Service split: thin `AccessibilityService` + testable `BlockerController` (P2)
+**Decision:** `BlockerAccessibilityService` only converts events, exposes windows as `ClosableScreenQuery` (`AccessibilityScreenQuery` over a `NodeView` interface) and performs actions. `BlockerController` owns caching, throttling, the evaluator thread, the engine, usage persistence (ordered channel), re-checks, checkpoints and health. The main thread does only the cached-state check, package check, settled-scroll check and throttle.
+**Consequences:** The orchestration is unit-tested on the JVM with real fixtures and the real engine/domain; only the Android glue needs device testing.
+
+### ADR-034 — Functional Home and Blocked screens in Phase 2 (P2)
+**Context:** Phase 2's exit criteria need a device test, which needs a way to switch protection on, pick a mode and see the lock.
+**Decision:** Ship plain Material 3 versions of Home (switch, delay presets, mode picker, limit/allowance steppers, health card, prominent-disclosure dialog) and the Blocked screen now. Phase 3 replaces the visuals; view models, events and state stay.
+
+### ADR-035 — Split screen: never send a global BACK to the wrong app (P2)
+**Context:** In split screen / freeform the focused window may belong to another app, and global BACK/HOME act on the focused window.
+**Decision:** If the YouTube (or browser) window isn't the active window, the service pauses media and shows the Blocked screen instead of BACK/HOME. The window is found via `getWindows()` (`flagRetrieveInteractiveWindows`).
+
+### ADR-010a — Blocked-screen launch fallback (P2 update)
+**Decision:** The service starts `BlockedActivity` directly (background-activity-launch exemption for bound accessibility services). If the launch throws, it shows a toast. The `TYPE_ACCESSIBILITY_OVERLAY` fallback is deferred (BACKLOG) until a device shows the launch being blocked.
+
+### ADR-010b — Blocked screen is an accessibility overlay, not an activity (P2, device-verified)
+**Context:** On a Vivo V2405A (Android 17), starting `BlockedActivity` from the accessibility service while YouTube was in front was silently dropped by background-activity-launch rules; a start right after our own HOME was allowed but the OEM's recents cleanup destroyed the invisible task within ~45 ms (`recent-task-trimmed`); a start delayed until the launcher was visible was dropped by app-switch protection. The activity approach is unreliable across OEMs.
+**Decision:** The Blocked screen is a full-screen `TYPE_ACCESSIBILITY_OVERLAY` window rendered with Compose (`BlockedOverlay`, own lifecycle/saved-state owner). It needs no extra permission and no activity start. Flow on lockout: pause media → HOME → overlay. The overlay counts down from the live `LockedOut` state, closes itself when the lock ends, and always has an "OK, got it" button so it never traps the user. `BlockedActivity` and `feature:blocked`'s screen were removed (the module remains for the P5 emergency-unlock flow).
+**Result:** Device-measured: overlay covers YouTube 0.1–0.15 s after it appears (criterion 10: ≤ 0.5 s).
+
+### ADR-027a — Shorts identity without feed indices (P2, device-verified)
+**Context:** On YouTube 21.47.483, `TYPE_VIEW_SCROLLED` from the Shorts feed (`reel_recycler`, `reel_player_underlay`) carries **no indices** (`from = to = count = -1`). ADR-027's settled-index de-duplication therefore never engaged, and swiping back to a counted Short at the limit locked YouTube (found on device).
+**Decision:** Any feed scroll event is a swipe signal. A non-null weak fingerprint change within 2 s after a swipe moves one step in a per-visit list of fingerprints: back if it equals the previous item, forward-revisit if it equals the next, otherwise a new Short (stale forward history dropped). Unreadable fingerprints (late time bar, ad Shorts) are never moves; scroll events within 700 ms after a move belong to the same swipe; changes without a swipe are ignored. Settled indices are still used when an app reports them; browsers keep the strong `/shorts/<id>` hash.
+**Consequences:** Device-verified: forward ×2, back ×1, forward ×1 → exactly 3 counted, no lock; the next new Short locks. Adjacent Shorts with the same duration would be confused (rare); revisits in a *later* visit count again (accepted, THREAT_MODEL residual 8).
+
+### ADR-035a — Picture-in-picture is paused, never covered (P2, device-verified)
+**Context:** YouTube auto-enters PiP on HOME. Events from the PiP window re-triggered the lock overlay over unrelated apps, including Reels Blocker's own settings.
+**Decision:** If the target's window is in PiP mode and not focused, the service only pauses media. Expanding the PiP brings YouTube into focus and the normal lock applies.
+
+### ADR-002b — Gradle runs on JDK 21 (P2)
+**Context:** Robolectric's SDK 36 sandbox requires Java 21.
+**Decision:** JDK 21 is required to run Gradle (CI already uses Temurin 21; locally Android Studio's bundled JBR works). Bytecode target stays Java 17.

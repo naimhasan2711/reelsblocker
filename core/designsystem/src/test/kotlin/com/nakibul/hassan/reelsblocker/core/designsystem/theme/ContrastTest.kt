@@ -32,6 +32,8 @@ class ContrastTest {
         assertAa("onPrimary", DarkColors.onPrimary, DarkColors.primary)
         assertAa("onSecondary", DarkColors.onSecondary, DarkColors.secondary)
         assertAa("onPrimaryContainer", DarkColors.onPrimaryContainer, DarkColors.primaryContainer)
+        assertAa("onSecondaryContainer", DarkColors.onSecondaryContainer, DarkColors.secondaryContainer)
+        assertAa("onSurface on cards", DarkColors.onSurface, DarkColors.surfaceContainerLow)
     }
 
     @Test
@@ -41,6 +43,8 @@ class ContrastTest {
         assertAa("onPrimary", LightColors.onPrimary, LightColors.primary)
         assertAa("onSecondary", LightColors.onSecondary, LightColors.secondary)
         assertAa("onPrimaryContainer", LightColors.onPrimaryContainer, LightColors.primaryContainer)
+        assertAa("onSecondaryContainer", LightColors.onSecondaryContainer, LightColors.secondaryContainer)
+        assertAa("onSurfaceVariant on cards", LightColors.onSurfaceVariant, LightColors.surfaceContainerLow)
     }
 
     @Test

@@ -31,6 +31,8 @@ style:
     ignorePropertyDeclaration: true
     ignoreCompanionObjectPropertyDeclaration: true
     ignoreAnnotated: ['Composable', 'Preview']
+    # Field numbers in @ProtoNumber(n) are wire-format ids, not magic numbers.
+    ignoreAnnotation: true
   UnusedPrivateMember:
     ignoreAnnotated: ['Preview']
   ForbiddenComment:

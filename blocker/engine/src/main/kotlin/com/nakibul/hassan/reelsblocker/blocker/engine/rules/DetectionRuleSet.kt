@@ -22,6 +22,15 @@ data class DetectionRuleSet(
     fun targetFor(packageName: String): TargetRule? = targets.firstOrNull {
         it.enabled && it.packageName == packageName
     }
+
+    /** True when [fullViewId] is one of the target's Shorts feed containers (scroll events worth forwarding). */
+    fun isFeedContainer(
+        packageName: String,
+        fullViewId: String?
+    ): Boolean {
+        val target = targetFor(packageName) as? AppTarget ?: return false
+        return fullViewId != null && target.feedViewIds.any { fullViewId(packageName, it) == fullViewId }
+    }
 }
 
 /** What counts as YouTube and as a Shorts URL, shared by every browser target (ADR-011). */
