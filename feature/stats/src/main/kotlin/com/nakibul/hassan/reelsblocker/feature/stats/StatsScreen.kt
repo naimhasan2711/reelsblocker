@@ -81,7 +81,18 @@ fun StatsScreen(
                 StreakCard(summary.streakDays)
                 Totals(summary)
                 SectionHeader(stringResource(R.string.feature_stats_chart_title))
-                ReelsCard { DailyChart(summary.days, state.selected, onEvent) }
+                ReelsCard {
+                    if (summary.totalWatched == 0) {
+                        // An all-zero chart is an empty box; say what it means instead.
+                        Text(
+                            stringResource(R.string.feature_stats_chart_none),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        DailyChart(summary.days, state.selected, onEvent)
+                    }
+                }
             }
         }
     }

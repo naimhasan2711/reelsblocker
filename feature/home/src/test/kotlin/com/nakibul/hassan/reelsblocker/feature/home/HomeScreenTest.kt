@@ -102,10 +102,10 @@ class HomeScreenTest {
                 health = ProtectionHealth(serviceEnabled = true, serviceRunning = false)
             )
         )
-        compose.onNodeWithText("Locked for", substring = true).assertIsDisplayed()
+        // Service not running: the hero says so instead of claiming a lock is enforced.
+        compose.onNodeWithText("Not blocking right now").assertIsDisplayed()
         compose.onNodeWithText("not running", substring = true).assertIsDisplayed()
         compose.onNodeWithText("15 minutes a day").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Taking a break").assertIsDisplayed()
     }
 
     @Test
@@ -123,7 +123,8 @@ class HomeScreenTest {
             HomeUiState(
                 loading = false,
                 state = BlockingState.Active.Allowance(Duration.ofMinutes(5), Duration.ofMinutes(15), warning = true),
-                policy = BlockingPolicy(enabled = true, mode = BlockMode.TimeAllowance())
+                policy = BlockingPolicy(enabled = true, mode = BlockMode.TimeAllowance()),
+                health = ProtectionHealth(serviceEnabled = true, serviceRunning = true)
             )
         compose.onNodeWithText("Watch time").assertIsDisplayed()
         compose.onNodeWithContentDescription("Decrease").performScrollTo().performClick()
@@ -132,7 +133,8 @@ class HomeScreenTest {
             HomeUiState(
                 loading = false,
                 state = BlockingState.Active.AllShorts,
-                policy = BlockingPolicy(enabled = true)
+                policy = BlockingPolicy(enabled = true),
+                health = ProtectionHealth(serviceEnabled = true, serviceRunning = true)
             )
         compose.onNodeWithText("Shorts are blocked").assertIsDisplayed()
         compose.onNodeWithText("Block Shorts").performClick()
@@ -161,6 +163,20 @@ class HomeScreenTest {
         )
         compose.onNodeWithText("Emergency unlock").performScrollTo().performClick()
         assertTrue(HomeEvent.ShowEmergency(true) in events)
+    }
+
+    @Test
+    fun switchedOnButServiceOffNeverClaimsBlocking() {
+        show(
+            HomeUiState(
+                loading = false,
+                state = BlockingState.Active.AllShorts,
+                policy = BlockingPolicy(enabled = true),
+                health = ProtectionHealth(serviceEnabled = false)
+            )
+        )
+        compose.onNodeWithText("Not blocking right now").assertIsDisplayed()
+        compose.onNodeWithText("Shorts are blocked").assertDoesNotExist()
     }
 
     @Test

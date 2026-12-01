@@ -397,8 +397,22 @@ private fun HeroCard(
     state: HomeUiState,
     onEvent: (HomeEvent) -> Unit
 ) {
-    val visual = heroVisual(state.state)
-    val status = statusText(state.state)
+    // Switched on but the service can't act: never claim Shorts are blocked (the banner explains the fix).
+    val notWorking = state.policy.enabled && !state.health.isHealthy
+    val visual =
+        if (notWorking) {
+            HeroVisual(
+                0f,
+                ReelsTokens.semanticColors.danger,
+                ReelsIcons.Error,
+                null,
+                null,
+                stringResource(R.string.feature_home_hero_not_working)
+            )
+        } else {
+            heroVisual(state.state)
+        }
+    val status = if (notWorking) stringResource(R.string.feature_home_status_not_working) else statusText(state.state)
     val colors = MaterialTheme.colorScheme
     val spacing = ReelsTokens.spacing
     ReelsCard {
@@ -410,7 +424,7 @@ private fun HeroCard(
             ProgressRing(
                 progress = visual.progress,
                 color = visual.color,
-                modifier = Modifier.breathing(state.state is BlockingState.Active.AllShorts)
+                modifier = Modifier.breathing(!notWorking && state.state is BlockingState.Active.AllShorts)
             ) { HeroRingContent(visual) }
             RollingText(
                 text = visual.headline,

@@ -29,4 +29,5 @@
     <string name="feature_stats_empty_body">Your numbers show up here once Reels Blocker has counted or blocked a Short.</string>
     <string name="feature_stats_minutes">%1$d min</string>
     <string name="feature_stats_hours">%1$d h %2$d min</string>
+    <string name="feature_stats_chart_none">No Shorts watched in this period. Nice.</string>
 </resources>

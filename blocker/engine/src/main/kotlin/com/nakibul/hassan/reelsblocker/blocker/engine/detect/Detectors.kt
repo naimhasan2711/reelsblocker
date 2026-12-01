@@ -102,7 +102,7 @@ object BrowserUrlDetector : ShortsDetector {
                 query.readText(fullViewId(target.packageName, id), TextSource.TEXT)
             } ?: query.findEditableText(::looksLikeYouTube)
                 ?: return null
-        val match = context.urlMatcher.match(text)
+        val match = context.urlMatcher.match(addressBarUrl(text))
         return Detection(
             isShort = match.isShort,
             isYouTubeSurface = match.isYouTube,
@@ -120,3 +120,11 @@ object BrowserUrlDetector : ShortsDetector {
  * fallback from returning, say, a search box with unrelated text.
  */
 internal fun looksLikeYouTube(text: String): Boolean = text.contains("youtu", ignoreCase = true)
+
+/**
+ * The URL part of an address-bar text. Chrome 158 appends status text to the field's accessible
+ * text on some pages, e.g. "m.youtube.com/shorts/abc. Connection is not secure" (device-verified on a
+ * Pixel 4a, 2026-12-01). A URL never contains whitespace, so the first token is the URL; a trailing
+ * sentence period is dropped.
+ */
+internal fun addressBarUrl(text: String): String = text.trim().substringBefore(' ').trimEnd('.', ',', ';')

@@ -103,4 +103,15 @@ class StatsTest {
         }
         compose.onNodeWithText("No activity yet").assertIsDisplayed()
     }
+
+    @Test
+    fun blockedOnlyWeekExplainsTheEmptyChart() {
+        val week = (6 downTo 0).map { DailyStats(today.minusDays(it.toLong()), shortsBlocked = 1) }
+        compose.setContent {
+            ReelsTheme {
+                StatsScreen(StatsUiState(false, summary = StatsSummary(week, 0, Duration.ZERO, 7, 0, 7)), onEvent = {})
+            }
+        }
+        compose.onNodeWithText("No Shorts watched in this period. Nice.").assertIsDisplayed()
+    }
 }

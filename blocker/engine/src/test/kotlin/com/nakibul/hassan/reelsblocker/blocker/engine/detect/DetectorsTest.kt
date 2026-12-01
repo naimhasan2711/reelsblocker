@@ -129,4 +129,19 @@ class DetectorsTest {
         assertTrue(looksLikeYouTube("https://YOUTU.be/abc"))
         assertFalse(looksLikeYouTube("example.com"))
     }
+
+    @Test
+    fun `address bar status text appended by Chrome is ignored`() {
+        val browser = BrowserTarget("com.android.chrome", listOf("url_bar"))
+        val chrome158 = "m.youtube.com/shorts/dQw4w9WgXcQ. Connection is not secure"
+        val query = FakeScreenQuery(texts = mapOf("com.android.chrome:id/url_bar" to chrome158))
+        val detection = checkNotNull(BrowserUrlDetector.detect(browser, query, context))
+        assertTrue(detection.isShort)
+        assertEquals("m.youtube.com/watch?v=x", addressBarUrl("  m.youtube.com/watch?v=x. Secure "))
+        val video =
+            FakeScreenQuery(
+                texts = mapOf("com.android.chrome:id/url_bar" to "m.youtube.com/watch?v=abc. Connection is not secure")
+            )
+        assertFalse(checkNotNull(BrowserUrlDetector.detect(browser, video, context)).isShort)
+    }
 }

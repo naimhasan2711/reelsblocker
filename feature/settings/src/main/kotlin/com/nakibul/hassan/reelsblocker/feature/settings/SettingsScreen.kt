@@ -249,7 +249,7 @@ private fun ReliabilitySection(
                 onClick = onOpenNotifications,
                 modifier = Modifier.heightIn(min = ReelsTokens.spacing.minTouchTarget)
             ) {
-                Text(stringResource(R.string.feature_settings_alerts))
+                Text(stringResource(R.string.feature_settings_allow_notifications))
             }
         }
         RowDivider()

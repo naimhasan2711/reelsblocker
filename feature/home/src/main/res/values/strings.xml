@@ -22,6 +22,8 @@
     <string name="feature_home_status_allowance">%1$s of Shorts left today</string>
     <string name="feature_home_status_locked">Locked for %1$s</string>
 
+    <string name="feature_home_hero_not_working">Not blocking right now</string>
+    <string name="feature_home_status_not_working">Fix the problem above to start blocking</string>
     <string name="feature_home_hero_off">Blocking is off</string>
     <string name="feature_home_hero_pending">Starting soon</string>
     <string name="feature_home_hero_outside_schedule">Paused for now</string>
