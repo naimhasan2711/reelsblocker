@@ -1,0 +1,379 @@
+package com.nakibul.hassan.reelsblocker.feature.settings
+
+import android.os.Build
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nakibul.hassan.reelsblocker.core.designsystem.R as DesignR
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.SectionHeader
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.SettingsRow
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.SwitchRow
+import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
+import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
+import com.nakibul.hassan.reelsblocker.core.model.ProtectionHealth
+import com.nakibul.hassan.reelsblocker.core.ui.PinPromptDialog
+import com.nakibul.hassan.reelsblocker.core.ui.R as UiR
+import com.nakibul.hassan.reelsblocker.core.ui.TimePickerDialog
+import com.nakibul.hassan.reelsblocker.core.ui.batteryAdviceFor
+import com.nakibul.hassan.reelsblocker.core.ui.formatTime
+import com.nakibul.hassan.reelsblocker.core.ui.openBatterySettings
+import com.nakibul.hassan.reelsblocker.core.ui.openNotificationSettings
+import com.nakibul.hassan.reelsblocker.core.ui.readableDuration
+
+@Composable
+fun SettingsRoute(
+    onOpenSchedules: () -> Unit,
+    onOpenLock: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel()
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    var notificationsEnabled by remember { mutableStateOf(true) }
+    LifecycleResumeEffect(Unit) {
+        notificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        viewModel.onEvent(SettingsEvent.Resumed)
+        onPauseOrDispose { }
+    }
+    val device =
+        DeviceInfo(
+            versionName = remember {
+                context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+            },
+            manufacturer = Build.MANUFACTURER,
+            notificationsEnabled = notificationsEnabled,
+            supportsDynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        )
+    SettingsScreen(
+        state = state,
+        device = device,
+        onEvent = viewModel::onEvent,
+        onOpenSchedules = onOpenSchedules,
+        onOpenLock = onOpenLock,
+        onOpenBattery = { context.openBatterySettings() },
+        onOpenNotifications = { context.openNotificationSettings() },
+        licenseText = {
+            context.resources.openRawResource(DesignR.raw.license_plus_jakarta_sans).bufferedReader().use {
+                it.readText()
+            }
+        }
+    )
+}
+
+@Composable
+fun SettingsScreen(
+    state: SettingsUiState,
+    device: DeviceInfo,
+    onEvent: (SettingsEvent) -> Unit,
+    onOpenSchedules: () -> Unit,
+    onOpenLock: () -> Unit,
+    onOpenBattery: () -> Unit,
+    onOpenNotifications: () -> Unit,
+    licenseText: () -> String,
+    modifier: Modifier = Modifier
+) {
+    val snackbar = remember { SnackbarHostState() }
+    val commitmentText = stringResource(UiR.string.core_ui_commitment_active)
+    LaunchedEffect(state.commitmentBlocked) {
+        if (state.commitmentBlocked) {
+            snackbar.showSnackbar(commitmentText)
+            onEvent(SettingsEvent.MessageShown)
+        }
+    }
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbar) }
+    ) { padding ->
+        Column(
+            modifier =
+                Modifier
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = ReelsTokens.spacing.lg, vertical = ReelsTokens.spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)
+        ) {
+            Text(
+                text = stringResource(R.string.feature_settings_title),
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(vertical = ReelsTokens.spacing.sm).semantics { heading() }
+            )
+            ProtectionSection(state, onEvent, onOpenSchedules, onOpenLock)
+            ReliabilitySection(
+                state.preferences.protectionAlerts,
+                state.health,
+                device,
+                onEvent,
+                onOpenBattery,
+                onOpenNotifications
+            )
+            AppearanceSection(state, device, onEvent)
+            AboutSection(device, onEvent)
+        }
+    }
+    if (state.showResetPicker) {
+        TimePickerDialog(
+            title = stringResource(R.string.feature_settings_reset_picker),
+            initial = state.policy.dailyResetTime,
+            onConfirm = { onEvent(SettingsEvent.SetResetTime(it)) },
+            onDismiss = { onEvent(SettingsEvent.ShowResetPicker(false)) }
+        )
+    }
+    if (state.showLicenses) LicensesDialog(licenseText) { onEvent(SettingsEvent.ShowLicenses(false)) }
+    PinPromptDialog(
+        state = state.pinPrompt,
+        onSubmit = { onEvent(SettingsEvent.SubmitPin(it)) },
+        onDismiss = { onEvent(SettingsEvent.DismissPin) }
+    )
+}
+
+@Composable
+private fun Section(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    SectionHeader(title)
+    ReelsCard { Column(content = content) }
+}
+
+@Composable
+private fun RowDivider() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+@Composable
+private fun ProtectionSection(
+    state: SettingsUiState,
+    onEvent: (SettingsEvent) -> Unit,
+    onOpenSchedules: () -> Unit,
+    onOpenLock: () -> Unit
+) {
+    Section(stringResource(R.string.feature_settings_section_protection)) {
+        val schedules = state.policy.schedules.size
+        SettingsRow(
+            title = stringResource(R.string.feature_settings_schedules),
+            subtitle =
+                if (schedules == 0) {
+                    stringResource(R.string.feature_settings_schedules_always)
+                } else {
+                    pluralStringResource(R.plurals.feature_settings_schedules_count, schedules, schedules)
+                },
+            icon = ReelsIcons.Calendar,
+            onClick = onOpenSchedules
+        )
+        RowDivider()
+        SettingsRow(
+            title = stringResource(R.string.feature_settings_lock),
+            subtitle =
+                when {
+                    state.commitmentRemaining != null ->
+                        stringResource(
+                            R.string.feature_settings_lock_commitment,
+                            readableDuration(state.commitmentRemaining)
+                        )
+
+                    state.pinSet -> stringResource(R.string.feature_settings_lock_pin)
+
+                    else -> stringResource(R.string.feature_settings_lock_none)
+                },
+            icon = ReelsIcons.Lock,
+            onClick = onOpenLock
+        )
+        RowDivider()
+        SettingsRow(
+            title = stringResource(R.string.feature_settings_reset),
+            subtitle = stringResource(R.string.feature_settings_reset_value, formatTime(state.policy.dailyResetTime)),
+            icon = ReelsIcons.Schedule,
+            onClick = { onEvent(SettingsEvent.ShowResetPicker(true)) }
+        )
+    }
+}
+
+@Composable
+private fun ReliabilitySection(
+    alertsOn: Boolean,
+    health: ProtectionHealth,
+    device: DeviceInfo,
+    onEvent: (SettingsEvent) -> Unit,
+    onOpenBattery: () -> Unit,
+    onOpenNotifications: () -> Unit
+) {
+    Section(stringResource(R.string.feature_settings_section_reliability)) {
+        SwitchRow(
+            title = stringResource(R.string.feature_settings_alerts),
+            subtitle =
+                if (alertsOn && !device.notificationsEnabled) {
+                    stringResource(R.string.feature_settings_notifications_off)
+                } else {
+                    stringResource(R.string.feature_settings_alerts_desc)
+                },
+            checked = alertsOn,
+            onCheckedChange = { onEvent(SettingsEvent.SetAlerts(it)) },
+            icon = ReelsIcons.Notifications
+        )
+        if (alertsOn && !device.notificationsEnabled) {
+            TextButton(
+                onClick = onOpenNotifications,
+                modifier = Modifier.heightIn(min = ReelsTokens.spacing.minTouchTarget)
+            ) {
+                Text(stringResource(R.string.feature_settings_alerts))
+            }
+        }
+        RowDivider()
+        SettingsRow(
+            title = stringResource(R.string.feature_settings_battery),
+            subtitle =
+                if (health.batteryRestricted) {
+                    stringResource(R.string.feature_settings_battery_restricted)
+                } else {
+                    stringResource(R.string.feature_settings_battery_ok)
+                },
+            icon = ReelsIcons.Battery,
+            onClick = onOpenBattery
+        )
+        batteryAdviceFor(device.manufacturer)?.let { advice ->
+            Text(
+                text = stringResource(advice),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = ReelsTokens.spacing.xs, vertical = ReelsTokens.spacing.sm)
+            )
+        }
+    }
+}
+
+@Composable
+private fun AppearanceSection(
+    state: SettingsUiState,
+    device: DeviceInfo,
+    onEvent: (SettingsEvent) -> Unit
+) {
+    Section(stringResource(R.string.feature_settings_section_appearance)) {
+        if (device.supportsDynamicColor) {
+            SwitchRow(
+                title = stringResource(R.string.feature_settings_dynamic),
+                subtitle = stringResource(R.string.feature_settings_dynamic_desc),
+                checked = state.preferences.dynamicColor,
+                onCheckedChange = { onEvent(SettingsEvent.SetDynamicColor(it)) },
+                icon = ReelsIcons.Palette
+            )
+            RowDivider()
+        }
+        SwitchRow(
+            title = stringResource(R.string.feature_settings_reduce_motion),
+            subtitle = stringResource(R.string.feature_settings_reduce_motion_desc),
+            checked = state.preferences.reduceMotion,
+            onCheckedChange = { onEvent(SettingsEvent.SetReduceMotion(it)) },
+            icon = ReelsIcons.Tune
+        )
+    }
+}
+
+@Composable
+private fun AboutSection(
+    device: DeviceInfo,
+    onEvent: (SettingsEvent) -> Unit
+) {
+    Section(stringResource(R.string.feature_settings_section_about)) {
+        SettingsRow(
+            title = stringResource(R.string.feature_settings_licenses),
+            subtitle = stringResource(R.string.feature_settings_licenses_desc),
+            icon = ReelsIcons.Info,
+            onClick = { onEvent(SettingsEvent.ShowLicenses(true)) }
+        )
+        RowDivider()
+        Column(
+            Modifier.padding(ReelsTokens.spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.xs)
+        ) {
+            Text(stringResource(R.string.feature_settings_privacy), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(R.string.feature_settings_privacy_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                "${stringResource(R.string.feature_settings_version)} ${device.versionName}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = ReelsTokens.spacing.sm)
+            )
+        }
+    }
+}
+
+@Composable
+private fun LicensesDialog(
+    text: () -> String,
+    onDismiss: () -> Unit
+) {
+    val license = remember { text() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.feature_settings_licenses)) },
+        text = {
+            Text(
+                license,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.heightIn(max = LICENSE_MAX_HEIGHT.dp).verticalScroll(rememberScrollState())
+            )
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.core_ui_ok)) } }
+    )
+}
+
+private const val LICENSE_MAX_HEIGHT = 420
+
+@Preview(name = "Dark", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Light")
+@Composable
+private fun SettingsPreview() {
+    ReelsTheme {
+        SettingsScreen(
+            state = SettingsUiState(
+                pinSet = true,
+                health = ProtectionHealth(serviceEnabled = true, serviceRunning = true, batteryRestricted = true)
+            ),
+            device = DeviceInfo("1.0.0", "vivo", notificationsEnabled = false, supportsDynamicColor = true),
+            onEvent = {},
+            onOpenSchedules = {},
+            onOpenLock = {},
+            onOpenBattery = {},
+            onOpenNotifications = {},
+            licenseText = { "License" }
+        )
+    }
+}

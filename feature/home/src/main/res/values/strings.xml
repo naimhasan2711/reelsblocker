@@ -75,11 +75,18 @@
 
     <string name="feature_home_privacy_note">Everything happens on your phone. Nothing you watch or type is stored or sent.</string>
 
-    <string name="feature_home_needs_auth">Unlock with your PIN to change this</string>
-    <string name="feature_home_commitment_active">Your commitment lock is active, so this can\'t change yet</string>
 
     <string name="feature_home_disclosure_title">How Reels Blocker works</string>
     <string name="feature_home_disclosure_body">Reels Blocker uses Android\'s Accessibility Service to see which screen the YouTube app shows (by its internal screen IDs) and the address bar of supported browsers. That is how it tells a Short apart from a normal video, and then presses Back or Home for you.\n\nEverything happens on your phone. Reels Blocker never stores or sends what you see or type.\n\nOn the next screen, open \"Reels Blocker\" and turn it on.</string>
     <string name="feature_home_disclosure_agree">Agree &amp; continue</string>
     <string name="feature_home_disclosure_not_now">Not now</string>
+
+    <string name="feature_home_emergency">Emergency unlock</string>
+    <string name="feature_home_emergency_title">Unlock early?</string>
+    <string name="feature_home_emergency_body">Take a breath first. To unlock, type: %1$s</string>
+    <string name="feature_home_emergency_phrase">I choose to watch now</string>
+    <string name="feature_home_emergency_wait">Wait %1$d s</string>
+    <string name="feature_home_emergency_confirm">Unlock</string>
+    <string name="feature_home_emergency_done">Unlocked. Your count starts again from zero.</string>
+    <string name="feature_home_emergency_none_left">No emergency unlocks left today</string>
 </resources>

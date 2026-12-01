@@ -81,6 +81,46 @@ data class StoredCounter(
     @ProtoNumber(7) val emergencyUnlocks: Int = 0
 )
 
+/** App preferences (`datastore/prefs.pb`, backed up). */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class StoredPreferences(
+    @ProtoNumber(1) val onboardingCompleted: Boolean = false,
+    @ProtoNumber(2) val dynamicColor: Boolean = false,
+    @ProtoNumber(3) val reduceMotion: Boolean = false,
+    /** Stored inverted so a missing field keeps the default (alerts on). */
+    @ProtoNumber(4) val protectionAlertsOff: Boolean = false
+)
+
+/** PIN hash and attempt bookkeeping (`datastore/pin.pb`, never backed up). No PIN when [hash] is empty. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class StoredPin(
+    @ProtoNumber(1) val hash: ByteArray = ByteArray(0),
+    @ProtoNumber(2) val salt: ByteArray = ByteArray(0),
+    @ProtoNumber(3) val iterations: Int = 0,
+    @ProtoNumber(4) val failedAttempts: Int = 0,
+    @ProtoNumber(5) val lockedUntil: StoredDeadline? = null
+) {
+    val isSet: Boolean get() = hash.isNotEmpty()
+
+    override fun equals(other: Any?): Boolean =
+        other is StoredPin &&
+            hash.contentEquals(other.hash) &&
+            salt.contentEquals(other.salt) &&
+            iterations == other.iterations &&
+            failedAttempts == other.failedAttempts &&
+            lockedUntil == other.lockedUntil
+
+    override fun hashCode(): Int = arrayOf(
+        hash.contentHashCode(),
+        salt.contentHashCode(),
+        iterations,
+        failedAttempts,
+        lockedUntil
+    ).contentHashCode()
+}
+
 private const val MILLIS_PER_MINUTE = 60_000L
 
 /** Defaults match `core:model` (ShortsLimit / TimeAllowance); used when a field was never written. */

@@ -15,6 +15,7 @@ import com.nakibul.hassan.reelsblocker.core.model.BlockMode
 import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
 import com.nakibul.hassan.reelsblocker.core.model.LimitAction
+import com.nakibul.hassan.reelsblocker.core.model.PinPromptState
 import com.nakibul.hassan.reelsblocker.core.model.ProtectionHealth
 import java.time.Duration
 import org.junit.Assert.assertTrue
@@ -140,12 +141,34 @@ class HomeScreenTest {
 
     @Test
     fun messageIsShownAndAcknowledged() {
-        show(HomeUiState(loading = false, message = HomeMessage.NeedsAuthentication))
-        compose.onNodeWithText("Unlock with your PIN to change this").assertIsDisplayed()
+        show(HomeUiState(loading = false, message = HomeMessage.CommitmentActive))
+        compose.onNodeWithText("commitment lock is active", substring = true).assertIsDisplayed()
         // Snackbar time is virtual: advance past its duration instead of waiting on the wall clock.
         compose.mainClock.advanceTimeBy(SNACKBAR_LONGER_THAN_SHORT_MS)
         compose.waitForIdle()
         assertTrue(HomeEvent.MessageShown in events)
+    }
+
+    @Test
+    fun lockedStateOffersEmergencyUnlock() {
+        show(
+            HomeUiState(
+                loading = false,
+                state = BlockingState.LockedOut(Duration.ofMinutes(5), LimitAction.LockAllYouTube),
+                policy = BlockingPolicy(enabled = true, mode = BlockMode.ShortsLimit()),
+                health = ProtectionHealth(serviceEnabled = true, serviceRunning = true)
+            )
+        )
+        compose.onNodeWithText("Emergency unlock").performScrollTo().performClick()
+        assertTrue(HomeEvent.ShowEmergency(true) in events)
+    }
+
+    @Test
+    fun pinPromptIsShownWhenRequested() {
+        show(HomeUiState(loading = false, pinPrompt = PinPromptState(visible = true)))
+        compose.onNodeWithText("Enter your PIN").assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        assertTrue(HomeEvent.DismissPin in events)
     }
 }
 

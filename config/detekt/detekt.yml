@@ -2,7 +2,11 @@
 
 complexity:
   LongParameterList:
-    ignoreAnnotated: ['Composable']
+    # Composables take slots/callbacks; @Inject constructors list collaborators that bundling would only hide.
+    ignoreAnnotated: ['Composable', 'Inject']
+  CyclomaticComplexMethod:
+    # UDF onEvent(): one flat `when` branch per event is the intended shape.
+    ignoreSimpleWhenEntries: true
   LongMethod:
     ignoreAnnotated: ['Composable']
   TooManyFunctions:
@@ -27,6 +31,7 @@ style:
   MaxLineLength:
     maxLineLength: 120
   MagicNumber:
+    ignoreEnums: true
     excludes: ['**/test/**', '**/androidTest/**', '**/designsystem/**', '**/*.kts']
     ignorePropertyDeclaration: true
     ignoreCompanionObjectPropertyDeclaration: true

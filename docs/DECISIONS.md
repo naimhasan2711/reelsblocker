@@ -181,3 +181,46 @@ Format: Context → Decision → Consequences. ADR-001…021 were accepted at th
 ### ADR-002b — Gradle runs on JDK 21 (P2)
 **Context:** Robolectric's SDK 36 sandbox requires Java 21.
 **Decision:** JDK 21 is required to run Gradle (CI already uses Temurin 21; locally Android Studio's bundled JBR works). Bytecode target stays Java 17.
+
+### ADR-036 — PIN is a PBKDF2 hash in its own never-backed-up file (P3)
+A 4–8 digit PIN is hashed with PBKDF2-HMAC-SHA256 (120 000 iterations, 16-byte random salt,
+constant-time compare) in `core:security` and stored in `datastore/pin.pb`, which the backup allowlist
+excludes. Online guessing is limited in the domain: 5 tries, then 30 s, doubling per round up to
+15 min, with deadlines on the trusted clock. A correct PIN opens a 5-minute in-memory `AuthSession`.
+Argon2id and biometric unlock stay in P4 (ADR-021). If a backup restores `authRequired` without a PIN
+file, `AuthSession` treats "no PIN" as authenticated, so nobody is locked out of their own settings.
+
+### ADR-037 — One `PinGate` per screen retries the guarded change (P3)
+Every change that can relax protection goes through `GuardedPolicyUpdate` (PIN session + commitment).
+Screens run it through a per-view-model `PinGate`: "needs PIN" opens the PIN pad and the *same* change
+is retried after a correct PIN, instead of a dead-end "unlock first" message. A commitment lock is
+reported, never bypassed.
+
+### ADR-038 — Stats in Room, numbers only, 90 days (P3)
+`stats.db` holds one row per counting period (Shorts watched, watch time, Shorts blocked, limits
+reached). It is in the backup allowlist; it contains no titles, ids or URLs. Rows older than 90 days
+are pruned once per period. A blocked Short is counted once per blocking episode (the BACK, BACK, HOME
+escalation within 2 s).
+
+### ADR-039 — Protection-stopped alert: service callback + 15-minute watchdog (P3)
+When the service is unbound while protection is on, it posts one high-importance notification
+("Shorts aren't being blocked"). Because OEM battery savers can kill the process without a callback,
+a WorkManager periodic job (15 min, the platform minimum) re-checks and posts or clears the same
+notification. Notifications need the Android 13 permission, asked in onboarding and optional.
+Battery-optimization exemption is offered through the system list (the direct request is restricted
+by Play policy), with OEM-specific instructions for vivo/iQOO, Xiaomi, OPPO/realme/OnePlus, Samsung
+and Huawei/Honor.
+
+### ADR-040 — Address-bar fallback for unverified browsers (P3)
+If none of a browser target's address-bar ids yields text, the detector asks the screen for the first
+*editable native* text field containing "youtu", via a breadth-first walk of at most 200 nodes that
+never enters a WebView, so a URL typed into a web page can't trigger blocking. The structured URL
+matcher still decides. This makes Firefox, Samsung Internet, Edge, Opera, DuckDuckGo, Vivaldi and the
+five browsers added in P3 work even if their guessed ids are wrong; it costs one bounded walk per
+throttled event in those browsers only.
+
+### ADR-041 — Brand type and motion (P3)
+Plus Jakarta Sans (SIL OFL 1.1) is bundled as one 176 KB variable font; weights come from the `wght`
+axis. Signature motion: progress rings animate with a spring, counters roll, the active-protection
+ring breathes (2.4 s), sub-screens slide from the end edge and tabs cross-fade. Everything collapses to
+instant changes with the in-app "Reduce motion" switch or when the system animator scale is 0.

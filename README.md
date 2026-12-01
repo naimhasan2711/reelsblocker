@@ -3,7 +3,7 @@
 Block or limit YouTube Shorts in the YouTube Android app and in mobile browsers — on-device, offline,
 with no data collection. *Works with YouTube Shorts. Not affiliated with Google or YouTube.*
 
-> Status: **Phase 2 (accessibility service, counting, lockout) done**. See [`docs/BACKLOG.md`](docs/BACKLOG.md) for the phase plan.
+> Status: **Phase 3 (pro UI, onboarding, settings, schedules, stats, PIN & commitment lock, protection alerts) done**. See [`docs/BACKLOG.md`](docs/BACKLOG.md) for the phase plan.
 
 ## Requirements
 
@@ -27,7 +27,7 @@ Gradle itself comes from the wrapper (`./gradlew`, version pinned with a SHA-256
 
 | Variant | Purpose |
 |---|---|
-| `debug` | Logcat logger, debug-only tools (detection Inspector arrives in Phase 2) |
+| `debug` | Logcat logger, debug-only tools |
 | `release` | Minified, no logging, signed with the upload key from CI secrets only |
 
 ## Quality gates (same as CI)

@@ -15,9 +15,9 @@ class RuleSetLoaderTest {
     private val chrome = bundled.targets.filterIsInstance<BrowserTarget>().first()
 
     @Test
-    fun `bundled rules are valid and cover YouTube plus eight browsers`() {
+    fun `bundled rules are valid and cover YouTube plus thirteen browsers`() {
         assertEquals(1, bundled.version)
-        assertEquals(9, bundled.packages.size)
+        assertEquals(14, bundled.packages.size)
         assertTrue("com.google.android.youtube" in bundled.packages)
         assertEquals(youtubeApp, bundled.targetFor("com.google.android.youtube"))
         assertNull(bundled.targetFor("com.example.unknown"))

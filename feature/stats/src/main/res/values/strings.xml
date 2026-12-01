@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_stats_title">Your progress</string>
+    <string name="feature_stats_week">7 days</string>
+    <string name="feature_stats_month">30 days</string>
+
+    <plurals name="feature_stats_streak">
+        <item quantity="one">%d-day streak</item>
+        <item quantity="other">%d-day streak</item>
+    </plurals>
+    <string name="feature_stats_streak_body">Days in a row within your goal</string>
+    <string name="feature_stats_streak_none">Start a streak today</string>
+    <string name="feature_stats_streak_none_body">Stay within your goal to begin</string>
+
+    <string name="feature_stats_watched">Shorts watched</string>
+    <string name="feature_stats_time">Watch time</string>
+    <string name="feature_stats_blocked">Shorts blocked</string>
+    <string name="feature_stats_locks">Limits reached</string>
+
+    <string name="feature_stats_chart_title">Shorts watched per day</string>
+    <string name="feature_stats_chart_hint">Tap a day to see its number</string>
+    <plurals name="feature_stats_chart_value">
+        <item quantity="one">%d Short</item>
+        <item quantity="other">%d Shorts</item>
+    </plurals>
+    <string name="feature_stats_chart_day">%1$s: %2$s</string>
+
+    <string name="feature_stats_empty_title">No activity yet</string>
+    <string name="feature_stats_empty_body">Your numbers show up here once Reels Blocker has counted or blocked a Short.</string>
+    <string name="feature_stats_minutes">%1$d min</string>
+    <string name="feature_stats_hours">%1$d h %2$d min</string>
+</resources>

@@ -50,7 +50,7 @@ Off → Pending → LockedOut → OutsideSchedule → mode (ADR-030). See `docs/
 | Device language change | Only view ids are used as signals (not localized); the time-bar fingerprint is digits only | DETECTION_RULES |
 | YouTube renames ids | Multi-signal scoring, escalation health signal, rules update | DETECTION_RULES §5 |
 | Device clock changed | Locks, delays and periods use trusted deadlines; deadlines re-checkpointed on clock change broadcasts | ADR-012a/b, `BlockerControllerTest` |
-| Service killed by the OEM | Home health card shows "not running" with a Fix button; re-checked on every resume. "Protection is off" notification: P5 | `HomeViewModel` |
+| Service killed by the OEM | Home banner with a Fix button; "Shorts aren't being blocked" notification from the service (on unbind) and a 15-minute watchdog (ADR-039); OEM battery guidance in onboarding and Settings | `ProtectionAlerts.kt`, `ProtectionWatchdogWorker` |
 | Rapid repeated events | Main-thread throttle, single evaluator thread, ≤ 1 action per 400 ms within an episode, 800 ms between episodes | ADR-028 |
 | Storage failure while recording usage | Logged (debug only) and retried on the next event; blocking continues | `BlockerController.safely` |
 

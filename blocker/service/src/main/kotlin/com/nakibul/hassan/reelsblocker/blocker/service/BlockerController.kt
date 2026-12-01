@@ -2,7 +2,9 @@ package com.nakibul.hassan.reelsblocker.blocker.service
 
 import com.nakibul.hassan.reelsblocker.blocker.engine.BlockerEngine
 import com.nakibul.hassan.reelsblocker.blocker.engine.EngineOutput
+import com.nakibul.hassan.reelsblocker.blocker.engine.action.BlockAction
 import com.nakibul.hassan.reelsblocker.blocker.engine.action.BlockDecision
+import com.nakibul.hassan.reelsblocker.blocker.engine.action.BlockReason
 import com.nakibul.hassan.reelsblocker.blocker.engine.action.EventThrottle
 import com.nakibul.hassan.reelsblocker.blocker.engine.action.HealthEvent
 import com.nakibul.hassan.reelsblocker.blocker.engine.rules.DetectionRuleSet
@@ -20,8 +22,11 @@ import com.nakibul.hassan.reelsblocker.core.common.time.TimeSource
 import com.nakibul.hassan.reelsblocker.core.domain.repository.TimeChangeSignal
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.CheckpointDeadlinesUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObserveBlockingStateUseCase
+import com.nakibul.hassan.reelsblocker.core.domain.usecase.RecordStatsUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.RecordUsageEventUseCase
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
+import com.nakibul.hassan.reelsblocker.core.model.StatsDelta
+import com.nakibul.hassan.reelsblocker.core.model.UsageEffect
 import com.nakibul.hassan.reelsblocker.core.model.UsageEvent
 import java.time.Duration
 import javax.inject.Inject
@@ -64,7 +69,8 @@ class RawEvent(
  * - The main thread does only cached-state and package checks plus throttling; everything else
  *   runs on the single-threaded evaluator dispatcher, which also confines the engine.
  * - The blocking state and rules are cached in memory from flows, so the hot path never reads disk.
- * - Usage events are persisted in order through one channel consumer.
+ * - Usage events are persisted in order through one channel consumer; stats (numbers only) follow
+ *   the same path, and each blocking episode counts as one blocked Short.
  */
 // Every parameter is a separate Hilt-injected collaborator; bundling them would only hide dependencies.
 @Suppress("LongParameterList")
@@ -74,6 +80,7 @@ constructor(
     private val observeState: ObserveBlockingStateUseCase,
     private val rules: RuleSetSource,
     private val recordUsage: RecordUsageEventUseCase,
+    private val recordStats: RecordStatsUseCase,
     private val checkpoint: CheckpointDeadlinesUseCase,
     private val timeChanges: TimeChangeSignal,
     private val health: ServiceHealthTracker,
@@ -95,6 +102,8 @@ constructor(
     private val mainThrottle = EventThrottle()
     private val rechecks = HashMap<String, Job>()
     private val usage = Channel<UsageEvent>(Channel.UNLIMITED)
+    private val blockedStats = Channel<StatsDelta>(Channel.UNLIMITED)
+    private val lastBlockAt = HashMap<String, Duration>()
 
     fun start(host: BlockerHost) {
         stop()
@@ -111,7 +120,15 @@ constructor(
                 host.setTargetPackages(latest.packages)
             }
         }
-        newScope.launch { for (event in usage) safely("record usage") { recordUsage(event) } }
+        newScope.launch {
+            for (event in usage) {
+                safely("record usage") {
+                    val effects = recordUsage(event)
+                    recordStats(statsFor(event, effects))
+                }
+            }
+        }
+        newScope.launch { for (delta in blockedStats) safely("record stats") { recordStats(delta) } }
         newScope.launch {
             while (true) {
                 safely("checkpoint") { checkpoint() }
@@ -145,6 +162,7 @@ constructor(
         scope?.cancel()
         scope = null
         rechecks.clear()
+        lastBlockAt.clear()
         engine?.reset()
         engine = null
         host = null
@@ -178,7 +196,10 @@ constructor(
         output: EngineOutput,
         host: BlockerHost
     ) {
-        output.decision?.let { host.perform(it, packageName) }
+        output.decision?.let {
+            host.perform(it, packageName)
+            countBlocked(packageName, it)
+        }
         output.usageEvents.forEach { event ->
             logger.debug(TAG) {
                 "usage=${event::class.simpleName} pkg=$packageName state=${state::class.simpleName}"
@@ -192,6 +213,33 @@ constructor(
             }
         }
         output.recheckIn?.let { scheduleRecheck(packageName, it) }
+    }
+
+    /**
+     * One blocked Short per blocking episode: the BACK, BACK, HOME escalation of a single Short
+     * arrives within [EPISODE_WINDOW] and is counted once.
+     */
+    private fun countBlocked(
+        packageName: String,
+        decision: BlockDecision
+    ) {
+        if (decision.action != BlockAction.Back || decision.reason == BlockReason.LimitReached) return
+        val now = time.elapsedRealtime()
+        val last = lastBlockAt[packageName]
+        lastBlockAt[packageName] = now
+        if (last == null || now.minus(last) > EPISODE_WINDOW) blockedStats.trySend(StatsDelta(shortsBlocked = 1))
+    }
+
+    private fun statsFor(
+        event: UsageEvent,
+        effects: List<UsageEffect>
+    ): StatsDelta {
+        val locks = effects.count { it is UsageEffect.LimitReached }
+        return when (event) {
+            UsageEvent.ShortViewed -> StatsDelta(shortsWatched = 1, locks = locks)
+            is UsageEvent.WatchTime -> StatsDelta(watchTime = event.duration, locks = locks)
+            UsageEvent.UnseenShortAtLimit -> StatsDelta(locks = locks)
+        }
     }
 
     private fun scheduleRecheck(
@@ -225,6 +273,7 @@ constructor(
 
     private companion object {
         const val TAG = "BlockerController"
+        val EPISODE_WINDOW: Duration = Duration.ofSeconds(2)
         val CHECKPOINT_INTERVAL: Duration = Duration.ofMinutes(15)
     }
 }

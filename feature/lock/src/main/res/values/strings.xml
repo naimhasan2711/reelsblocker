@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_lock_title">Lock &amp; PIN</string>
+
+    <string name="feature_lock_pin_title">PIN lock</string>
+    <string name="feature_lock_pin_off">Ask for a PIN before blocking can be turned off or made weaker.</string>
+    <string name="feature_lock_pin_on">A PIN is needed to turn blocking off or make it weaker.</string>
+    <string name="feature_lock_pin_set">Set a PIN</string>
+    <string name="feature_lock_pin_change">Change PIN</string>
+    <string name="feature_lock_pin_remove">Remove PIN</string>
+    <string name="feature_lock_setup_title">Choose a PIN</string>
+    <string name="feature_lock_setup_body">4 to 8 digits. Pick one you\'ll remember: it can\'t be recovered.</string>
+    <string name="feature_lock_setup_confirm">Enter it again</string>
+    <string name="feature_lock_setup_mismatch">Those PINs didn\'t match. Try again.</string>
+
+    <string name="feature_lock_commit_title">Commitment lock</string>
+    <string name="feature_lock_commit_body">Lock blocking on for a while. Until it ends, nobody can turn it off or make it weaker, not even with the PIN.</string>
+    <string name="feature_lock_commit_start">Commit for %1$s</string>
+    <string name="feature_lock_commit_active">Committed for another %1$s</string>
+    <string name="feature_lock_commit_active_body">Blocking stays on and can\'t be made weaker until then.</string>
+    <string name="feature_lock_commit_confirm_title">Commit for %1$s?</string>
+    <string name="feature_lock_commit_confirm_body">You won\'t be able to turn blocking off, remove the PIN or relax any setting until it ends. This can\'t be undone.</string>
+    <string name="feature_lock_commit_confirm">Commit</string>
+
+    <string name="feature_lock_emergency_title">Emergency unlocks</string>
+    <string name="feature_lock_emergency_body">End a limit lock early, after a short wait. Not available during a commitment.</string>
+    <plurals name="feature_lock_emergency_value">
+        <item quantity="one">%d a day</item>
+        <item quantity="other">%d a day</item>
+    </plurals>
+    <string name="feature_lock_emergency_none">None</string>
+    <string name="feature_lock_decrease">Fewer</string>
+    <string name="feature_lock_increase">More</string>
+
+    <string name="feature_lock_msg_pin_saved">PIN saved</string>
+    <string name="feature_lock_msg_pin_removed">PIN removed</string>
+    <string name="feature_lock_msg_commitment">Commitment started</string>
+</resources>

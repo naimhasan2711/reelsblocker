@@ -100,7 +100,8 @@ object BrowserUrlDetector : ShortsDetector {
         val text =
             target.urlBarIds.firstNotNullOfOrNull { id ->
                 query.readText(fullViewId(target.packageName, id), TextSource.TEXT)
-            } ?: return null
+            } ?: query.findEditableText(::looksLikeYouTube)
+                ?: return null
         val match = context.urlMatcher.match(text)
         return Detection(
             isShort = match.isShort,
@@ -113,3 +114,9 @@ object BrowserUrlDetector : ShortsDetector {
         )
     }
 }
+
+/**
+ * Cheap pre-filter for the address-bar fallback; the structured URL matcher still decides. Keeps the
+ * fallback from returning, say, a search box with unrelated text.
+ */
+internal fun looksLikeYouTube(text: String): Boolean = text.contains("youtu", ignoreCase = true)

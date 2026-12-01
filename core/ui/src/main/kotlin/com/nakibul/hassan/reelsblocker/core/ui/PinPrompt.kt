@@ -1,0 +1,132 @@
+package com.nakibul.hassan.reelsblocker.core.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.IconBadge
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.PinDots
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.PinPad
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
+import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
+import com.nakibul.hassan.reelsblocker.core.model.PinPromptError
+import com.nakibul.hassan.reelsblocker.core.model.PinPromptState
+
+/** Longest PIN the pad accepts; matches the domain rule (4–8 digits). */
+const val MAX_PIN_LENGTH = 8
+const val MIN_PIN_LENGTH = 4
+
+/**
+ * PIN entry dialog driven by [PinPromptState]. Typed digits stay in this composable only and are
+ * cleared after every attempt; a wrong PIN gives haptic feedback and a spoken message.
+ */
+@Composable
+fun PinPromptDialog(
+    state: PinPromptState,
+    onSubmit: (String) -> Unit,
+    onDismiss: () -> Unit,
+    title: String = stringResource(R.string.core_ui_pin_title),
+    body: String? = stringResource(R.string.core_ui_pin_body)
+) {
+    if (!state.visible) return
+    var pin by rememberSaveable { mutableStateOf("") }
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(state.error) {
+        pin = ""
+        if (state.error != null) haptics.performHapticFeedback(HapticFeedbackType.Reject)
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            IconBadge(
+                icon = ReelsIcons.Key,
+                container = MaterialTheme.colorScheme.primaryContainer,
+                content = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        },
+        title = { Text(title, textAlign = TextAlign.Center) },
+        text = {
+            PinEntry(
+                pin = pin,
+                error = state.error,
+                body = body,
+                onChange = { pin = it },
+                onConfirm = { onSubmit(pin) }
+            )
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.core_ui_cancel)) } }
+    )
+}
+
+/** Dots, message and keypad. Reused by the PIN setup screen. */
+@Composable
+fun PinEntry(
+    pin: String,
+    error: PinPromptError?,
+    body: String?,
+    onChange: (String) -> Unit,
+    onConfirm: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val locked = error is PinPromptError.LockedOut
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.lg)
+    ) {
+        val message = error?.let { pinErrorText(it) } ?: body
+        if (message != null) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (error !=
+                    null
+                ) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+            )
+        }
+        PinDots(entered = pin.length, error = error != null && pin.isEmpty())
+        PinPad(
+            onDigit = { if (!locked && pin.length < MAX_PIN_LENGTH) onChange(pin + it) },
+            onBackspace = { onChange(pin.dropLast(1)) },
+            onConfirm = onConfirm,
+            backspaceLabel = stringResource(R.string.core_ui_pin_backspace),
+            confirmLabel = stringResource(R.string.core_ui_pin_confirm),
+            confirmEnabled = !locked && pin.length >= MIN_PIN_LENGTH
+        )
+    }
+}
+
+@Composable
+private fun pinErrorText(error: PinPromptError): String =
+    when (error) {
+        is PinPromptError.Wrong ->
+            pluralStringResource(R.plurals.core_ui_pin_wrong, error.attemptsBeforeLockout, error.attemptsBeforeLockout)
+
+        is PinPromptError.LockedOut -> stringResource(R.string.core_ui_pin_locked, readableDuration(error.remaining))
+    }

@@ -1,0 +1,292 @@
+package com.nakibul.hassan.reelsblocker.feature.stats
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.BarChart
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.BarDatum
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.HeroIcon
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.IconBadge
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSizes
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.RollingText
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.SectionHeader
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.StatTile
+import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
+import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
+import com.nakibul.hassan.reelsblocker.core.model.DailyStats
+import com.nakibul.hassan.reelsblocker.core.model.StatsSummary
+import java.time.Duration
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.format.TextStyle
+
+@Composable
+fun StatsRoute(viewModel: StatsViewModel = hiltViewModel()) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    StatsScreen(state = state, onEvent = viewModel::onEvent)
+}
+
+@Composable
+fun StatsScreen(
+    state: StatsUiState,
+    onEvent: (StatsEvent) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            modifier =
+                Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = ReelsTokens.spacing.lg, vertical = ReelsTokens.spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)
+        ) {
+            Text(
+                text = stringResource(R.string.feature_stats_title),
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(vertical = ReelsTokens.spacing.sm).semantics { heading() }
+            )
+            RangeSelector(state.range, onEvent)
+            val summary = state.summary
+            if (summary == null || state.isEmpty) {
+                if (!state.loading) EmptyState()
+            } else {
+                StreakCard(summary.streakDays)
+                Totals(summary)
+                SectionHeader(stringResource(R.string.feature_stats_chart_title))
+                ReelsCard { DailyChart(summary.days, state.selected, onEvent) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RangeSelector(
+    range: StatsRange,
+    onEvent: (StatsEvent) -> Unit
+) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        StatsRange.entries.forEachIndexed { index, option ->
+            SegmentedButton(
+                selected = option == range,
+                onClick = { onEvent(StatsEvent.SelectRange(option)) },
+                shape = SegmentedButtonDefaults.itemShape(index, StatsRange.entries.size)
+            ) {
+                Text(
+                    stringResource(
+                        if (option ==
+                            StatsRange.Week
+                        ) {
+                            R.string.feature_stats_week
+                        } else {
+                            R.string.feature_stats_month
+                        }
+                    )
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StreakCard(days: Int) {
+    val colors = MaterialTheme.colorScheme
+    ReelsCard(selected = days > 0) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.lg)
+        ) {
+            IconBadge(
+                icon = ReelsIcons.Flame,
+                container = if (days > 0) colors.primary else colors.surfaceContainerHigh,
+                content = if (days > 0) colors.onPrimary else colors.onSurfaceVariant,
+                size = ReelsSizes.badgeLarge
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.xxs)) {
+                if (days > 0) {
+                    RollingText(
+                        pluralStringResource(R.plurals.feature_stats_streak, days, days),
+                        MaterialTheme.typography.titleLarge
+                    )
+                    Text(
+                        stringResource(R.string.feature_stats_streak_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant
+                    )
+                } else {
+                    Text(
+                        stringResource(R.string.feature_stats_streak_none),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    Text(
+                        stringResource(R.string.feature_stats_streak_none_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Totals(summary: StatsSummary) {
+    Column(verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)) {
+            StatTile(
+                summary.totalWatched.toString(),
+                stringResource(R.string.feature_stats_watched),
+                ReelsIcons.Counter,
+                Modifier.weight(1f)
+            )
+            StatTile(
+                watchTimeText(summary.totalWatchTime),
+                stringResource(R.string.feature_stats_time),
+                ReelsIcons.Timer,
+                Modifier.weight(1f)
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)) {
+            StatTile(
+                summary.totalBlocked.toString(),
+                stringResource(R.string.feature_stats_blocked),
+                ReelsIcons.Block,
+                Modifier.weight(1f)
+            )
+            StatTile(
+                summary.totalLocks.toString(),
+                stringResource(R.string.feature_stats_locks),
+                ReelsIcons.Lock,
+                Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun watchTimeText(duration: Duration): String {
+    val minutes = duration.toMinutes()
+    return if (minutes < MINUTES_PER_HOUR) {
+        stringResource(R.string.feature_stats_minutes, minutes.toInt())
+    } else {
+        stringResource(
+            R.string.feature_stats_hours,
+            (minutes / MINUTES_PER_HOUR).toInt(),
+            (minutes % MINUTES_PER_HOUR).toInt()
+        )
+    }
+}
+
+/** 7 days: weekday initials on every bar. 30 days: a date label on every 5th bar, counted from today. */
+@Composable
+private fun DailyChart(
+    days: List<DailyStats>,
+    selected: Int?,
+    onEvent: (StatsEvent) -> Unit
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+    val weekly = days.size <= WEEK
+    val bars =
+        days.mapIndexed { index, day ->
+            val count = pluralStringResource(R.plurals.feature_stats_chart_value, day.shortsWatched, day.shortsWatched)
+            BarDatum(
+                value = day.shortsWatched.toFloat(),
+                label =
+                    when {
+                        weekly -> day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
+                        (days.lastIndex - index) % LABEL_EVERY == 0 -> day.date.dayOfMonth.toString()
+                        else -> ""
+                    },
+                valueText = count,
+                description = stringResource(R.string.feature_stats_chart_day, day.date.format(dateFormat), count)
+            )
+        }
+    BarChart(
+        bars = bars,
+        selected = selected,
+        onSelect = { onEvent(StatsEvent.SelectDay(it)) },
+        summary = stringResource(R.string.feature_stats_chart_hint)
+    )
+}
+
+@Composable
+private fun EmptyState() {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = ReelsTokens.spacing.xxxl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)
+    ) {
+        HeroIcon(ReelsIcons.BarChart)
+        Text(
+            stringResource(R.string.feature_stats_empty_title),
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            stringResource(R.string.feature_stats_empty_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+private const val MINUTES_PER_HOUR = 60L
+private const val WEEK = 7
+private const val LABEL_EVERY = 5
+
+@Preview(name = "Dark", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Light")
+@Composable
+private fun StatsPreview() {
+    val today = LocalDate.of(2026, 12, 1)
+    val days = (6 downTo 0).map {
+        DailyStats(
+            today.minusDays(it.toLong()),
+            shortsWatched = listOf(12, 9, 7, 10, 4, 3, 2)[
+                6 -
+                    it
+            ],
+            shortsBlocked = 5
+        )
+    }
+    ReelsTheme {
+        StatsScreen(
+            state =
+                StatsUiState(
+                    loading = false,
+                    summary = StatsSummary(days, 47, Duration.ofMinutes(83), 35, 1, streakDays = 4),
+                    selected = 6
+                ),
+            onEvent = {}
+        )
+    }
+}

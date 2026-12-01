@@ -15,6 +15,8 @@ interface NodeView {
     val text: CharSequence?
     val contentDescription: CharSequence?
     val childCount: Int
+    val isEditable: Boolean get() = false
+    val className: CharSequence? get() = null
 
     fun child(index: Int): NodeView?
 
@@ -39,6 +41,29 @@ class AccessibilityScreenQuery(private val root: NodeView) : ClosableScreenQuery
         fullViewId: String,
         source: TextSource
     ): String? = find(fullViewId).firstNotNullOfOrNull { firstValue(it, source, depth = 0) }
+
+    /**
+     * Breadth-first over at most [MAX_SCAN_NODES] nodes, never descending into a WebView (web page
+     * content). Only runs when no known address-bar id matched, i.e. for unverified browsers.
+     */
+    override fun findEditableText(accept: (String) -> Boolean): String? {
+        val queue = ArrayDeque<NodeView>().apply { add(root) }
+        var visited = 0
+        while (queue.isNotEmpty() && visited < MAX_SCAN_NODES) {
+            val node = queue.removeFirst()
+            visited++
+            if (node.className?.contains(WEB_VIEW) == true) continue
+            val text = node.text?.toString()
+            if (node.isEditable && !text.isNullOrEmpty() && accept(text)) return text
+            for (index in 0 until node.childCount) {
+                node.child(index)?.let {
+                    obtained += it
+                    queue.add(it)
+                }
+            }
+        }
+        return null
+    }
 
     override fun close() {
         obtained.forEach { it.release() }
@@ -65,6 +90,8 @@ class AccessibilityScreenQuery(private val root: NodeView) : ClosableScreenQuery
 
     private companion object {
         const val MAX_DEPTH = 2
+        const val MAX_SCAN_NODES = 200
+        const val WEB_VIEW = "WebView"
     }
 }
 
@@ -73,6 +100,8 @@ class AndroidNodeView(private val node: AccessibilityNodeInfo) : NodeView {
     override val text: CharSequence? get() = node.text
     override val contentDescription: CharSequence? get() = node.contentDescription
     override val childCount: Int get() = node.childCount
+    override val isEditable: Boolean get() = node.isEditable
+    override val className: CharSequence? get() = node.className
 
     override fun child(index: Int): NodeView? = node.getChild(index)?.let(::AndroidNodeView)
 

@@ -19,11 +19,13 @@ import com.nakibul.hassan.reelsblocker.core.domain.time.TrustedClock
 import com.nakibul.hassan.reelsblocker.core.domain.usage.UsageCounterReducer
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.CheckpointDeadlinesUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObserveBlockingStateUseCase
+import com.nakibul.hassan.reelsblocker.core.domain.usecase.RecordStatsUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.RecordUsageEventUseCase
 import com.nakibul.hassan.reelsblocker.core.model.BlockMode
 import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
 import com.nakibul.hassan.reelsblocker.core.testing.FakePolicyRepository
+import com.nakibul.hassan.reelsblocker.core.testing.FakeStatsRepository
 import com.nakibul.hassan.reelsblocker.core.testing.FakeTimeChangeSignal
 import com.nakibul.hassan.reelsblocker.core.testing.FakeTimeSource
 import com.nakibul.hassan.reelsblocker.core.testing.FakeUsageCounterRepository
@@ -52,6 +54,7 @@ class BlockerControllerTest {
     private val timeChanges = FakeTimeChangeSignal()
     private val rules = MutableStateFlow(BundledRules.load())
     private val health = ServiceHealthTracker()
+    private val stats = FakeStatsRepository()
     private val escalations = mutableListOf<String>()
     private val chrome = "com.android.chrome"
     private val youtube = "com.google.android.youtube"
@@ -101,6 +104,7 @@ class BlockerControllerTest {
                     override val rules = this@BlockerControllerTest.rules
                 },
             recordUsage = RecordUsageEventUseCase(policies, counters, reducer),
+            recordStats = RecordStatsUseCase(stats, policies, time),
             checkpoint = CheckpointDeadlinesUseCase(policies, counters, clock),
             timeChanges = timeChanges,
             health = health,
@@ -170,6 +174,8 @@ class BlockerControllerTest {
             pass(400)
             assertEquals(listOf(BlockAction.Back, BlockAction.Back, BlockAction.Home), host.performed.map { it.action })
             assertEquals(listOf(youtube), escalations)
+            // One escalation episode is one blocked Short.
+            assertEquals(1, stats.days.values.single().shortsBlocked)
             assertTrue(health.runtime.value.escalationFailures == 1)
             assertEquals(host.opened, host.closed)
             controller.stop()
@@ -211,6 +217,9 @@ class BlockerControllerTest {
             assertNotNull(counter.lock)
             assertEquals(BlockDecision(BlockAction.LockApp, BlockReason.LimitReached), host.performed.single())
             assertTrue(controller.state is BlockingState.LockedOut)
+            val day = stats.days.values.single()
+            assertEquals(2, day.shortsWatched)
+            assertEquals(1, day.locks)
             controller.stop()
         }
 

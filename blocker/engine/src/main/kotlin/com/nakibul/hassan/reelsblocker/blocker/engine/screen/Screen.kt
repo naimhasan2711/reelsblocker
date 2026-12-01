@@ -44,4 +44,11 @@ interface ScreenQuery {
         fullViewId: String,
         source: TextSource
     ): String?
+
+    /**
+     * Fallback for browsers whose address-bar id is unknown or renamed: the first editable *native*
+     * text field whose text satisfies [accept]. Implementations walk a bounded number of nodes and
+     * never enter web content, so a URL typed into a web page can't trigger blocking.
+     */
+    fun findEditableText(accept: (String) -> Boolean): String? = null
 }

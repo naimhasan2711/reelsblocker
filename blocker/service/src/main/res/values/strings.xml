@@ -10,4 +10,9 @@
     <string name="blocker_blocked_body_shorts">Shorts are paused until your lock ends. The rest of YouTube still works.</string>
     <string name="blocker_blocked_unlocks_label">Unlocks in</string>
     <string name="blocker_blocked_close">OK, got it</string>
+    <string name="blocker_alert_title">Shorts aren\'t being blocked</string>
+    <string name="blocker_alert_disabled">Reels Blocker was turned off in Accessibility settings. Tap to turn protection back on.</string>
+    <string name="blocker_alert_stopped">Your phone stopped Reels Blocker in the background. Tap to fix it.</string>
+    <string name="blocker_alert_channel">Protection status</string>
+    <string name="blocker_alert_channel_description">Tells you when blocking stops working, for example after a battery saver closes the app</string>
 </resources>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_onboarding_step">Step %1$d of %2$d</string>
+    <string name="feature_onboarding_next">Continue</string>
+    <string name="feature_onboarding_skip">Skip for now</string>
+
+    <string name="feature_onboarding_welcome_title">Take back your time</string>
+    <string name="feature_onboarding_welcome_body">Reels Blocker closes YouTube Shorts in the YouTube app and in your browser. Or let yourself watch a few, then it stops you.</string>
+    <string name="feature_onboarding_welcome_cta">Get started</string>
+
+    <string name="feature_onboarding_disclosure_title">How it works</string>
+    <string name="feature_onboarding_point_sees">Sees which YouTube screen is open, using its internal screen IDs and the browser address bar</string>
+    <string name="feature_onboarding_point_acts">Presses Back or Home for you when a Short opens</string>
+    <string name="feature_onboarding_point_private">Everything stays on your phone. Nothing you see or type is stored or sent</string>
+    <string name="feature_onboarding_disclosure_body">To do this, Reels Blocker uses Android\'s Accessibility Service. It only reacts to YouTube and supported browsers.</string>
+    <string name="feature_onboarding_disclosure_agree">Agree &amp; continue</string>
+    <string name="feature_onboarding_disclosure_decline">Not now</string>
+
+    <string name="feature_onboarding_service_title">Turn on Reels Blocker</string>
+    <string name="feature_onboarding_service_body">On the next screen, open \"Installed apps\" or \"Downloaded apps\", choose Reels Blocker and switch it on.</string>
+    <string name="feature_onboarding_service_open">Open Accessibility settings</string>
+    <string name="feature_onboarding_service_on">Reels Blocker is on</string>
+    <string name="feature_onboarding_service_off">Not turned on yet</string>
+
+    <string name="feature_onboarding_alerts_title">Know if blocking stops</string>
+    <string name="feature_onboarding_alerts_body">If your phone or a setting turns Reels Blocker off, you\'ll get one notification so you can fix it. No other notifications.</string>
+    <string name="feature_onboarding_alerts_cta">Allow notifications</string>
+
+    <string name="feature_onboarding_battery_title">Keep it running</string>
+    <string name="feature_onboarding_battery_body">Some phones close apps in the background to save battery. Let Reels Blocker run without battery restrictions.</string>
+    <string name="feature_onboarding_battery_cta">Open battery settings</string>
+    <string name="feature_onboarding_battery_ok">Battery restrictions are off</string>
+    <string name="feature_onboarding_battery_restricted">Battery restrictions are on</string>
+
+    <string name="feature_onboarding_mode_title">How strict should it be?</string>
+    <string name="feature_onboarding_mode_body">You can change this any time.</string>
+    <string name="feature_onboarding_mode_all">Block all Shorts</string>
+    <string name="feature_onboarding_mode_all_desc">Every Short closes as soon as it opens</string>
+    <string name="feature_onboarding_mode_limit">Shorts limit</string>
+    <string name="feature_onboarding_mode_limit_desc">10 Shorts a day, then a break</string>
+    <string name="feature_onboarding_mode_allowance">Time allowance</string>
+    <string name="feature_onboarding_mode_allowance_desc">15 minutes of Shorts a day</string>
+    <string name="feature_onboarding_start">Start blocking</string>
+</resources>

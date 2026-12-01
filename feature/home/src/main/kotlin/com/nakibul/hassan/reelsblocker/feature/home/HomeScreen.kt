@@ -27,6 +27,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -37,7 +38,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -60,11 +65,13 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.ProgressRing
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSizes
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.RollingText
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.SectionHeader
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.StatusBanner
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.StatusPill
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.StatusTone
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ValueStepper
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.breathing
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.formatCountdown
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
@@ -75,8 +82,11 @@ import com.nakibul.hassan.reelsblocker.core.model.BlockingState
 import com.nakibul.hassan.reelsblocker.core.model.LimitAction
 import com.nakibul.hassan.reelsblocker.core.model.ProtectionHealth
 import com.nakibul.hassan.reelsblocker.core.ui.ObserveAsEffects
+import com.nakibul.hassan.reelsblocker.core.ui.PinPromptDialog
+import com.nakibul.hassan.reelsblocker.core.ui.R as UiR
 import com.nakibul.hassan.reelsblocker.core.ui.rememberCountdown
 import java.time.Duration
+import kotlinx.coroutines.delay
 
 private val DELAY_PRESETS = listOf(0, 5, 15, 30, 60, 120)
 
@@ -104,7 +114,8 @@ fun HomeScreenRoute(viewModel: HomeViewModel = hiltViewModel()) {
 fun HomeScreen(
     state: HomeUiState,
     onEvent: (HomeEvent) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    emergencyWaitSeconds: Int = EMERGENCY_WAIT_SECONDS
 ) {
     val snackbar = remember { SnackbarHostState() }
     val messageText = state.message?.let { messageText(it) }
@@ -128,6 +139,10 @@ fun HomeScreen(
         }
     }
     if (state.showDisclosure) DisclosureDialog(onEvent)
+    if (state.showEmergency) EmergencyUnlockDialog(emergencyWaitSeconds, onEvent)
+    PinPromptDialog(state.pinPrompt, onSubmit = {
+        onEvent(HomeEvent.SubmitPin(it))
+    }, onDismiss = { onEvent(HomeEvent.DismissPin) })
 }
 
 @Composable
@@ -157,8 +172,9 @@ private fun HomeContent(
 @Composable
 private fun messageText(message: HomeMessage): String =
     when (message) {
-        HomeMessage.NeedsAuthentication -> stringResource(R.string.feature_home_needs_auth)
-        HomeMessage.CommitmentActive -> stringResource(R.string.feature_home_commitment_active)
+        HomeMessage.CommitmentActive -> stringResource(UiR.string.core_ui_commitment_active)
+        HomeMessage.EmergencyUnlocked -> stringResource(R.string.feature_home_emergency_done)
+        HomeMessage.NoUnlocksLeft -> stringResource(R.string.feature_home_emergency_none_left)
     }
 
 @Composable
@@ -348,6 +364,35 @@ private fun allowanceProgress(state: BlockingState.Active.Allowance): Float =
     if (state.total.isZero) 0f else state.remaining.toMillis().toFloat() / state.total.toMillis()
 
 @Composable
+private fun HeroRingContent(visual: HeroVisual) {
+    val colors = MaterialTheme.colorScheme
+    val hasValue = visual.value != null
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        visual.icon?.let {
+            Icon(
+                painter = painterResource(it),
+                contentDescription = null,
+                tint = visual.color,
+                modifier = Modifier.size(if (hasValue) ReelsSizes.icon else ReelsSizes.badgeLarge)
+            )
+        }
+        visual.value?.let {
+            val style = if (visual.icon ==
+                null
+            ) {
+                MaterialTheme.typography.displaySmall
+            } else {
+                MaterialTheme.typography.headlineSmall
+            }
+            RollingText(text = it, style = style.tabularFigures().copy(color = colors.onSurface))
+        }
+        visual.caption?.let {
+            Text(it, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
 private fun HeroCard(
     state: HomeUiState,
     onEvent: (HomeEvent) -> Unit
@@ -362,51 +407,17 @@ private fun HeroCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(spacing.md)
         ) {
-            ProgressRing(progress = visual.progress, color = visual.color) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    visual.icon?.let {
-                        Icon(
-                            painter = painterResource(it),
-                            contentDescription = null,
-                            tint = visual.color,
-                            modifier = Modifier.size(
-                                if (visual.value ==
-                                    null
-                                ) {
-                                    ReelsSizes.badgeLarge
-                                } else {
-                                    ReelsSizes.icon
-                                }
-                            )
-                        )
-                    }
-                    visual.value?.let {
-                        Text(
-                            text = it,
-                            style =
-                                (
-                                    if (visual.icon ==
-                                        null
-                                    ) {
-                                        MaterialTheme.typography.displaySmall
-                                    } else {
-                                        MaterialTheme.typography.headlineSmall
-                                    }
-                                    )
-                                    .tabularFigures(),
-                            color = colors.onSurface
-                        )
-                    }
-                    visual.caption?.let {
-                        Text(it, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
-                    }
-                }
-            }
-            Text(
+            ProgressRing(
+                progress = visual.progress,
+                color = visual.color,
+                modifier = Modifier.breathing(state.state is BlockingState.Active.AllShorts)
+            ) { HeroRingContent(visual) }
+            RollingText(
                 text = visual.headline,
-                style = MaterialTheme.typography.headlineSmall,
-                color = colors.onSurface,
-                textAlign = TextAlign.Center
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    color = colors.onSurface,
+                    textAlign = TextAlign.Center
+                )
             )
             Text(
                 text = status,
@@ -418,6 +429,11 @@ private fun HeroCard(
                 !state.health.detectionNeedsUpdate
             ) {
                 StatusPill(stringResource(R.string.feature_home_health_ok), StatusTone.Success)
+                if (state.emergencyAvailable) {
+                    TextButton(onClick = { onEvent(HomeEvent.ShowEmergency(true)) }) {
+                        Text(stringResource(R.string.feature_home_emergency))
+                    }
+                }
             }
         }
         HorizontalDivider(Modifier.padding(vertical = spacing.md), color = colors.outlineVariant)
@@ -670,6 +686,65 @@ private fun PrivacyNote() {
     }
 }
 
+/**
+ * Emergency unlock friction (F23): a 10-second wait, then typing a short sentence. Enough to
+ * interrupt an impulse, never a trap: the budget and commitment rules are enforced by the domain.
+ */
+@Composable
+internal fun EmergencyUnlockDialog(
+    waitSeconds: Int,
+    onEvent: (HomeEvent) -> Unit
+) {
+    val phrase = stringResource(R.string.feature_home_emergency_phrase)
+    var typed by rememberSaveable { mutableStateOf("") }
+    var wait by rememberSaveable { mutableIntStateOf(waitSeconds) }
+    LaunchedEffect(Unit) {
+        while (wait > 0) {
+            delay(ONE_SECOND_MS)
+            wait--
+        }
+    }
+    val matches = typed.trim().equals(phrase, ignoreCase = true)
+    AlertDialog(
+        onDismissRequest = { onEvent(HomeEvent.ShowEmergency(false)) },
+        icon = {
+            IconBadge(
+                ReelsIcons.LockOpen,
+                MaterialTheme.colorScheme.primaryContainer,
+                MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        },
+        title = { Text(stringResource(R.string.feature_home_emergency_title), textAlign = TextAlign.Center) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)) {
+                Text(stringResource(R.string.feature_home_emergency_body, phrase))
+                OutlinedTextField(
+                    value = typed,
+                    onValueChange = { typed = it },
+                    enabled = wait == 0,
+                    singleLine = true
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onEvent(HomeEvent.ConfirmEmergency) }, enabled = wait == 0 && matches) {
+                Text(
+                    if (wait > 0) {
+                        stringResource(R.string.feature_home_emergency_wait, wait)
+                    } else {
+                        stringResource(R.string.feature_home_emergency_confirm)
+                    }
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = {
+                onEvent(HomeEvent.ShowEmergency(false))
+            }) { Text(stringResource(UiR.string.core_ui_cancel)) }
+        }
+    )
+}
+
 /** Prominent disclosure required by Play before sending users to Accessibility settings (brief §4.3). */
 @Composable
 private fun DisclosureDialog(onEvent: (HomeEvent) -> Unit) {
@@ -699,6 +774,8 @@ private fun DisclosureDialog(onEvent: (HomeEvent) -> Unit) {
 }
 
 private const val ALLOWANCE_STEP = 5
+private const val EMERGENCY_WAIT_SECONDS = 10
+private const val ONE_SECOND_MS = 1_000L
 private const val MINUTES_PER_HOUR = 60
 
 @Preview(name = "Dark", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)

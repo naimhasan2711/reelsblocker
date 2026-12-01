@@ -38,8 +38,16 @@ Shorts" signal is not used: it would be a false-positive generator.
 | DuckDuckGo | `com.duckduckgo.mobile.android` | `omnibarTextInput` | unverified guess — verify (P2) |
 | Vivaldi | `com.vivaldi.browser` | `url_bar` | Chromium default — verify (P2) |
 
+| Chrome Beta | `com.chrome.beta` | `url_bar` | Chromium default (P3) |
+| Kiwi | `com.kiwibrowser.browser` | `url_bar` | Chromium default (P3) |
+| Firefox Focus | `org.mozilla.focus` | `mozac_browser_toolbar_url_view` | Mozilla components default (P3) |
+| Opera Mini | `com.opera.mini.native` | `url_field` | guess (P3) |
+| Mi Browser | `com.mi.globalbrowser` | `url` | guess (P3) |
+
 An unverified id simply never matches; it can't cause false positives because only YouTube Shorts
-URLs ever match.
+URLs ever match. When no id yields text, the **address-bar fallback** (ADR-040) takes the first editable
+native text field containing "youtu" (≤ 200 nodes, never inside a WebView), so unverified browsers
+are still covered.
 
 ## 2. Rule schema
 

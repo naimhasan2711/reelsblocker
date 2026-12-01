@@ -33,6 +33,11 @@
     { "type": "BROWSER", "package": "com.microsoft.emmx", "urlBarIds": ["url_bar"] },
     { "type": "BROWSER", "package": "com.opera.browser", "urlBarIds": ["url_field"] },
     { "type": "BROWSER", "package": "com.duckduckgo.mobile.android", "urlBarIds": ["omnibarTextInput"] },
-    { "type": "BROWSER", "package": "com.vivaldi.browser", "urlBarIds": ["url_bar"] }
+    { "type": "BROWSER", "package": "com.vivaldi.browser", "urlBarIds": ["url_bar"] },
+    { "type": "BROWSER", "package": "com.chrome.beta", "urlBarIds": ["url_bar"] },
+    { "type": "BROWSER", "package": "com.kiwibrowser.browser", "urlBarIds": ["url_bar"] },
+    { "type": "BROWSER", "package": "org.mozilla.focus", "urlBarIds": ["mozac_browser_toolbar_url_view"] },
+    { "type": "BROWSER", "package": "com.opera.mini.native", "urlBarIds": ["url_field"] },
+    { "type": "BROWSER", "package": "com.mi.globalbrowser", "urlBarIds": ["url"] }
   ]
 }

@@ -108,7 +108,9 @@ graph LR
 | Browser URL bar text | Read transiently → boolean | No | No |
 | Short identity | Salted hash in memory | No | No |
 | Shorts count per period, blocked count, minutes saved, emergency unlocks | Yes | Local | No (export only on user request) |
-| Settings | Yes | Local (+ Android backup, settings only) | Android backup if user enabled |
+| Settings and app preferences | Yes | Local (+ Android backup: `settings.pb`, `prefs.pb`) | Android backup if user enabled |
+| PIN | PBKDF2 hash + salt only (ADR-036) | Local `pin.pb`, never backed up | No |
+| Daily stats (counts, durations; ADR-038) | Yes, 90 days | Local `stats.db` (+ Android backup) | Android backup if user enabled |
 | Crash reports | Opt-in, default OFF | — | Crashlytics, scrubbed |
 | Problem report | Opt-in per report | — | Fixed 5-field schema |
 
@@ -122,6 +124,8 @@ graph LR
 6. API 26–30 lack `setHideOverlayWindows`; touch filtering is the only tapjacking defense there.
 7. Reboot + manual clock change (with network time off) can shorten a lock by up to ~45 min, and a manual clock change can reset the daily counter up to 3 h early (ADR-012a/b).
 8. In the YouTube app, a Short revisited in a *later* visit to the Shorts feed counts again (no strong per-Short identity is exposed; ADR-027).
+9. A 4–8 digit PIN is low-entropy: the slow hash protects a stolen file only partly; on-device guessing is limited by escalating lockouts (ADR-036).
+10. The address-bar fallback reads editable native fields in supported browsers only, never web content (ADR-040).
 
 ## 9. Open items for v2 (Phase 4)
 

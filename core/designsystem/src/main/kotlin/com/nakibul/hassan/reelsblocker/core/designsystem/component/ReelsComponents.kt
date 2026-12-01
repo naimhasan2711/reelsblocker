@@ -75,6 +75,36 @@ object ReelsIcons {
     @DrawableRes val Paused = R.drawable.ic_reels_pause_circle
 
     @DrawableRes val Info = R.drawable.ic_reels_info
+
+    @DrawableRes val ArrowBack = R.drawable.ic_reels_arrow_back
+
+    @DrawableRes val ChevronRight = R.drawable.ic_reels_chevron_right
+
+    @DrawableRes val Tune = R.drawable.ic_reels_tune
+
+    @DrawableRes val BarChart = R.drawable.ic_reels_bar_chart
+
+    @DrawableRes val Home = R.drawable.ic_reels_home
+
+    @DrawableRes val Notifications = R.drawable.ic_reels_notifications
+
+    @DrawableRes val Battery = R.drawable.ic_reels_battery
+
+    @DrawableRes val Calendar = R.drawable.ic_reels_calendar
+
+    @DrawableRes val Key = R.drawable.ic_reels_key
+
+    @DrawableRes val Delete = R.drawable.ic_reels_delete
+
+    @DrawableRes val Backspace = R.drawable.ic_reels_backspace
+
+    @DrawableRes val Accessibility = R.drawable.ic_reels_accessibility
+
+    @DrawableRes val Palette = R.drawable.ic_reels_palette
+
+    @DrawableRes val Flame = R.drawable.ic_reels_flame
+
+    @DrawableRes val LockOpen = R.drawable.ic_reels_lock_open
 }
 
 /** Fixed component sizes, so every screen uses the same proportions. */
@@ -97,21 +127,36 @@ object ReelsSizes {
 fun ReelsCard(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
+    onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = if (selected) colors.primaryContainer.copy(alpha = SELECTED_TINT) else colors.surfaceContainerLow,
-        border =
-            if (selected) {
-                BorderStroke(ReelsSizes.borderSelected, colors.primary)
-            } else {
-                BorderStroke(ReelsSizes.borderThin, colors.outlineVariant)
-            }
-    ) {
-        Column(Modifier.padding(ReelsTokens.spacing.lg), content = content)
+    val color = if (selected) colors.primaryContainer.copy(alpha = SELECTED_TINT) else colors.surfaceContainerLow
+    val border =
+        if (selected) {
+            BorderStroke(ReelsSizes.borderSelected, colors.primary)
+        } else {
+            BorderStroke(ReelsSizes.borderThin, colors.outlineVariant)
+        }
+    val body: @Composable () -> Unit = { Column(Modifier.padding(ReelsTokens.spacing.lg), content = content) }
+    if (onClick == null) {
+        Surface(
+            modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = color,
+            border = border,
+            content = body
+        )
+    } else {
+        // Clickable cards ripple inside their rounded shape.
+        Surface(
+            onClick,
+            modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = color,
+            border = border,
+            content = body
+        )
     }
 }
 

@@ -7,7 +7,9 @@ import com.nakibul.hassan.reelsblocker.blocker.engine.screen.ScreenQuery
 class FakeScreenQuery(
     var viewIds: Set<String> = emptySet(),
     var texts: Map<String, String> = emptyMap(),
-    var descriptions: Map<String, String> = emptyMap()
+    var descriptions: Map<String, String> = emptyMap(),
+    /** Text of editable native fields, for the address-bar fallback. */
+    var editableTexts: List<String> = emptyList()
 ) : ScreenQuery {
     var lookups: Int = 0
         private set
@@ -23,5 +25,10 @@ class FakeScreenQuery(
     ): String? {
         lookups++
         return if (source == TextSource.TEXT) texts[fullViewId] else descriptions[fullViewId]
+    }
+
+    override fun findEditableText(accept: (String) -> Boolean): String? {
+        lookups++
+        return editableTexts.firstOrNull(accept)
     }
 }

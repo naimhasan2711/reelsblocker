@@ -12,7 +12,7 @@ Status: tokens (P0) and the shared component set (P2 UI pass) done. Signature an
 | Shapes | 8 / 12 / 16 / 24 / 28 dp corners |
 | Elevation | 0 / 1 / 3 / 6 dp (tonal) |
 | Motion | 150 / 250 / 400 / 600 ms; emphasized easing; `bouncy()` and `gentle()` springs; `reduced` flag |
-| Type | Material 3 scale in sp; `tabularFigures()` for counters and timers |
+| Type | Plus Jakarta Sans variable font (OFL, ADR-041); Material 3 scale in sp; `tabularFigures()` for counters and timers |
 
 ## Components (`core:designsystem` → `component/`)
 
@@ -28,6 +28,13 @@ Screens build from these only; no ad-hoc cards, colors or sizes in feature code.
 | `IconBadge`, `SectionHeader` | Leading icons and the brand mark; section titles (announced as headings) |
 | `ReelsIcons`, `ReelsSizes` | One Material Symbols icon family as vector drawables; fixed icon, badge and ring sizes |
 | `formatCountdown` | The one timer format (`4:07`, `1:05:09`) used by Home and the Blocked overlay |
+
+| `PrimaryButton` | The one main action per screen: full width, 56 dp |
+| `SettingsRow`, `SwitchRow` | Settings lists; whole row is the touch target |
+| `ReelsTopBar` | Secondary screens: title + mirrored back arrow |
+| `StatTile`, `BarChart` | Stats totals and the daily chart (single series, primary hue, 4 dp rounded tops, 2 dp gaps, tap to select, values exposed to TalkBack) |
+| `PinPad`, `PinDots`, `PinPromptDialog` | PIN entry everywhere (68 dp keys, haptic + spoken error) |
+| `RollingText`, `Modifier.breathing` | Counter roll and the breathing active ring (static with reduce motion) |
 
 ## Contrast
 

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_schedule_title">Schedules</string>
+    <string name="feature_schedule_intro">Blocking runs only inside these windows. With no windows, it runs all the time.</string>
+    <string name="feature_schedule_empty_title">Blocking all day, every day</string>
+    <string name="feature_schedule_empty_body">Add a window to block Shorts only at certain times, like work hours or bedtime.</string>
+    <string name="feature_schedule_add">Add a window</string>
+    <string name="feature_schedule_edit_title">Blocking window</string>
+    <string name="feature_schedule_new_title">New blocking window</string>
+    <string name="feature_schedule_days">Days</string>
+    <string name="feature_schedule_all_day">All day</string>
+    <string name="feature_schedule_starts">Starts</string>
+    <string name="feature_schedule_ends">Ends</string>
+    <string name="feature_schedule_overnight">Ends the next day</string>
+    <string name="feature_schedule_every_day">Every day</string>
+    <string name="feature_schedule_weekdays">Weekdays</string>
+    <string name="feature_schedule_weekends">Weekends</string>
+    <string name="feature_schedule_range">%1$s – %2$s</string>
+    <string name="feature_schedule_delete">Delete window</string>
+    <string name="feature_schedule_pick_start">Start time</string>
+    <string name="feature_schedule_pick_end">End time</string>
+    <string name="feature_schedule_need_day">Pick at least one day</string>
+</resources>

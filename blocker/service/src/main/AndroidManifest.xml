@@ -5,6 +5,9 @@
         Package visibility (Android 11+, brief §3.3): only the YouTube app and supported browsers.
         Never QUERY_ALL_PACKAGES. Browsers added later through remote rules still receive events.
     -->
+    <!-- Only for the "protection stopped" alert (F22); asked during onboarding, optional. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <queries>
         <package android:name="com.google.android.youtube" />
         <package android:name="com.android.chrome" />
@@ -15,6 +18,11 @@
         <package android:name="com.opera.browser" />
         <package android:name="com.duckduckgo.mobile.android" />
         <package android:name="com.vivaldi.browser" />
+        <package android:name="com.chrome.beta" />
+        <package android:name="com.kiwibrowser.browser" />
+        <package android:name="org.mozilla.focus" />
+        <package android:name="com.opera.mini.native" />
+        <package android:name="com.mi.globalbrowser" />
     </queries>
 
     <application>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_settings_title">Settings</string>
+
+    <string name="feature_settings_section_protection">Protection</string>
+    <string name="feature_settings_schedules">Schedules</string>
+    <string name="feature_settings_schedules_always">Blocking all day, every day</string>
+    <plurals name="feature_settings_schedules_count">
+        <item quantity="one">%d blocking window</item>
+        <item quantity="other">%d blocking windows</item>
+    </plurals>
+    <string name="feature_settings_lock">Lock &amp; PIN</string>
+    <string name="feature_settings_lock_none">No PIN or commitment</string>
+    <string name="feature_settings_lock_pin">PIN on</string>
+    <string name="feature_settings_lock_commitment">Committed for %1$s</string>
+    <string name="feature_settings_reset">Daily reset</string>
+    <string name="feature_settings_reset_value">Limits start over at %1$s</string>
+    <string name="feature_settings_reset_picker">Daily reset time</string>
+
+    <string name="feature_settings_section_reliability">Reliability</string>
+    <string name="feature_settings_alerts">Protection alerts</string>
+    <string name="feature_settings_alerts_desc">Notify me if blocking stops</string>
+    <string name="feature_settings_notifications_off">Notifications are off for this app. Tap to allow them.</string>
+    <string name="feature_settings_battery">Battery</string>
+    <string name="feature_settings_battery_ok">No battery restrictions</string>
+    <string name="feature_settings_battery_restricted">Restricted: your phone may stop blocking in the background</string>
+
+    <string name="feature_settings_section_appearance">Appearance</string>
+    <string name="feature_settings_dynamic">Wallpaper colors</string>
+    <string name="feature_settings_dynamic_desc">Match the colors of your wallpaper</string>
+    <string name="feature_settings_reduce_motion">Reduce motion</string>
+    <string name="feature_settings_reduce_motion_desc">Fewer animations</string>
+
+    <string name="feature_settings_section_about">About</string>
+    <string name="feature_settings_version">Version</string>
+    <string name="feature_settings_privacy">Privacy</string>
+    <string name="feature_settings_privacy_desc">Everything stays on your phone. Reels Blocker has no account, no ads and no tracking, and it never stores what you watch.</string>
+    <string name="feature_settings_licenses">Open-source licenses</string>
+    <string name="feature_settings_licenses_desc">Plus Jakarta Sans font (SIL Open Font License 1.1)</string>
+</resources>

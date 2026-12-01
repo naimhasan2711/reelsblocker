@@ -23,7 +23,9 @@ class ServiceUnitsTest {
         override val text: CharSequence? = null,
         override val contentDescription: CharSequence? = null,
         private val children: List<FakeNode> = emptyList(),
-        private val index: Map<String, List<FakeNode>> = emptyMap()
+        private val index: Map<String, List<FakeNode>> = emptyMap(),
+        override val isEditable: Boolean = false,
+        override val className: CharSequence? = null
     ) : NodeView {
         var released = 0
         var lookups = 0
@@ -88,12 +90,16 @@ class ServiceUnitsTest {
     fun `health repository combines settings state with the running service`() =
         runTest(UnconfinedTestDispatcher()) {
             var enabled = false
+            var exempt = false
             val tracker = ServiceHealthTracker()
-            val repository = AccessibilityProtectionHealthRepository({ enabled }, tracker, backgroundScope)
+            val repository = AccessibilityProtectionHealthRepository({ enabled }, { exempt }, tracker, backgroundScope)
             assertFalse(repository.health.value.serviceEnabled)
+            assertTrue(repository.health.value.batteryRestricted)
             enabled = true
+            exempt = true
             repository.refresh()
             assertTrue(repository.health.value.serviceEnabled)
+            assertFalse(repository.health.value.batteryRestricted)
             assertFalse(repository.health.value.isHealthy)
             tracker.onConnected()
             assertTrue(repository.health.value.isHealthy)
@@ -107,5 +113,20 @@ class ServiceUnitsTest {
         assertEquals(BundledRules.load().packages, listed)
         assertEquals("false", root.getAttribute("android:isAccessibilityTool"))
         assertTrue(root.getAttribute("android:accessibilityFlags").contains("flagReportViewIds"))
+    }
+
+    @Test
+    fun editableFallbackSkipsWebContentAndReleasesNodes() {
+        val inPage = FakeNode(text = "youtube.com/shorts/in-page", isEditable = true)
+        val web = FakeNode(className = "android.webkit.WebView", children = listOf(inPage))
+        val search = FakeNode(text = "youtube recipes", isEditable = false)
+        val bar = FakeNode(text = "m.youtube.com/shorts/abc", isEditable = true, className = "android.widget.EditText")
+        val root = FakeNode(children = listOf(web, FakeNode(children = listOf(search, bar))))
+        val query = AccessibilityScreenQuery(root)
+        assertEquals("m.youtube.com/shorts/abc", query.findEditableText { it.contains("youtu") })
+        assertEquals(null, AccessibilityScreenQuery(FakeNode(children = listOf(web))).findEditableText { true })
+        query.close()
+        assertTrue(bar.released == 1 && root.released == 1)
+        assertEquals(0, inPage.released) // never obtained: the WebView was not entered
     }
 }

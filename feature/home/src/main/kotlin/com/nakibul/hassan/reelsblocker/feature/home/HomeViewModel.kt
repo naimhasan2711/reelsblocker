@@ -3,7 +3,11 @@ package com.nakibul.hassan.reelsblocker.feature.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nakibul.hassan.reelsblocker.core.common.result.Outcome
+import com.nakibul.hassan.reelsblocker.core.domain.auth.AuthSession
+import com.nakibul.hassan.reelsblocker.core.domain.auth.PinGate
+import com.nakibul.hassan.reelsblocker.core.domain.protection.EmergencyUnlockDenied
 import com.nakibul.hassan.reelsblocker.core.domain.protection.ProtectionDecision
+import com.nakibul.hassan.reelsblocker.core.domain.usecase.EmergencyUnlockUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObserveBlockingStateUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObservePolicyUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObserveProtectionHealthUseCase
@@ -14,6 +18,7 @@ import com.nakibul.hassan.reelsblocker.core.model.BlockMode
 import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
 import com.nakibul.hassan.reelsblocker.core.model.LimitAction
+import com.nakibul.hassan.reelsblocker.core.model.PinPromptState
 import com.nakibul.hassan.reelsblocker.core.model.ProtectionHealth
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Duration
@@ -32,7 +37,7 @@ import kotlinx.coroutines.launch
 
 enum class ModeKind { AllShorts, Limit, Allowance }
 
-enum class HomeMessage { NeedsAuthentication, CommitmentActive }
+enum class HomeMessage { CommitmentActive, EmergencyUnlocked, NoUnlocksLeft }
 
 data class HomeUiState(
     val loading: Boolean = true,
@@ -41,8 +46,15 @@ data class HomeUiState(
     val health: ProtectionHealth = ProtectionHealth(),
     val delayMinutes: Int = 0,
     val showDisclosure: Boolean = false,
-    val message: HomeMessage? = null
+    val message: HomeMessage? = null,
+    val pinPrompt: PinPromptState = PinPromptState(),
+    val showEmergency: Boolean = false
 ) {
+    /** Emergency unlock is offered only while a limit lock runs and no commitment forbids it (F23). */
+    val emergencyAvailable: Boolean
+        get() = state is BlockingState.LockedOut && policy.lock.commitment == null &&
+            policy.lock.emergencyUnlocksPerPeriod > 0
+
     val modeKind: ModeKind
         get() =
             when (policy.mode) {
@@ -74,6 +86,14 @@ sealed interface HomeEvent {
     data object Resumed : HomeEvent
 
     data object MessageShown : HomeEvent
+
+    data class SubmitPin(val pin: String) : HomeEvent
+
+    data object DismissPin : HomeEvent
+
+    data class ShowEmergency(val show: Boolean) : HomeEvent
+
+    data object ConfirmEmergency : HomeEvent
 }
 
 sealed interface HomeEffect {
@@ -90,12 +110,16 @@ constructor(
     private val health: ObserveProtectionHealthUseCase,
     private val turnOn: TurnProtectionOnUseCase,
     private val turnOff: TurnProtectionOffUseCase,
-    private val setMode: SetBlockModeUseCase
+    private val setMode: SetBlockModeUseCase,
+    private val emergencyUnlock: EmergencyUnlockUseCase,
+    private val session: AuthSession,
+    private val gate: PinGate
 ) : ViewModel() {
     private data class Local(
         val delayMinutes: Int = 0,
         val showDisclosure: Boolean = false,
-        val message: HomeMessage? = null
+        val message: HomeMessage? = null,
+        val showEmergency: Boolean = false
     )
 
     private val local = MutableStateFlow(Local())
@@ -103,7 +127,7 @@ constructor(
     val effects: Flow<HomeEffect> = effectChannel.receiveAsFlow()
 
     val uiState: StateFlow<HomeUiState> =
-        combine(observeState(), observePolicy(), health(), local) { state, policy, health, local ->
+        combine(observeState(), observePolicy(), health(), local, gate.state) { state, policy, health, local, prompt ->
             HomeUiState(
                 loading = false,
                 state = state,
@@ -111,7 +135,9 @@ constructor(
                 health = health,
                 delayMinutes = local.delayMinutes,
                 showDisclosure = local.showDisclosure,
-                message = local.message
+                message = local.message,
+                pinPrompt = prompt,
+                showEmergency = local.showEmergency
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), HomeUiState())
 
@@ -144,6 +170,14 @@ constructor(
             HomeEvent.Resumed -> health.refresh()
 
             HomeEvent.MessageShown -> local.update { it.copy(message = null) }
+
+            is HomeEvent.SubmitPin -> viewModelScope.launch { reportDecision(gate.submit(event.pin)) }
+
+            HomeEvent.DismissPin -> gate.dismiss()
+
+            is HomeEvent.ShowEmergency -> local.update { it.copy(showEmergency = event.show) }
+
+            HomeEvent.ConfirmEmergency -> unlock()
         }
     }
 
@@ -152,7 +186,7 @@ constructor(
             if (enabled) {
                 turnOn(Duration.ofMinutes(local.value.delayMinutes.toLong()))
             } else {
-                report(turnOff(authenticated = false))
+                reportDecision(gate.run { turnOff(session.isAuthenticated()) })
             }
         }
     }
@@ -179,18 +213,35 @@ constructor(
         viewModelScope.launch {
             val current = observePolicy().first().mode
             val next = transform(current)
-            if (next != current) report(setMode(next, authenticated = false))
+            if (next != current) reportDecision(gate.run { setMode(next, session.isAuthenticated()) })
         }
     }
 
-    private fun report(outcome: Outcome<Unit, ProtectionDecision>) {
-        val error = (outcome as? Outcome.Failure)?.error ?: return
-        val message =
-            when (error) {
-                is ProtectionDecision.DeniedByCommitment -> HomeMessage.CommitmentActive
-                else -> HomeMessage.NeedsAuthentication
+    /** "Needs PIN" is handled by the gate's prompt; only a commitment lock needs a message. */
+    private fun reportDecision(decision: ProtectionDecision?) {
+        if (decision is ProtectionDecision.DeniedByCommitment) {
+            local.update {
+                it.copy(message = HomeMessage.CommitmentActive)
             }
-        local.update { it.copy(message = message) }
+        }
+    }
+
+    private fun unlock() {
+        local.update { it.copy(showEmergency = false) }
+        viewModelScope.launch {
+            val message =
+                when (val outcome = emergencyUnlock()) {
+                    is Outcome.Success -> HomeMessage.EmergencyUnlocked
+
+                    is Outcome.Failure ->
+                        when (outcome.error) {
+                            is EmergencyUnlockDenied.CommitmentActive -> HomeMessage.CommitmentActive
+                            EmergencyUnlockDenied.PeriodLimitReached -> HomeMessage.NoUnlocksLeft
+                            EmergencyUnlockDenied.NotLocked -> null
+                        }
+                }
+            local.update { it.copy(message = message) }
+        }
     }
 
     private fun defaultFor(

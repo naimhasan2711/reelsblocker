@@ -114,4 +114,19 @@ class DetectorsTest {
         assertFalse(notYouTube.isYouTubeSurface)
         assertEquals(0.0, notYouTube.score)
     }
+
+    @Test
+    fun `unknown address bar ids fall back to an editable native field with a YouTube URL`() {
+        val browser = BrowserTarget("org.example.browser", listOf("renamed_bar"))
+        val query = FakeScreenQuery(editableTexts = listOf("search the web", "youtube.com/shorts/xyz789"))
+        val detection = checkNotNull(BrowserUrlDetector.detect(browser, query, context))
+        assertTrue(detection.isShort)
+        assertNotNull(detection.fingerprint)
+        // Nothing YouTube-like on screen: no detection at all, so nothing is blocked.
+        assertNull(
+            BrowserUrlDetector.detect(browser, FakeScreenQuery(editableTexts = listOf("search the web")), context)
+        )
+        assertTrue(looksLikeYouTube("https://YOUTU.be/abc"))
+        assertFalse(looksLikeYouTube("example.com"))
+    }
 }
