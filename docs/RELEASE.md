@@ -1,0 +1,31 @@
+# Release process
+
+## Versioning
+
+- `versionName`: SemVer `MAJOR.MINOR.PATCH`.
+- `versionCode`: `MAJOR * 1_000_000 + MINOR * 10_000 + PATCH * 100 + BUILD` (BUILD 0–99 for
+  re-uploads of the same version). Pre-1.0 builds use small codes starting at 1000.
+
+## Signing
+
+- **Play App Signing** holds the app signing key. We only hold the **upload key**.
+- The upload keystore lives only in the protected `play-release` GitHub environment as
+  `UPLOAD_KEYSTORE_B64` plus password/alias secrets. It is never committed (`.gitignore`, gitleaks).
+
+## Pipeline
+
+Tag `vX.Y.Z` on `main` → `.github/workflows/release.yml`:
+placeholder check → full verification → signed AAB → Play **internal** track → artifacts
+(AAB, R8 mapping, CycloneDX SBOM).
+
+## Staged rollout
+
+Internal → closed testing → production at **1 % → 5 % → 20 % → 50 % → 100 %**, holding each step
+≥ 24 h and advancing only if crash-free users ≥ 99.8 % and ANR-free sessions ≥ 99.9 %
+(opt-in data, brief §7).
+
+## Rollback
+
+1. Halt the rollout in Play Console.
+2. If the problem is detection-related, ship a fixed signed rule set first (no app release needed).
+3. Otherwise release a fixed build with a higher `versionCode` (Play can't downgrade).

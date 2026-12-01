@@ -1,0 +1,2 @@
+# MobSF rule keys accepted as high-severity false positives. Each entry needs a justification
+# and a reference to docs/THREAT_MODEL.md. Empty by default.

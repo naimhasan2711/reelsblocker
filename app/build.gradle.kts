@@ -1,0 +1,63 @@
+plugins {
+    alias(libs.plugins.reels.android.application)
+    alias(libs.plugins.reels.android.compose)
+    alias(libs.plugins.reels.android.hilt)
+    alias(libs.plugins.kotlin.serialization)
+}
+
+android {
+    namespace = "com.nakibul.hassan.reelsblocker"
+
+    defaultConfig {
+        applicationId = "com.nakibul.hassan.reelsblocker"
+        // versionCode scheme: MAJOR*1_000_000 + MINOR*10_000 + PATCH*100 + BUILD (docs/RELEASE.md)
+        versionCode = 1_000
+        versionName = "0.1.0"
+    }
+
+    signingConfigs {
+        // Upload key comes only from CI secrets (THREAT_MODEL E3). Never commit keystores.
+        val storePath = providers.environmentVariable("REELS_UPLOAD_STORE_FILE").orNull
+        if (storePath != null) {
+            create("upload") {
+                storeFile = file(storePath)
+                storePassword = providers.environmentVariable("REELS_UPLOAD_STORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("REELS_UPLOAD_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("REELS_UPLOAD_KEY_PASSWORD").get()
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
+        release {
+            signingConfig = signingConfigs.findByName("upload")
+        }
+    }
+}
+
+dependencies {
+    implementation(project(":core:common"))
+    implementation(project(":core:designsystem"))
+    implementation(project(":core:ui"))
+    implementation(project(":core:data"))
+    implementation(project(":blocker:service"))
+    implementation(project(":feature:home"))
+
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.androidx.profileinstaller)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.coroutines.android)
+
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+}

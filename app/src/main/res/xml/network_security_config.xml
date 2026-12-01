@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Cleartext is forbidden everywhere and only system CAs are trusted (THREAT_MODEL S4).
+    Certificate pins for <<RULES_ENDPOINT>> are added in Phase 4 once the host is known.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

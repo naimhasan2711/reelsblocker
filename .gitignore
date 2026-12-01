@@ -1,0 +1,28 @@
+# Gradle / build
+.gradle/
+.kotlin/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+local.properties
+
+# IDE
+.idea/
+*.iml
+.vscode/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Secrets — never commit (THREAT_MODEL E3)
+*.jks
+*.keystore
+*.p12
+*.pem
+keystore.properties
+google-services.json
+service-account*.json
+rules-signing-private*
+
+# OS
+.DS_Store
+Thumbs.db

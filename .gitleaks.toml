@@ -1,0 +1,19 @@
+title = "Reels Blocker gitleaks config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "android-keystore-password"
+description = "Keystore / key passwords in build files"
+regex = '''(?i)(storePassword|keyPassword)\s*=\s*"[^"$]{4,}"'''
+tags = ["android", "signing"]
+
+[[rules]]
+id = "ed25519-private-keyset"
+description = "Tink private keyset (rules signing key) committed by mistake"
+regex = '''(?i)"typeUrl"\s*:\s*"type\.googleapis\.com/google\.crypto\.tink\.Ed25519PrivateKey"'''
+tags = ["tink", "signing"]
+
+[allowlist]
+paths = ['''gradle/verification-metadata\.xml''', '''(^|/)build/''']

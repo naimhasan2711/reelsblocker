@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Android 12+ backup & device-transfer rules (THREAT_MODEL I3, ARCHITECTURE §5).
+    Backed up: plain settings DataStore and the Room stats database.
+    Allowlist only: anything not included (secure.pb with PIN hash/lock state/counter, Tink keysets in
+    shared prefs, rules.pb) is never backed up or transferred.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="datastore/settings.pb" />
+        <include domain="database" path="stats.db" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="datastore/settings.pb" />
+        <include domain="database" path="stats.db" />
+    </device-transfer>
+</data-extraction-rules>

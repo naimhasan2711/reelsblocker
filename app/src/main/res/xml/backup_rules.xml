@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and lower (API 26-30). Mirrors data_extraction_rules.xml: allowlist only, so secure state and keysets are never backed up. -->
+<full-backup-content>
+    <include domain="file" path="datastore/settings.pb" />
+    <include domain="database" path="stats.db" />
+</full-backup-content>

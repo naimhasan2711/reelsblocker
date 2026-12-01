@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brand mark: a shield with a pause-like focus bar. 108dp adaptive canvas, art inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M54,27 L76,35 L76,53 C76,67 66.5,77.5 54,82 C41.5,77.5 32,67 32,53 L32,35 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="76"
+                android:endY="82"
+                android:startX="32"
+                android:startY="27"
+                android:type="linear">
+                <item android:color="#FFA99CFA" android:offset="0" />
+                <item android:color="#FF5EE0C8" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#FF0B0D26"
+        android:pathData="M47,45 h5 v20 h-5 z M56,45 h5 v20 h-5 z" />
+</vector>

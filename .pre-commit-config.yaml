@@ -1,0 +1,14 @@
+# Install with: pip install pre-commit && pre-commit install
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.0
+    hooks:
+      - id: gitleaks
+  - repo: local
+    hooks:
+      - id: ktlint
+        name: ktlint (changed Kotlin files)
+        entry: ./gradlew ktlintCheck -q
+        language: system
+        files: \.(kt|kts)$
+        pass_filenames: false
