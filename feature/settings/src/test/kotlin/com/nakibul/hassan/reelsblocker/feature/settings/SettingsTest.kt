@@ -135,7 +135,13 @@ class SettingsTest {
                             ),
                             showLicenses = true
                         ),
-                    device = DeviceInfo("1.2.3", "vivo", notificationsEnabled = false, supportsDynamicColor = true),
+                    device = DeviceInfo(
+                        "1.2.3",
+                        "vivo",
+                        notificationsEnabled = false,
+                        supportsDynamicColor = true,
+                        samsungBrowserInstalled = true
+                    ),
                     onEvent = { events += it },
                     onOpenSchedules = { opened += "schedules" },
                     onOpenLock = { opened += "lock" },
@@ -154,6 +160,7 @@ class SettingsTest {
         compose.onNodeWithText("Allow notifications").performClick()
         compose.onNodeWithText("Restricted", substring = true).performScrollTo().performClick()
         compose.onNodeWithText("On vivo", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Samsung Browser isn't covered").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Reduce motion").performScrollTo().performClick()
         compose.onNodeWithText("Wallpaper colors").performScrollTo().performClick()
         compose.onNodeWithText("Reduce transparency").performScrollTo().performClick()

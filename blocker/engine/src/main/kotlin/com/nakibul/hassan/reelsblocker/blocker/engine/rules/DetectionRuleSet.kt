@@ -39,7 +39,12 @@ data class YouTubeUrlRule(
     val hostSuffixes: List<String>,
     val shortsPathPrefixes: List<String>,
     /** Optional extra regexes, validated by [SafeRegex]; only consulted for YouTube hosts. */
-    val shortsUrlPatterns: List<String> = emptyList()
+    val shortsUrlPatterns: List<String> = emptyList(),
+    /**
+     * HTML element ids that exist only on YouTube's mobile Shorts page (device-verified in Edge,
+     * 2026-12-02). Checked when a browser's address bar shows only the host (ADR-046).
+     */
+    val webShortsIds: List<String> = emptyList()
 )
 
 @Serializable
@@ -69,6 +74,8 @@ data class AppTarget(
 data class BrowserTarget(
     @SerialName("package") override val packageName: String,
     val urlBarIds: List<String>,
+    /** Jetpack Compose test tags of the address bar (Firefox 160+), read from text or description. */
+    val urlBarTags: List<String> = emptyList(),
     override val enabled: Boolean = true,
     override val detector: String = BROWSER_URL_DETECTOR_ID
 ) : TargetRule

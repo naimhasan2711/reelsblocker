@@ -18,6 +18,9 @@ interface NodeView {
     val isEditable: Boolean get() = false
     val className: CharSequence? get() = null
 
+    /** View id: "package:id/name" for views, the tag for Compose nodes, the HTML id for web nodes. */
+    val viewId: String? get() = null
+
     fun child(index: Int): NodeView?
 
     fun findByViewId(fullViewId: String): List<NodeView>
@@ -65,6 +68,58 @@ class AccessibilityScreenQuery(private val root: NodeView) : ClosableScreenQuery
         return null
     }
 
+    /** Bounded breadth-first walk over native views for a Compose test tag (Firefox's address bar). */
+    override fun findTaggedText(tags: Set<String>): String? {
+        val node = walk(skipWebViews = true) { it.viewId in tags } ?: return null
+        return node.text?.toString()?.takeIf { it.isNotBlank() }
+            ?: node.contentDescription?.toString()?.takeIf { it.isNotBlank() }
+    }
+
+    /**
+     * Finds the window's web view, then walks at most [MAX_WEB_NODES] of its nodes comparing only their
+     * HTML element ids with [ids]. Text is never read (ADR-046).
+     */
+    override fun hasWebElementId(ids: Set<String>): Boolean {
+        val webView = walk(skipWebViews = false) { it.className?.contains(WEB_VIEW) == true } ?: return false
+        val queue = ArrayDeque<NodeView>().apply { add(webView) }
+        var visited = 0
+        while (queue.isNotEmpty() && visited < MAX_WEB_NODES) {
+            val node = queue.removeFirst()
+            visited++
+            if (node.viewId in ids) return true
+            enqueueChildren(node, queue)
+        }
+        return false
+    }
+
+    private fun walk(
+        skipWebViews: Boolean,
+        match: (NodeView) -> Boolean
+    ): NodeView? {
+        val queue = ArrayDeque<NodeView>().apply { add(root) }
+        var visited = 0
+        while (queue.isNotEmpty() && visited < MAX_SCAN_NODES) {
+            val node = queue.removeFirst()
+            visited++
+            if (match(node)) return node
+            if (skipWebViews && node.className?.contains(WEB_VIEW) == true) continue
+            enqueueChildren(node, queue)
+        }
+        return null
+    }
+
+    private fun enqueueChildren(
+        node: NodeView,
+        queue: ArrayDeque<NodeView>
+    ) {
+        for (index in 0 until node.childCount) {
+            node.child(index)?.let {
+                obtained += it
+                queue.add(it)
+            }
+        }
+    }
+
     override fun close() {
         obtained.forEach { it.release() }
         obtained.clear()
@@ -91,6 +146,7 @@ class AccessibilityScreenQuery(private val root: NodeView) : ClosableScreenQuery
     private companion object {
         const val MAX_DEPTH = 2
         const val MAX_SCAN_NODES = 200
+        const val MAX_WEB_NODES = 600
         const val WEB_VIEW = "WebView"
     }
 }
@@ -102,6 +158,8 @@ class AndroidNodeView(private val node: AccessibilityNodeInfo) : NodeView {
     override val childCount: Int get() = node.childCount
     override val isEditable: Boolean get() = node.isEditable
     override val className: CharSequence? get() = node.className
+
+    override val viewId: String? get() = node.viewIdResourceName
 
     override fun child(index: Int): NodeView? = node.getChild(index)?.let(::AndroidNodeView)
 

@@ -3,7 +3,8 @@
   "minAppVersion": 1,
   "youtube": {
     "hostSuffixes": ["youtube.com", "youtube-nocookie.com"],
-    "shortsPathPrefixes": ["/shorts/", "/shorts"]
+    "shortsPathPrefixes": ["/shorts/", "/shorts"],
+    "webShortsIds": ["player-shorts-container", "shorts-video", "shorts-moveable-container"]
   },
   "targets": [
     {
@@ -28,7 +29,7 @@
     },
     { "type": "BROWSER", "package": "com.android.chrome", "urlBarIds": ["url_bar"] },
     { "type": "BROWSER", "package": "com.brave.browser", "urlBarIds": ["url_bar"] },
-    { "type": "BROWSER", "package": "org.mozilla.firefox", "urlBarIds": ["mozac_browser_toolbar_url_view"] },
+    { "type": "BROWSER", "package": "org.mozilla.firefox", "urlBarIds": ["mozac_browser_toolbar_url_view"], "urlBarTags": ["ADDRESSBAR_URL_BOX"] },
     { "type": "BROWSER", "package": "com.sec.android.app.sbrowser", "urlBarIds": ["location_bar_edit_text"] },
     { "type": "BROWSER", "package": "com.microsoft.emmx", "urlBarIds": ["url_bar"] },
     { "type": "BROWSER", "package": "com.opera.browser", "urlBarIds": ["url_field"] },
@@ -36,7 +37,7 @@
     { "type": "BROWSER", "package": "com.vivaldi.browser", "urlBarIds": ["url_bar"] },
     { "type": "BROWSER", "package": "com.chrome.beta", "urlBarIds": ["url_bar"] },
     { "type": "BROWSER", "package": "com.kiwibrowser.browser", "urlBarIds": ["url_bar"] },
-    { "type": "BROWSER", "package": "org.mozilla.focus", "urlBarIds": ["mozac_browser_toolbar_url_view"] },
+    { "type": "BROWSER", "package": "org.mozilla.focus", "urlBarIds": ["mozac_browser_toolbar_url_view"], "urlBarTags": ["ADDRESSBAR_URL_BOX"] },
     { "type": "BROWSER", "package": "com.opera.mini.native", "urlBarIds": ["url_field"] },
     { "type": "BROWSER", "package": "com.mi.globalbrowser", "urlBarIds": ["url"] }
   ]

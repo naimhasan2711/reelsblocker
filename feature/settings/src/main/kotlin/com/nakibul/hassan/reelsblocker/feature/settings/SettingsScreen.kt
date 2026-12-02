@@ -1,5 +1,6 @@
 package com.nakibul.hassan.reelsblocker.feature.settings
 
+import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,6 +45,8 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.SectionHeader
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.SettingsRow
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.StatusBanner
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.StatusTone
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.SwitchRow
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.readableWidth
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
@@ -80,7 +83,8 @@ fun SettingsRoute(
             },
             manufacturer = Build.MANUFACTURER,
             notificationsEnabled = notificationsEnabled,
-            supportsDynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            supportsDynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+            samsungBrowserInstalled = remember { context.isInstalled(SAMSUNG_BROWSER) }
         )
     SettingsScreen(
         state = state,
@@ -278,8 +282,23 @@ private fun ReliabilitySection(
                 modifier = Modifier.padding(horizontal = ReelsTokens.spacing.xs, vertical = ReelsTokens.spacing.sm)
             )
         }
+        if (device.samsungBrowserInstalled) {
+            RowDivider()
+            StatusBanner(
+                title = stringResource(R.string.feature_settings_samsung_title),
+                body = stringResource(R.string.feature_settings_samsung_body),
+                tone = StatusTone.Warning,
+                modifier = Modifier.padding(top = ReelsTokens.spacing.sm)
+            )
+        }
     }
 }
+
+private fun Context.isInstalled(packageName: String): Boolean = runCatching {
+    packageManager.getPackageInfo(packageName, 0)
+}.isSuccess
+
+private const val SAMSUNG_BROWSER = "com.sec.android.app.sbrowser"
 
 @Composable
 private fun AppearanceSection(

@@ -99,10 +99,14 @@ object BrowserUrlDetector : ShortsDetector {
         if (target !is BrowserTarget) return null
         val text =
             target.urlBarIds.firstNotNullOfOrNull { id ->
-                query.readText(fullViewId(target.packageName, id), TextSource.TEXT)
-            } ?: query.findEditableText(::looksLikeYouTube)
+                val full = fullViewId(target.packageName, id)
+                query.readText(full, TextSource.TEXT) ?: query.readText(full, TextSource.CONTENT_DESC)
+            } ?: target.urlBarTags.takeIf { it.isNotEmpty() }?.let { query.findTaggedText(it.toSet()) }
+                ?: query.findEditableText(::looksLikeYouTube)
                 ?: return null
-        val match = context.urlMatcher.match(addressBarUrl(text))
+        val address = addressBarUrl(text)
+        if (isBareHost(address)) return bareHostDetection(address, query, context)
+        val match = context.urlMatcher.match(address)
         return Detection(
             isShort = match.isShort,
             isYouTubeSurface = match.isYouTube,
@@ -127,4 +131,35 @@ internal fun looksLikeYouTube(text: String): Boolean = text.contains("youtu", ig
  * Pixel 4a, 2026-12-01). A URL never contains whitespace, so the first token is the URL; a trailing
  * sentence period is dropped.
  */
-internal fun addressBarUrl(text: String): String = text.trim().substringBefore(' ').trimEnd('.', ',', ';')
+internal fun addressBarUrl(text: String): String =
+    text.trim { it.isWhitespace() || it == '\u200E' || it == '\u200F' }.substringBefore(' ').trimEnd('.', ',', ';')
+
+/**
+ * Address bars that show only the host (Edge, Samsung Browser): when it is a YouTube host, the page's
+ * Shorts-only element ids decide. No id means no fingerprint, so revisits can't be told apart.
+ */
+private fun bareHostDetection(
+    address: String,
+    query: ScreenQuery,
+    context: DetectionContext
+): Detection {
+    val isYouTube = context.urlMatcher.match(address).isYouTube
+    val ids = context.urlMatcher.webShortsIds
+    val isShort = isYouTube && ids.isNotEmpty() && query.hasWebElementId(ids)
+    return Detection(
+        isShort = isShort,
+        isYouTubeSurface = isYouTube,
+        score = if (isShort) 1.0 else 0.0,
+        fingerprint = null,
+        fingerprintExpected = false
+    )
+}
+
+/**
+ * True when an address bar shows only a host, as Samsung Browser does by default
+ * ("m.youtube.com", sometimes with a left-to-right mark in front; device-verified 2026-12-02).
+ */
+internal fun isBareHost(address: String): Boolean {
+    val host = address.trim { it.isWhitespace() || it == '\u200E' || it == '\u200F' }.substringAfter("://")
+    return host.isNotEmpty() && host.none { it == '/' || it == '?' || it == '#' }
+}

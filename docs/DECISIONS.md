@@ -255,3 +255,15 @@ charcoal with orange glyphs. The glow is a translucent halo under progress arcs 
 shadow on selected cards and the primary button (colored shadows draw on Android 9+). Warnings move
 to yellow so they stay distinct from the accent; in light mode that yellow is darkened for contrast.
 Orange is far from YouTube red, so the branding rule in PLAY_COMPLIANCE still holds.
+
+### ADR-046 — Browsers that hide the path: page element ids, not page text (P3 reliability)
+Device testing on 2026-12-02 (Pixel 4a, Android 13) showed: Firefox 160 moved its address bar to a
+Jetpack Compose toolbar whose URL is only in the content description of a node tagged
+`ADDRESSBAR_URL_BOX` (Compose tags aren't Android view ids, so id lookup can't find them); Edge 158 and
+Samsung Browser show only the host. Rules gain `urlBarTags` (read by a bounded walk of native views)
+and `youtube.webShortsIds`, HTML element ids present only on YouTube's mobile Shorts page, checked in
+the web view when the address bar shows a bare YouTube host (bounded to 600 nodes; ids only, never
+text). Chromium's former page-URL extra is not present in these versions. Samsung Browser exposes
+neither the path nor its web content to accessibility services, so it is not supported; Settings shows
+a notice when it is installed. Bare-host detections carry no fingerprint, so in limit mode a Short
+revisited in those browsers counts again.

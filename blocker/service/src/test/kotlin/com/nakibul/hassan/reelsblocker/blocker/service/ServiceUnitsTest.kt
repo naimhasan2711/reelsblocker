@@ -19,13 +19,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ServiceUnitsTest {
+    // Mirrors every NodeView property as a defaulted constructor parameter, so tests name only what matters.
+    @Suppress("LongParameterList")
     private class FakeNode(
         override val text: CharSequence? = null,
         override val contentDescription: CharSequence? = null,
         private val children: List<FakeNode> = emptyList(),
         private val index: Map<String, List<FakeNode>> = emptyMap(),
         override val isEditable: Boolean = false,
-        override val className: CharSequence? = null
+        override val className: CharSequence? = null,
+        override val viewId: String? = null
     ) : NodeView {
         var released = 0
         var lookups = 0
@@ -128,5 +131,29 @@ class ServiceUnitsTest {
         query.close()
         assertTrue(bar.released == 1 && root.released == 1)
         assertEquals(0, inPage.released) // never obtained: the WebView was not entered
+    }
+
+    @Test
+    fun taggedTextAndWebIdsAreFoundWithoutReadingPageText() {
+        val tagged = FakeNode(contentDescription = " m.youtube.com/shorts/abc. Search", viewId = "ADDRESSBAR_URL_BOX")
+        val shortsNode = FakeNode(text = "page text is never read", viewId = "player-shorts-container")
+        val web =
+            FakeNode(
+                className = "android.webkit.WebView",
+                children = listOf(FakeNode(viewId = "app", children = listOf(shortsNode)))
+            )
+        val root = FakeNode(children = listOf(FakeNode(children = listOf(tagged)), web))
+        val query = AccessibilityScreenQuery(root)
+        assertEquals(" m.youtube.com/shorts/abc. Search", query.findTaggedText(setOf("ADDRESSBAR_URL_BOX")))
+        assertTrue(query.hasWebElementId(setOf("player-shorts-container")))
+        assertFalse(query.hasWebElementId(setOf("watch7-content")))
+        assertEquals(null, query.findTaggedText(setOf("missing")))
+        // Tags inside web content are not address bars.
+        assertEquals(
+            null,
+            AccessibilityScreenQuery(FakeNode(children = listOf(web))).findTaggedText(setOf("player-shorts-container"))
+        )
+        assertFalse(AccessibilityScreenQuery(FakeNode()).hasWebElementId(setOf("shorts-video")))
+        query.close()
     }
 }

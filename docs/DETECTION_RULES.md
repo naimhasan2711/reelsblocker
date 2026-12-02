@@ -29,11 +29,11 @@ Shorts" signal is not used: it would be a false-positive generator.
 
 | Browser | Package | URL bar id | Status |
 |---|---|---|---|
-| Chrome | `com.android.chrome` | `url_bar` | **verified** 2026-12-01 (shows `m.youtube.com/shorts/<id>`, no scheme) |
+| Chrome | `com.android.chrome` | `url_bar` | **verified** 2026-12-01 and 2026-12-02 (Chrome 158: 73 ms); status text after the URL is ignored |
 | Brave | `com.brave.browser` | `url_bar` | **verified** 2026-12-01 |
-| Firefox | `org.mozilla.firefox` | `mozac_browser_toolbar_url_view` | from brief — verify on device (P2) |
-| Samsung Internet | `com.sec.android.app.sbrowser` | `location_bar_edit_text` | from brief — verify (P2) |
-| Edge | `com.microsoft.emmx` | `url_bar` | Chromium default — verify (P2) |
+| Firefox | `org.mozilla.firefox` | Compose tag `ADDRESSBAR_URL_BOX` (description), legacy `mozac_browser_toolbar_url_view` | **verified** 2026-12-02, Firefox 160 on Pixel 4a: Short blocked in 269 ms, video untouched |
+| Samsung Browser | `com.sec.android.app.sbrowser` | `location_bar_edit_text` | **not supported** (2026-12-02): shows only the host and exposes no web content to accessibility services; the app says so in Settings |
+| Edge | `com.microsoft.emmx` | `url_bar` (host only) + page element ids | **verified** 2026-12-02, Edge 158 on Pixel 4a: Short blocked in 101 ms, video untouched |
 | Opera | `com.opera.browser` | `url_field` | unverified guess — verify (P2) |
 | DuckDuckGo | `com.duckduckgo.mobile.android` | `omnibarTextInput` | unverified guess — verify (P2) |
 | Vivaldi | `com.vivaldi.browser` | `url_bar` | Chromium default — verify (P2) |
@@ -48,6 +48,12 @@ An unverified id simply never matches; it can't cause false positives because on
 URLs ever match. When no id yields text, the **address-bar fallback** (ADR-040) takes the first editable
 native text field containing "youtu" (≤ 200 nodes, never inside a WebView), so unverified browsers
 are still covered.
+
+**Host-only address bars** (Edge, Samsung Browser) hide the path. When the address bar shows a bare
+YouTube host, the detector checks the page's HTML element ids for Shorts-only ids
+(`youtube.webShortsIds`: `player-shorts-container`, `shorts-video`, `shorts-moveable-container`; a normal
+video page has none of them). Only ids are compared, never page text (ADR-046). Firefox 160+ draws its
+toolbar with Jetpack Compose, so its address bar is found by test tag (`urlBarTags`).
 
 ## 2. Rule schema
 

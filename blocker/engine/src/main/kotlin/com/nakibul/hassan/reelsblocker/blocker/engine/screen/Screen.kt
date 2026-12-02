@@ -51,4 +51,13 @@ interface ScreenQuery {
      * never enter web content, so a URL typed into a web page can't trigger blocking.
      */
     fun findEditableText(accept: (String) -> Boolean): String? = null
+
+    /** Text (or, if empty, description) of the first native node carrying one of [tags] as its id. */
+    fun findTaggedText(tags: Set<String>): String? = null
+
+    /**
+     * True when the page inside the window's web view has an element with one of these HTML [ids].
+     * Only element ids are compared; page text is never read (ADR-046).
+     */
+    fun hasWebElementId(ids: Set<String>): Boolean = false
 }

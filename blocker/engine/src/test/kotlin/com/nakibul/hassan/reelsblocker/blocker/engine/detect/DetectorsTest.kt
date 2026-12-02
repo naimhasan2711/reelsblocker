@@ -144,4 +144,50 @@ class DetectorsTest {
             )
         assertFalse(checkNotNull(BrowserUrlDetector.detect(browser, video, context)).isShort)
     }
+
+    @Test
+    fun `Firefox compose address bar is read through its test tag`() {
+        val firefox =
+            BrowserTarget("org.mozilla.firefox", listOf("mozac_browser_toolbar_url_view"), listOf("ADDRESSBAR_URL_BOX"))
+        // Firefox 160 puts the URL in the description, with a leading space and a hint after it.
+        val query =
+            FakeScreenQuery(
+                taggedTexts = mapOf(
+                    "ADDRESSBAR_URL_BOX" to " m.youtube.com/shorts/6U3rUyhJD8I. Search or enter address"
+                )
+            )
+        assertTrue(checkNotNull(BrowserUrlDetector.detect(firefox, query, context)).isShort)
+        val described =
+            FakeScreenQuery(
+                descriptions = mapOf(
+                    "org.mozilla.firefox:id/mozac_browser_toolbar_url_view" to "m.youtube.com/shorts/abc"
+                )
+            )
+        assertTrue(checkNotNull(BrowserUrlDetector.detect(firefox, described, context)).isShort)
+    }
+
+    @Test
+    fun `bare host address bars fall back to Shorts-only page element ids`() {
+        val edge = BrowserTarget("com.microsoft.emmx", listOf("url_bar"))
+        val bar = mapOf("com.microsoft.emmx:id/url_bar" to "\u200Em.youtube.com")
+        val short =
+            FakeScreenQuery(texts = bar, webElementIds = setOf("app", "player-shorts-container", "movie_player"))
+        val shortDetection = checkNotNull(BrowserUrlDetector.detect(edge, short, context))
+        assertTrue(shortDetection.isShort)
+        assertNull(shortDetection.fingerprint)
+        val video = FakeScreenQuery(texts = bar, webElementIds = setOf("app", "movie_player", "watch7-content"))
+        val videoDetection = checkNotNull(BrowserUrlDetector.detect(edge, video, context))
+        assertFalse(videoDetection.isShort)
+        assertTrue(videoDetection.isYouTubeSurface)
+        val other =
+            FakeScreenQuery(
+                texts = mapOf("com.microsoft.emmx:id/url_bar" to "news.example.com"),
+                webElementIds = setOf("shorts-video")
+            )
+        assertFalse(checkNotNull(BrowserUrlDetector.detect(edge, other, context)).isShort)
+        assertTrue(
+            isBareHost("m.youtube.com") && isBareHost("\u200Eyoutube.com") && isBareHost("https://m.youtube.com")
+        )
+        assertFalse(isBareHost("m.youtube.com/shorts/x") || isBareHost("youtube.com?x=1") || isBareHost(""))
+    }
 }

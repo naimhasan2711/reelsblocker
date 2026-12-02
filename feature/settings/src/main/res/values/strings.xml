@@ -26,6 +26,9 @@
     <string name="feature_settings_battery_ok">No battery restrictions</string>
     <string name="feature_settings_battery_restricted">Restricted: your phone may stop blocking in the background</string>
 
+    <string name="feature_settings_samsung_title">Samsung Browser isn\'t covered</string>
+    <string name="feature_settings_samsung_body">It hides the full web address from other apps, so Shorts opened there can\'t be blocked. Use Chrome, Firefox or Edge for YouTube.</string>
+
     <string name="feature_settings_section_appearance">Appearance</string>
     <string name="feature_settings_dynamic">Wallpaper colors</string>
     <string name="feature_settings_dynamic_desc">Match the colors of your wallpaper</string>

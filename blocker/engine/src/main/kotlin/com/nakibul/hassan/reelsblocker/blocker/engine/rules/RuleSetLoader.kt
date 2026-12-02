@@ -84,6 +84,9 @@ object RuleSetValidator {
     private val packagePattern = Regex("""[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+""")
     private val viewIdPattern = Regex("""[a-zA-Z][a-zA-Z0-9_]*""")
 
+    /** HTML ids and Compose test tags may also contain hyphens and dots. */
+    private val tagPattern = Regex("""[a-zA-Z][a-zA-Z0-9_.-]{0,63}""")
+
     /** APP targets must be YouTube clients: a package segment named "youtube" (e.g. ReVanced). */
     private val youtubeClientPattern = Regex("""(^|\.)youtube(\.|$)""")
 
@@ -112,6 +115,8 @@ object RuleSetValidator {
             rule.shortsUrlPatterns.forEach { pattern ->
                 SafeRegex.validate(pattern)?.let { add("unsafe url pattern: $it") }
             }
+            if (rule.webShortsIds.size > MAX_SIGNALS) add("too many webShortsIds")
+            rule.webShortsIds.filterNot { tagPattern.matches(it) }.forEach { add("invalid web id '$it'") }
         }
 
     private fun targetProblems(target: TargetRule): List<String> =
@@ -133,6 +138,10 @@ object RuleSetValidator {
                     target.urlBarIds.filterNot {
                         validViewId(pkg, it)
                     }.forEach { add("$pkg: invalid url bar id '$it'") }
+                    if (target.urlBarTags.size > MAX_SIGNALS) add("$pkg: too many urlBarTags")
+                    target.urlBarTags.filterNot {
+                        tagPattern.matches(it)
+                    }.forEach { add("$pkg: invalid url bar tag '$it'") }
                 }
             }
         }

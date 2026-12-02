@@ -25,7 +25,8 @@ The overall Kover threshold (`reels.coverage.overallMin` in `gradle.properties`)
 
 | Item | Target phase | Notes |
 |---|---|---|
-| Verify URL-bar ids for Firefox, Samsung Internet, Edge, Opera, DuckDuckGo, Vivaldi, Kiwi, Firefox Focus, Opera Mini, Mi Browser | P4 | Covered by the address-bar fallback meanwhile (ADR-040); still worth exact ids for speed |
+| Verify Opera, DuckDuckGo, Vivaldi, Kiwi, Firefox Focus, Opera Mini, Mi Browser on a device | P4 | Firefox, Edge, Chrome, Brave verified; Samsung Browser unsupported (ADR-046) |
+| Samsung Browser support | — | Needs Samsung to expose the full address or web content to accessibility services |
 | Look for a stronger in-app Short identity (e.g. a node the service sees that `uiautomator` doesn't) | P4 | Would make revisits in later visits free too (ADR-027a) |
 | Non-English and landscape/tablet fixtures; search, channel and subscriptions screens | P4 | Content-description signals aren't used, but layouts may differ |
 | Reboot test of lock persistence on a physical device | P4 | Covered by unit tests; not run on the user's phone |

@@ -177,4 +177,26 @@ class RuleSetLoaderTest {
         assertEquals("com.android.chrome:id/url_bar", fullViewId("com.android.chrome", "url_bar"))
         assertEquals("com.android.chrome:id/url_bar", fullViewId("com.android.chrome", "com.android.chrome:id/url_bar"))
     }
+
+    @Test
+    fun `web ids and url bar tags are validated`() {
+        assertTrue(bundled.youtube.webShortsIds.contains("shorts-video"))
+        assertTrue(bundled.targets.filterIsInstance<BrowserTarget>().any { "ADDRESSBAR_URL_BOX" in it.urlBarTags })
+        val badWeb = bundled.copy(youtube = bundled.youtube.copy(webShortsIds = listOf("shorts video", "<script>")))
+        assertTrue(problemsOf(badWeb).any { it.startsWith("invalid web id") })
+        val tooMany = bundled.copy(youtube = bundled.youtube.copy(webShortsIds = List(17) { "id$it" }))
+        assertTrue("too many webShortsIds" in problemsOf(tooMany))
+        val badTag = bundled.copy(
+            targets = bundled.targets.map {
+                if (it ==
+                    chrome
+                ) {
+                    chrome.copy(urlBarTags = listOf("bad tag"))
+                } else {
+                    it
+                }
+            }
+        )
+        assertTrue(problemsOf(badTag).any { it.contains("invalid url bar tag") })
+    }
 }

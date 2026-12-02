@@ -25,6 +25,9 @@ class YouTubeUrlMatcher(rule: YouTubeUrlRule) {
     private val pathPrefixes = rule.shortsPathPrefixes.map { it.lowercase() }
     private val patterns = rule.shortsUrlPatterns.map(SafeRegex::compile)
 
+    /** Shorts-only HTML element ids, for browsers whose address bar shows only the host. */
+    val webShortsIds: Set<String> = rule.webShortsIds.toSet()
+
     fun match(raw: String?): UrlMatch {
         val parts = parse(raw) ?: return UrlMatch.NONE
         val isYouTube = hostSuffixes.any { parts.host == it || parts.host.endsWith(".$it") }

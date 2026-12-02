@@ -9,7 +9,11 @@ class FakeScreenQuery(
     var texts: Map<String, String> = emptyMap(),
     var descriptions: Map<String, String> = emptyMap(),
     /** Text of editable native fields, for the address-bar fallback. */
-    var editableTexts: List<String> = emptyList()
+    var editableTexts: List<String> = emptyList(),
+    /** Compose test tag -> its text, for address bars without a view id (Firefox 160+). */
+    var taggedTexts: Map<String, String> = emptyMap(),
+    /** HTML element ids present in the page's web view. */
+    var webElementIds: Set<String> = emptySet()
 ) : ScreenQuery {
     var lookups: Int = 0
         private set
@@ -25,6 +29,16 @@ class FakeScreenQuery(
     ): String? {
         lookups++
         return if (source == TextSource.TEXT) texts[fullViewId] else descriptions[fullViewId]
+    }
+
+    override fun findTaggedText(tags: Set<String>): String? {
+        lookups++
+        return tags.firstNotNullOfOrNull { taggedTexts[it] }
+    }
+
+    override fun hasWebElementId(ids: Set<String>): Boolean {
+        lookups++
+        return ids.any { it in webElementIds }
     }
 
     override fun findEditableText(accept: (String) -> Boolean): String? {
