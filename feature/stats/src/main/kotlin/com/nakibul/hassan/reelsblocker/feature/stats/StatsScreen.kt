@@ -15,15 +15,13 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -36,12 +34,14 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.BarChart
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.BarDatum
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.GLASS_FILL_ALPHA
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.HeroIcon
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.IconBadge
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalBottomBarInset
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalReelsWindow
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSegmented
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSizes
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.RollingText
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.SectionHeader
@@ -69,7 +69,7 @@ fun StatsScreen(
     onEvent: (StatsEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Surface(modifier = modifier.fillMaxSize(), color = Color.Transparent) {
         Column(
             modifier =
                 Modifier
@@ -127,27 +127,11 @@ private fun RangeSelector(
     range: StatsRange,
     onEvent: (StatsEvent) -> Unit
 ) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        StatsRange.entries.forEachIndexed { index, option ->
-            SegmentedButton(
-                selected = option == range,
-                onClick = { onEvent(StatsEvent.SelectRange(option)) },
-                shape = SegmentedButtonDefaults.itemShape(index, StatsRange.entries.size)
-            ) {
-                Text(
-                    stringResource(
-                        if (option ==
-                            StatsRange.Week
-                        ) {
-                            R.string.feature_stats_week
-                        } else {
-                            R.string.feature_stats_month
-                        }
-                    )
-                )
-            }
-        }
-    }
+    ReelsSegmented(
+        options = listOf(stringResource(R.string.feature_stats_week), stringResource(R.string.feature_stats_month)),
+        selected = StatsRange.entries.indexOf(range),
+        onSelect = { onEvent(StatsEvent.SelectRange(StatsRange.entries[it])) }
+    )
 }
 
 @Composable
@@ -160,7 +144,7 @@ private fun StreakCard(days: Int) {
         ) {
             IconBadge(
                 icon = ReelsIcons.Flame,
-                container = if (days > 0) colors.primary else colors.surfaceContainerHigh,
+                container = if (days > 0) colors.primary else colors.onSurface.copy(alpha = GLASS_FILL_ALPHA),
                 content = if (days > 0) colors.onPrimary else colors.onSurfaceVariant,
                 size = ReelsSizes.badgeLarge
             )

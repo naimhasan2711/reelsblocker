@@ -1,18 +1,14 @@
 package com.nakibul.hassan.reelsblocker.blocker.service.overlay
 
 import android.os.SystemClock
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,14 +20,15 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.nakibul.hassan.reelsblocker.blocker.service.R
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.GlassBackdrop
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.IconBadge
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.PrimaryButton
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ProgressRing
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
@@ -91,10 +88,7 @@ private fun BlockedOverlayLayout(
 ) {
     val colors = MaterialTheme.colorScheme
     val spacing = ReelsTokens.spacing
-    val backdrop = Brush.verticalGradient(
-        listOf(colors.primaryContainer.copy(alpha = BACKDROP_TINT), colors.background)
-    )
-    Box(modifier = modifier.fillMaxSize().background(colors.background).background(backdrop)) {
+    GlassBackdrop(modifier = modifier) {
         Column(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(
                 horizontal = spacing.xl,
@@ -155,17 +149,11 @@ private fun BlockedOverlayLayout(
                     }
                 }
             }
-            Button(
-                onClick = onClose,
-                modifier = Modifier.readableWidth().heightIn(min = spacing.minTouchTarget)
-            ) {
-                Text(stringResource(R.string.blocker_blocked_close))
-            }
+            PrimaryButton(stringResource(R.string.blocker_blocked_close), onClose, Modifier.readableWidth())
         }
     }
 }
 
-private const val BACKDROP_TINT = 0.45f
 private const val TICK_MS = 1_000L
 private const val GRACE_MS = 3_000L
 

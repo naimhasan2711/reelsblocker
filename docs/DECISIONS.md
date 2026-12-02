@@ -277,3 +277,15 @@ the system navigation area) rendered with Haze's liquid-glass module (`haze-glas
 the glass. Top bars are solid on the page color again: with nothing scrolled under them glass read as
 a grey slab, and iOS likewise reserves the effect for floating controls. Full optics need Android 13+
 (runtime shaders); older versions get blur and tint; "Reduce transparency" draws the dock solid.
+
+### ADR-048 — Liquid glass on every element, over an ember backdrop (extends ADR-047)
+Requested after ADR-047: the whole app, not only the dock, should look like liquid glass. Glass only
+reads as glass when something colorful sits behind it, so every screen (and the blocked overlay) now
+draws on `GlassBackdrop`: the page color with three soft ember orbs (orange/amber on charcoal in dark,
+peach in light), which is the single Haze source. Cards, banners, buttons, chips (`ReelsChip`), the
+segmented control (`ReelsSegmented`), PIN pad keys, step buttons and top bars use `Modifier.glass()`:
+the same optics as the dock with a stronger 22 dp centre frost so body text keeps its contrast.
+Selected and primary elements are orange-tinted glass; small shapes on glass (icon circles, ring
+tracks, badges) are translucent (`GLASS_FILL_ALPHA` 10 %) instead of solid. Material dialogs stay
+solid: they must stand out from everything behind them. "Reduce transparency", or any element drawn
+outside a backdrop, falls back to a solid surface.

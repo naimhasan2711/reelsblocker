@@ -55,6 +55,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.nakibul.hassan.reelsblocker.R
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.GlassBackdrop
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.GlassState
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalBottomBarInset
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalReelsWindow
@@ -127,22 +128,24 @@ internal fun ReelsFrame(
 ) {
     val glass = rememberGlassState()
     ProvideGlassAccessibility {
-        BoxWithConstraints(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            val window = ReelsWindow.of(maxWidth, maxHeight)
-            CompositionLocalProvider(LocalReelsWindow provides window) {
-                if (window.useRail) {
-                    Row(Modifier.fillMaxSize()) {
-                        if (selected != null) ReelsNavigationRail(selected, onSelect)
-                        content(Modifier.weight(1f))
-                    }
-                } else {
-                    CompositionLocalProvider(
-                        LocalBottomBarInset provides if (selected != null) ReelsSizes.bottomBar else 0.dp
-                    ) {
-                        Box(Modifier.fillMaxSize()) {
-                            content(Modifier.fillMaxSize().glassSource(glass))
-                            if (selected != null) {
-                                ReelsDock(selected, onSelect, glass, Modifier.align(Alignment.BottomCenter))
+        GlassBackdrop(modifier) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val window = ReelsWindow.of(maxWidth, maxHeight)
+                CompositionLocalProvider(LocalReelsWindow provides window) {
+                    if (window.useRail) {
+                        Row(Modifier.fillMaxSize()) {
+                            if (selected != null) ReelsNavigationRail(selected, onSelect)
+                            content(Modifier.weight(1f))
+                        }
+                    } else {
+                        CompositionLocalProvider(
+                            LocalBottomBarInset provides if (selected != null) ReelsSizes.bottomBar else 0.dp
+                        ) {
+                            Box(Modifier.fillMaxSize()) {
+                                content(Modifier.fillMaxSize().glassSource(glass))
+                                if (selected != null) {
+                                    ReelsDock(selected, onSelect, glass, Modifier.align(Alignment.BottomCenter))
+                                }
                             }
                         }
                     }

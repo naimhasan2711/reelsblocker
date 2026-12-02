@@ -25,8 +25,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +67,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalBottomBa
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalReelsWindow
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ProgressRing
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsChip
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSizes
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.RollingText
@@ -134,7 +133,7 @@ fun HomeScreen(
     }
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbar) }
     ) { padding ->
         if (state.loading) {
@@ -551,31 +550,7 @@ private fun DelayPicker(
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)) {
             DELAY_PRESETS.forEach { minutes ->
-                FilterChip(
-                    selected = selected == minutes,
-                    onClick = { onSelect(minutes) },
-                    colors =
-                        FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        ),
-                    leadingIcon =
-                        if (selected == minutes) {
-                            {
-                                Icon(
-                                    painterResource(ReelsIcons.Check),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(ReelsSizes.iconSmall)
-                                )
-                            }
-                        } else {
-                            null
-                        },
-                    label = {
-                        Text(delayLabel(minutes))
-                    }
-                )
+                ReelsChip(label = delayLabel(minutes), selected = selected == minutes, onClick = { onSelect(minutes) })
             }
         }
     }

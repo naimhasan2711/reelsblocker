@@ -39,6 +39,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -111,7 +112,7 @@ fun OnboardingScreen(
 ) {
     val motion = ReelsTokens.motion
     val progress by animateFloatAsState((state.page + 1f) / state.pages.size, label = "progress")
-    Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Surface(modifier = modifier.fillMaxSize(), color = Color.Transparent) {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = ReelsTokens.spacing.xl).readableWidth()
         ) {

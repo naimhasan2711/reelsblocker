@@ -1,0 +1,62 @@
+name: Installable APK
+
+# Builds an installable (debug-signed) APK on every push to main and publishes it to the rolling
+# `latest-apk` GitHub release, so the README's download button always serves the newest build.
+# Play builds still go through release.yml with the upload key.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Build and publish APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          validate-wrappers: true
+
+      # Optional: a fixed debug keystore (base64) so each new APK installs over the previous one.
+      # Without it every run gets a fresh key and testers must uninstall before updating.
+      - name: Restore fixed debug key
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        if: env.DEBUG_KEYSTORE_B64 != ''
+        run: |
+          mkdir -p ~/.android
+          echo "$DEBUG_KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+
+      - name: Assemble installable APK
+        run: ./gradlew :app:assembleDebug
+
+      - name: Publish to the latest-apk release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk ReelsBlocker.apk
+          notes="Installable test build from ${GITHUB_SHA::7}. Debug-signed: not the Play build."
+          if gh release view latest-apk >/dev/null 2>&1; then
+            gh release upload latest-apk ReelsBlocker.apk --clobber
+            gh release edit latest-apk --notes "$notes"
+          else
+            gh release create latest-apk ReelsBlocker.apk --title "Latest APK" --notes "$notes" --prerelease
+          fi
+          git tag -f latest-apk "$GITHUB_SHA"
+          git push -f origin refs/tags/latest-apk

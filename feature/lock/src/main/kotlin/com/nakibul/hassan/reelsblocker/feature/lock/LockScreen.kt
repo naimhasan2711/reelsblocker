@@ -12,10 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -30,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -38,11 +36,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.IconBadge
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.PrimaryButton
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ProgressRing
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsChip
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSizes
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsTopBar
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.SecondaryButton
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ValueStepper
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.readableWidth
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
@@ -83,7 +84,7 @@ fun LockScreen(
     }
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         topBar = {
             ReelsTopBar(
                 stringResource(R.string.feature_lock_title),
@@ -189,21 +190,15 @@ private fun CommitmentCard(
             horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)
         ) {
             COMMITMENT_CHOICES.forEach { choice ->
-                FilterChip(
-                    selected = state.commitmentChoice == choice,
-                    onClick = { onEvent(LockEvent.ChooseCommitment(choice)) },
-                    label = { Text(readableDuration(choice)) },
-                    colors =
-                        FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                )
+                ReelsChip(label = readableDuration(choice), selected = state.commitmentChoice == choice, onClick = {
+                    onEvent(LockEvent.ChooseCommitment(choice))
+                })
             }
         }
-        Button(onClick = { onEvent(LockEvent.ConfirmCommitment(true)) }, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.feature_lock_commit_start, readableDuration(state.commitmentChoice)))
-        }
+        PrimaryButton(
+            text = stringResource(R.string.feature_lock_commit_start, readableDuration(state.commitmentChoice)),
+            onClick = { onEvent(LockEvent.ConfirmCommitment(true)) }
+        )
     }
 }
 
@@ -225,24 +220,24 @@ private fun PinCard(
             if (state.pinSet && LocalDensity.current.fontScale > STACK_FONT_SCALE) {
                 // Large text: full-width buttons stacked, so neither label wraps.
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)) {
-                    Button(onClick = { onEvent(LockEvent.StartPinSetup) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.feature_lock_pin_change))
-                    }
-                    OutlinedButton(onClick = { onEvent(LockEvent.RemovePin) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.feature_lock_pin_remove))
-                    }
+                    PrimaryButton(stringResource(R.string.feature_lock_pin_change), {
+                        onEvent(LockEvent.StartPinSetup)
+                    }, Modifier.fillMaxWidth())
+                    SecondaryButton(stringResource(R.string.feature_lock_pin_remove), {
+                        onEvent(LockEvent.RemovePin)
+                    }, Modifier.fillMaxWidth())
                 }
             } else if (state.pinSet) {
-                OutlinedButton(onClick = { onEvent(LockEvent.RemovePin) }, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.feature_lock_pin_remove))
-                }
-                Button(onClick = { onEvent(LockEvent.StartPinSetup) }, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.feature_lock_pin_change))
-                }
+                SecondaryButton(stringResource(R.string.feature_lock_pin_remove), {
+                    onEvent(LockEvent.RemovePin)
+                }, Modifier.weight(1f))
+                PrimaryButton(stringResource(R.string.feature_lock_pin_change), {
+                    onEvent(LockEvent.StartPinSetup)
+                }, Modifier.weight(1f))
             } else {
-                Button(onClick = { onEvent(LockEvent.StartPinSetup) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.feature_lock_pin_set))
-                }
+                PrimaryButton(stringResource(R.string.feature_lock_pin_set), {
+                    onEvent(LockEvent.StartPinSetup)
+                }, Modifier.fillMaxWidth())
             }
         }
     }
@@ -324,7 +319,7 @@ private fun PinSetupScreen(
     BackHandler { onEvent(LockEvent.CancelSetup) }
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         topBar = {
             ReelsTopBar(
                 title = stringResource(R.string.feature_lock_setup_title),

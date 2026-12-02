@@ -13,13 +13,17 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
@@ -33,16 +37,19 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
 
-/** Top bar for secondary screens: title plus a back arrow (mirrored in RTL), on the page color. */
+/** Top bar for secondary screens: title plus a back arrow (mirrored in RTL), as a glass pane. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReelsTopBar(
@@ -51,6 +58,7 @@ fun ReelsTopBar(
     onBack: () -> Unit
 ) {
     TopAppBar(
+        modifier = Modifier.glass(0),
         title = { Text(title, style = MaterialTheme.typography.titleLarge) },
         navigationIcon = {
             IconButton(onClick = onBack) {
@@ -59,8 +67,8 @@ fun ReelsTopBar(
         },
         colors =
             TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.background,
-                scrolledContainerColor = MaterialTheme.colorScheme.background
+                containerColor = Color.Transparent,
+                scrolledContainerColor = Color.Transparent
             )
     )
 }
@@ -73,21 +81,143 @@ fun PrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = (
-            if (enabled) {
-                modifier.glow(
-                    CircleShape
+    val colors = MaterialTheme.colorScheme
+    val press = remember { MutableInteractionSource() }
+    Box(
+        modifier =
+            (if (enabled) modifier.glow(CircleShape) else modifier)
+                .fillMaxWidth()
+                .heightIn(min = PRIMARY_BUTTON_HEIGHT.dp)
+                // Orange liquid glass: tinted strongly enough that the label always reads.
+                .glass(
+                    PRIMARY_BUTTON_HEIGHT / 2,
+                    tint = if (enabled) colors.primary.copy(alpha = PRIMARY_GLASS) else null,
+                    interactionSource = press
                 )
-            } else {
-                modifier
-            }
-            ).fillMaxWidth().heightIn(min = PRIMARY_BUTTON_HEIGHT.dp),
-        contentPadding = PaddingValues(horizontal = ReelsTokens.spacing.xl)
+                .clip(CircleShape)
+                .clickable(
+                    enabled = enabled,
+                    interactionSource = press,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onClick
+                )
+                .padding(horizontal = ReelsTokens.spacing.xl),
+        contentAlignment = Alignment.Center
     ) {
-        Text(text, style = MaterialTheme.typography.titleMedium)
+        Text(
+            text,
+            style = MaterialTheme.typography.titleMedium,
+            color = if (enabled) colors.onPrimary else colors.onSurface.copy(alpha = DISABLED_ALPHA)
+        )
+    }
+}
+
+/** Secondary action: clear liquid glass, same size as [PrimaryButton]. */
+@Composable
+fun SecondaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val press = remember { MutableInteractionSource() }
+    Box(
+        modifier =
+            modifier
+                .heightIn(min = PRIMARY_BUTTON_HEIGHT.dp)
+                .glass(PRIMARY_BUTTON_HEIGHT / 2, interactionSource = press)
+                .clip(CircleShape)
+                .clickable(interactionSource = press, indication = null, role = Role.Button, onClick = onClick)
+                .padding(horizontal = ReelsTokens.spacing.lg),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** Glass chip: orange glass with a check when selected, clear glass otherwise. */
+@Composable
+fun ReelsChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier =
+            modifier
+                .heightIn(min = CHIP_HEIGHT.dp)
+                .glass(CHIP_HEIGHT / 2, tint = if (selected) colors.primary.copy(alpha = SELECTED_CHIP_GLASS) else null)
+                .clip(CircleShape)
+                .selectable(selected = selected, role = Role.Checkbox, onClick = onClick)
+                .padding(horizontal = ReelsTokens.spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.xs)
+    ) {
+        if (selected) {
+            Icon(
+                painterResource(ReelsIcons.Check),
+                contentDescription = null,
+                tint = colors.onPrimary,
+                modifier = Modifier.size(ReelsSizes.iconSmall)
+            )
+        }
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) colors.onPrimary else colors.onSurface
+        )
+    }
+}
+
+/** Glass segmented control: one capsule, the selected option is an orange glass pill. */
+@Composable
+fun ReelsSegmented(
+    options: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = SEGMENT_HEIGHT.dp)
+                .glass(SEGMENT_HEIGHT / 2)
+                .padding(SEGMENT_INSET.dp)
+                .selectableGroup(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        options.forEachIndexed { index, option ->
+            val isSelected = index == selected
+            Box(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = (SEGMENT_HEIGHT - 2 * SEGMENT_INSET).dp)
+                        .clip(CircleShape)
+                        .then(
+                            if (isSelected) {
+                                Modifier.glass(
+                                    SEGMENT_HEIGHT / 2,
+                                    tint = colors.primary.copy(alpha = SELECTED_CHIP_GLASS)
+                                )
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(index) }),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    option,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (isSelected) colors.onPrimary else colors.onSurface
+                )
+            }
+        }
     }
 }
 
@@ -151,7 +281,11 @@ private fun RowFrame(
         if (icon !=
             null
         ) {
-            IconBadge(icon = icon, container = colors.surfaceContainerHigh, content = colors.onSurfaceVariant)
+            IconBadge(
+                icon = icon,
+                container = colors.onSurface.copy(alpha = GLASS_FILL_ALPHA),
+                content = colors.onSurfaceVariant
+            )
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.xxs)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
@@ -233,5 +367,11 @@ fun HeroIcon(
 }
 
 private const val PRIMARY_BUTTON_HEIGHT = 56
+private const val PRIMARY_GLASS = 0.88f
+private const val DISABLED_ALPHA = 0.38f
+private const val CHIP_HEIGHT = 40
+private const val SELECTED_CHIP_GLASS = 0.85f
+private const val SEGMENT_HEIGHT = 48
+private const val SEGMENT_INSET = 4
 private const val BREATH_SCALE = 1.035f
 private const val BREATH_MS = 2_400

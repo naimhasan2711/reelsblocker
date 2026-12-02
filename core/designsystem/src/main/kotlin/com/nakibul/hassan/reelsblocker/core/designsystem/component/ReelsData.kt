@@ -3,7 +3,6 @@ package com.nakibul.hassan.reelsblocker.core.designsystem.component
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -258,18 +257,14 @@ private fun PadKey(
 ) {
     val colors = MaterialTheme.colorScheme
     val enabled = key != OK || confirmEnabled
-    val container =
-        when {
-            key == OK && confirmEnabled -> colors.primary
-            key == OK -> colors.surfaceContainerHigh.copy(alpha = DIMMED)
-            else -> colors.surfaceContainerHigh
-        }
+    // Glass keys; the confirm key turns orange glass once a PIN is long enough.
+    val tint = if (key == OK && confirmEnabled) colors.primary.copy(alpha = CONFIRM_GLASS) else null
     Box(
         modifier =
             Modifier
                 .size(PAD_KEY.dp)
+                .glass(PAD_KEY / 2, tint = tint)
                 .clip(CircleShape)
-                .background(container)
                 .clickable(enabled = enabled) {
                     when (key) {
                         BACK -> onBackspace()
@@ -308,6 +303,7 @@ private const val PIN_DOT = 14
 private const val PIN_DOT_RING = 1.5f
 private const val PIN_DOT_SLOTS = 4
 private const val PAD_KEY = 68
+private const val CONFIRM_GLASS = 0.88f
 private const val PAD_COLUMNS = 3
 private const val BACK = "back"
 private const val OK = "ok"

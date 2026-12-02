@@ -45,7 +45,7 @@ both themes. Add a pair there whenever a new text color is introduced.
 
 | Piece | Rule |
 |---|---|
-| Glass (`GlassState.kt`, ADR-047) | Only the floating navigation dock: liquid glass with edge refraction, specular rim, 16 % / 45 % white tint and an 18 dp centre frost. Top bars are solid. Android 13+ full optics, older versions blur and tint, solid with "Reduce transparency" |
+| Glass (`GlassState.kt`, ADR-047/048) | Every element over an ember-orb backdrop: dock (18 dp frost), cards, banners, buttons, chips, segmented control, PIN keys and top bars (22 dp frost). Selected/primary elements are orange glass; icon circles and ring tracks are 10 % translucent. Dialogs stay solid. Android 13+ full optics, older versions blur and tint, solid with "Reduce transparency" |
 | Window classes (`Adaptive.kt`, ADR-043) | < 600 dp: bottom glass bar. ≥ 600 dp or height < 480 dp: navigation rail. ≥ 840 dp: two-pane Home, four-up Stats totals |
 | Reading width | Single-column screens capped at 640 dp, centred (`Modifier.readableWidth()`) |
 | Large text | Values shrink to fit instead of truncating (`StatTile`), paired buttons stack above 130 % font scale |
@@ -58,7 +58,7 @@ compares. Review the diff of the PNGs in every UI pull request.
 ## Checklist
 
 - [x] Spacing and alignment on phone, landscape phone and tablet (screenshot tests)
-- [x] Contrast in light/dark (`ContrastTest`; glass never sits behind body text)
+- [x] Contrast in light/dark (`ContrastTest`; text on glass sits on a 22 dp frost plus tint; "Reduce transparency" draws solid)
 - [x] Motion timing per signature animation; reduce-motion fallbacks
 - [x] Font scale 200 % (screenshot tests: Home, Stats, Settings, Lock, onboarding, Blocked overlay)
 - [x] Haptics use Compose haptic feedback, which follows the system setting

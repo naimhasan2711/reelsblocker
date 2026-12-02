@@ -3,9 +3,11 @@ package com.nakibul.hassan.reelsblocker.core.designsystem.component
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -19,14 +21,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,7 +38,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -139,42 +140,19 @@ fun ReelsCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    // Opaque even when tinted, so the glow shadow never shows through the card.
-    val color = if (selected) {
-        colors.primaryContainer.copy(
-            alpha = SELECTED_TINT
-        ).compositeOver(colors.surfaceContainerLow)
-    } else {
-        colors.surfaceContainerLow
-    }
-    val shape = MaterialTheme.shapes.large
-    val cardModifier = if (selected) modifier.glow(shape) else modifier
-    val border =
-        if (selected) {
-            BorderStroke(ReelsSizes.borderSelected, colors.primary)
-        } else {
-            BorderStroke(ReelsSizes.borderThin, colors.outlineVariant)
-        }
-    val body: @Composable () -> Unit = { Column(Modifier.padding(ReelsTokens.spacing.lg), content = content) }
-    if (onClick == null) {
-        Surface(
-            cardModifier.fillMaxWidth(),
-            shape = shape,
-            color = color,
-            border = border,
-            content = body
-        )
-    } else {
-        // Clickable cards ripple inside their rounded shape.
-        Surface(
-            onClick,
-            cardModifier.fillMaxWidth(),
-            shape = shape,
-            color = color,
-            border = border,
-            content = body
-        )
-    }
+    val shape = RoundedCornerShape(CARD_RADIUS.dp)
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                // Liquid glass over the ember backdrop; selected cards get orange glass and an orange rim.
+                .glass(CARD_RADIUS, tint = if (selected) colors.primary.copy(alpha = SELECTED_GLASS) else null)
+                .then(if (selected) Modifier.border(ReelsSizes.borderSelected, colors.primary, shape) else Modifier)
+                .clip(shape)
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .padding(ReelsTokens.spacing.lg),
+        content = content
+    )
 }
 
 /**
@@ -232,7 +210,7 @@ fun ProgressRing(
     modifier: Modifier = Modifier,
     size: Dp = ReelsSizes.heroRing,
     stroke: Dp = ReelsSizes.heroRingStroke,
-    trackColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    trackColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = GLASS_FILL_ALPHA),
     content: @Composable BoxScope.() -> Unit
 ) {
     val motion = ReelsTokens.motion
@@ -303,22 +281,24 @@ fun StatusBanner(
     action: (@Composable () -> Unit)? = null
 ) {
     val colors = toneColors(tone)
-    Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = colors.container) {
-        Row(
-            modifier = Modifier.padding(ReelsTokens.spacing.lg),
-            horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)
-        ) {
-            Icon(
-                painterResource(colors.icon),
-                contentDescription = null,
-                tint = colors.content,
-                modifier = Modifier.size(ReelsSizes.icon)
-            )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.xs)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, color = colors.content)
-                if (body != null) Text(body, style = MaterialTheme.typography.bodyMedium, color = colors.content)
-                if (action != null) action()
-            }
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .glass(CARD_RADIUS, tint = colors.container.copy(alpha = BANNER_GLASS))
+                .padding(ReelsTokens.spacing.lg),
+        horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)
+    ) {
+        Icon(
+            painterResource(colors.icon),
+            contentDescription = null,
+            tint = colors.content,
+            modifier = Modifier.size(ReelsSizes.icon)
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.xs)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = colors.content)
+            if (body != null) Text(body, style = MaterialTheme.typography.bodyMedium, color = colors.content)
+            if (action != null) action()
         }
     }
 }
@@ -387,8 +367,28 @@ private fun StepButton(
     label: String,
     onClick: () -> Unit
 ) {
-    FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(ReelsTokens.spacing.minTouchTarget)) {
-        Icon(painterResource(icon), contentDescription = label, modifier = Modifier.size(ReelsSizes.icon))
+    val press = remember { MutableInteractionSource() }
+    Box(
+        modifier =
+            Modifier
+                .size(ReelsTokens.spacing.minTouchTarget)
+                .glass(CIRCLE_RADIUS, interactionSource = press)
+                .clip(CircleShape)
+                .clickable(
+                    interactionSource = press,
+                    indication = null,
+                    role = Role.Button,
+                    onClickLabel = label,
+                    onClick = onClick
+                ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painterResource(icon),
+            contentDescription = label,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(ReelsSizes.icon)
+        )
     }
 }
 
@@ -420,7 +420,7 @@ fun ChoiceRow(
         if (icon != null) {
             IconBadge(
                 icon = icon,
-                container = if (selected) colors.primary else colors.surfaceContainerHigh,
+                container = if (selected) colors.primary else colors.onSurface.copy(alpha = GLASS_FILL_ALPHA),
                 content = if (selected) colors.onPrimary else colors.onSurfaceVariant
             )
         }
@@ -434,7 +434,10 @@ fun ChoiceRow(
     }
 }
 
-private const val SELECTED_TINT = 0.35f
+private const val SELECTED_GLASS = 0.2f
+private const val BANNER_GLASS = 0.55f
+private const val CARD_RADIUS = 24
+private const val CIRCLE_RADIUS = 24
 private const val GLOW_ALPHA = 0.18f
 private const val GLOW_WIDTH = 2.2f
 private const val GLOW_ELEVATION = 14

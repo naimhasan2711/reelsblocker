@@ -1,9 +1,50 @@
 # Reels Blocker
 
-Block or limit YouTube Shorts in the YouTube Android app and in mobile browsers — on-device, offline,
-with no data collection. *Works with YouTube Shorts. Not affiliated with Google or YouTube.*
+**Take back your attention.** Reels Blocker closes YouTube Shorts the moment they open, in the
+YouTube app and in mobile browsers, while leaving normal YouTube videos alone. Everything runs on
+your phone: no account, no internet permission for detection, no data collection.
 
-> Status: **Phase 3 (pro UI, onboarding, settings, schedules, stats, PIN & commitment lock, protection alerts) done**. See [`docs/BACKLOG.md`](docs/BACKLOG.md) for the phase plan.
+*Works with YouTube Shorts. Not affiliated with Google or YouTube.*
+
+<p align="center">
+  <a href="https://github.com/naimhasan2711/reelsblocker/releases/download/latest-apk/ReelsBlocker.apk">
+    <img src="https://img.shields.io/badge/Download-APK-FF8A1F?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" height="48">
+  </a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/home.png" width="19%" alt="Home">
+  <img src="docs/screenshots/stats.png" width="19%" alt="Stats">
+  <img src="docs/screenshots/lock.png" width="19%" alt="Lock and PIN">
+  <img src="docs/screenshots/schedules.png" width="19%" alt="Schedules">
+  <img src="docs/screenshots/settings.png" width="19%" alt="Settings">
+</p>
+
+## Features
+
+- **Three blocking modes:** block every Short, allow a daily number of Shorts, or a daily time allowance.
+- **YouTube app and browsers:** Chrome, Firefox and Edge (tested on devices), plus rules for Brave,
+  Opera, Vivaldi, DuckDuckGo and Kiwi. Samsung Internet hides the page address, so it isn't supported.
+- **Schedules:** block only during work hours, bedtime or any days and times you choose.
+- **PIN lock:** a PIN is required to turn blocking off or make it weaker.
+- **Commitment lock:** lock blocking on for 1 hour up to 30 days; nobody can undo it, not even with the PIN.
+- **Emergency unlocks:** a limited number per day, after a short wait.
+- **Progress stats:** Shorts watched and blocked, watch time, limits reached, streaks, 7 and 30 day charts.
+- **Protection alerts:** a notification if blocking stops (for example, the system killed the service).
+- **Liquid glass design:** charcoal and ember theme, light and dark, tablet and landscape layouts,
+  text up to 200 %, "Reduce motion" and "Reduce transparency" options.
+- **Private by design:** detection happens on the device; screen content, URLs and titles are never stored or sent.
+
+## Install the APK
+
+1. Tap **Download APK** above on your Android phone (Android 8.0 or newer).
+2. Open the downloaded `ReelsBlocker.apk` and allow installing from your browser if Android asks.
+3. Open Reels Blocker and follow the setup: it asks you to turn it on under
+   **Settings > Accessibility**, which is how it sees when a Short opens and closes it.
+
+The APK is a test build, rebuilt automatically from `main` on every push
+([`apk.yml`](.github/workflows/apk.yml)). It's debug-signed, so it installs next to, not over, a
+future Play Store version.
 
 ## Requirements
 
