@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -81,7 +82,15 @@ fun PrimaryButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.fillMaxWidth().heightIn(min = PRIMARY_BUTTON_HEIGHT.dp),
+        modifier = (
+            if (enabled) {
+                modifier.glow(
+                    CircleShape
+                )
+            } else {
+                modifier
+            }
+            ).fillMaxWidth().heightIn(min = PRIMARY_BUTTON_HEIGHT.dp),
         contentPadding = PaddingValues(horizontal = ReelsTokens.spacing.xl)
     ) {
         Text(text, style = MaterialTheme.typography.titleMedium)

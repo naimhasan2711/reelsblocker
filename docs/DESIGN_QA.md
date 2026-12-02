@@ -6,7 +6,7 @@ Status: tokens (P0) and the shared component set (P2 UI pass) done. Signature an
 
 | Token | Values |
 |---|---|
-| Palette | Navy base (`#0B0D26` dark bg, `#F6F6FC` light bg), violet primary, teal accent; no red brand color. Every Material role is set in both themes (surface containers, outline variant, error), so nothing falls back to Material's baseline lavender. Tonal roles (`secondaryContainer`) stay in the violet family so chips and tonal buttons match the rest of the UI |
+| Palette | Charcoal "ink" base (`#0C0C0E` dark bg, `#FBF8F5` warm light bg) with an "ember" orange accent (`#FF8A1F` dark, `#B04A00` light) and a soft orange glow on rings, selected cards and the primary button (ADR-045). Warnings are yellow so they never look like the accent. Every Material role is set in both themes |
 | Semantic | success / warning / danger + containers, per theme |
 | Spacing | 4 dp grid: 2, 4, 8, 12, 16, 24, 32, 48; min touch target 48 dp |
 | Shapes | 8 / 12 / 16 / 24 / 28 dp corners |

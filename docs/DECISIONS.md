@@ -246,3 +246,12 @@ landscape and solid-bar variants through the real app frame. Goldens live in
 `app/src/test/screenshots` (`./gradlew recordRoborazziDebug`) and are compared locally with
 `./gradlew verifyRoborazziDebug`. A plain `test` run (CI) only renders them, because font
 antialiasing differs between the Windows dev machine and Linux CI runners and would cause false failures.
+
+### ADR-045 — Charcoal and ember palette with a soft glow (P3 UI pass)
+The violet/navy palette is replaced by charcoal surfaces and an orange accent, following the
+user's reference design. Dark theme: `#0C0C0E` background, `#151518` cards, `#FF8A1F` primary;
+light theme: warm `#FBF8F5` with `#B04A00` primary so white-on-orange text passes AA. Tonal keys are
+charcoal with orange glyphs. The glow is a translucent halo under progress arcs and an orange-tinted
+shadow on selected cards and the primary button (colored shadows draw on Android 9+). Warnings move
+to yellow so they stay distinct from the accent; in light mode that yellow is darkened for contrast.
+Orange is far from YouTube red, so the branding rule in PLAY_COMPLIANCE still holds.

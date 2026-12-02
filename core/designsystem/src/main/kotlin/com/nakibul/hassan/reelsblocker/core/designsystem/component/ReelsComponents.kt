@@ -30,10 +30,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -134,7 +137,16 @@ fun ReelsCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val color = if (selected) colors.primaryContainer.copy(alpha = SELECTED_TINT) else colors.surfaceContainerLow
+    // Opaque even when tinted, so the glow shadow never shows through the card.
+    val color = if (selected) {
+        colors.primaryContainer.copy(
+            alpha = SELECTED_TINT
+        ).compositeOver(colors.surfaceContainerLow)
+    } else {
+        colors.surfaceContainerLow
+    }
+    val shape = MaterialTheme.shapes.large
+    val cardModifier = if (selected) modifier.glow(shape) else modifier
     val border =
         if (selected) {
             BorderStroke(ReelsSizes.borderSelected, colors.primary)
@@ -144,8 +156,8 @@ fun ReelsCard(
     val body: @Composable () -> Unit = { Column(Modifier.padding(ReelsTokens.spacing.lg), content = content) }
     if (onClick == null) {
         Surface(
-            modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
+            cardModifier.fillMaxWidth(),
+            shape = shape,
             color = color,
             border = border,
             content = body
@@ -154,14 +166,24 @@ fun ReelsCard(
         // Clickable cards ripple inside their rounded shape.
         Surface(
             onClick,
-            modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
+            cardModifier.fillMaxWidth(),
+            shape = shape,
             color = color,
             border = border,
             content = body
         )
     }
 }
+
+/**
+ * Ember glow: a colored shadow in the primary color around [shape] (Android 9+ draws colored
+ * shadows; older versions show none). Used on selected cards and the primary button only.
+ */
+@Composable
+fun Modifier.glow(
+    shape: Shape,
+    color: Color = MaterialTheme.colorScheme.primary
+): Modifier = shadow(GLOW_ELEVATION.dp, shape, clip = false, ambientColor = color, spotColor = color)
 
 /** Round icon badge, used for list leading icons and the brand mark. */
 @Composable
@@ -224,6 +246,16 @@ fun ProgressRing(
             val arcSize = Size(this.size.width - width, this.size.height - width)
             drawArc(trackColor, 0f, FULL_CIRCLE, false, Offset(inset, inset), arcSize, style = Stroke(width))
             if (animated > 0f) {
+                // Soft halo under the arc: the signature ember glow.
+                drawArc(
+                    color = color.copy(alpha = GLOW_ALPHA),
+                    startAngle = START_ANGLE,
+                    sweepAngle = FULL_CIRCLE * animated,
+                    useCenter = false,
+                    topLeft = Offset(inset, inset),
+                    size = arcSize,
+                    style = Stroke(width * GLOW_WIDTH, cap = StrokeCap.Round)
+                )
                 drawArc(
                     color = color,
                     startAngle = START_ANGLE,
@@ -401,5 +433,8 @@ fun ChoiceRow(
 }
 
 private const val SELECTED_TINT = 0.35f
+private const val GLOW_ALPHA = 0.18f
+private const val GLOW_WIDTH = 2.2f
+private const val GLOW_ELEVATION = 14
 private const val FULL_CIRCLE = 360f
 private const val START_ANGLE = -90f

@@ -4,31 +4,38 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
 /**
- * Brand palette: deep indigo/navy base with a violet → teal accent gradient.
- * Deliberately avoids red as a brand color so nothing resembles YouTube branding (PLAY_COMPLIANCE).
- * Pairs used for text were checked for WCAG AA (≥ 4.5:1) in both themes; see docs/DESIGN_QA.md.
+ * Brand palette: charcoal "ink" surfaces with a warm "ember" orange accent and a soft orange glow
+ * on key elements. Orange is far from YouTube red (#FF0000), so nothing resembles YouTube branding
+ * (PLAY_COMPLIANCE). Text pairs are checked for WCAG AA (>= 4.5:1) in both themes by ContrastTest.
  */
 internal object BrandColors {
-    val Navy950 = Color(0xFF0B0D26)
-    val Navy900 = Color(0xFF12153A)
-    val Navy800 = Color(0xFF1B1F4D)
-    val Navy700 = Color(0xFF282D66)
-    val Navy150 = Color(0xFFDADCEE)
-    val Navy100 = Color(0xFFE6E7F5)
-    val Navy75 = Color(0xFFEEEFF8)
-    val Navy50 = Color(0xFFF6F6FC)
+    // Ink: neutral charcoal with a hint of warmth, darkest first.
+    val Ink950 = Color(0xFF0C0C0E)
+    val Ink900 = Color(0xFF151518)
+    val Ink850 = Color(0xFF1B1B1F)
+    val Ink800 = Color(0xFF222227)
+    val Ink700 = Color(0xFF2D2D33)
+    val Ink600 = Color(0xFF3A3A41)
+    val Ink400 = Color(0xFF6E6862)
+    val Ink300 = Color(0xFFA9A39D)
+    val Ink100 = Color(0xFFF1EEEA)
 
-    val Violet200 = Color(0xFFC9C1FF)
-    val Violet300 = Color(0xFFA99CFA)
-    val Violet600 = Color(0xFF5B45D6)
-    val Violet800 = Color(0xFF3A2898)
+    // Paper: warm off-whites for the light theme.
+    val Paper50 = Color(0xFFFBF8F5)
+    val Paper100 = Color(0xFFF4EFEA)
+    val Paper150 = Color(0xFFECE5DE)
+    val Paper200 = Color(0xFFE2D9D0)
+    val Paper600 = Color(0xFF5C544D)
+    val Paper900 = Color(0xFF1D1815)
 
-    val Teal200 = Color(0xFF8DF0DD)
-    val Teal300 = Color(0xFF5EE0C8)
-    val Teal700 = Color(0xFF0D7468)
-
-    val Slate400 = Color(0xFF9AA0C3)
-    val Slate600 = Color(0xFF555B80)
+    // Ember: the orange accent.
+    val Ember100 = Color(0xFFFFE3CC)
+    val Ember200 = Color(0xFFFFD0A8)
+    val Ember400 = Color(0xFFFF8A1F)
+    val Ember300 = Color(0xFFFFB066)
+    val Ember700 = Color(0xFFB04A00)
+    val Ember900 = Color(0xFF4A2200)
+    val Ember950 = Color(0xFF1F0F00)
 
     val White = Color(0xFFFFFFFF)
 }
@@ -53,15 +60,16 @@ internal val DarkSemanticColors =
     SemanticColors(
         success = Color(0xFF4ADE9B),
         onSuccessContainer = Color(0xFFC6F7DD),
-        successContainer = Color(0xFF0F3D2A),
-        warning = Color(0xFFFBC54A),
-        onWarningContainer = Color(0xFFFFE9B3),
-        warningContainer = Color(0xFF4A3608),
-        danger = Color(0xFFFF8F8F),
+        successContainer = Color(0xFF0E3324),
+        // Yellow, not orange, so a warning never looks like the brand accent.
+        warning = Color(0xFFFFD84D),
+        onWarningContainer = Color(0xFFFFF0B8),
+        warningContainer = Color(0xFF3D3206),
+        danger = Color(0xFFFF7A7A),
         onDangerContainer = Color(0xFFFFDAD6),
-        dangerContainer = Color(0xFF5C1717),
-        accentGradientStart = BrandColors.Violet300,
-        accentGradientEnd = BrandColors.Teal300
+        dangerContainer = Color(0xFF4F1414),
+        accentGradientStart = BrandColors.Ember400,
+        accentGradientEnd = BrandColors.Ember300
     )
 
 internal val LightSemanticColors =
@@ -69,12 +77,12 @@ internal val LightSemanticColors =
         success = Color(0xFF0A7A4B),
         onSuccessContainer = Color(0xFF053520),
         successContainer = Color(0xFFCFF5E1),
-        warning = Color(0xFF9A5B00),
-        onWarningContainer = Color(0xFF3D2400),
-        warningContainer = Color(0xFFFFE6B8),
+        warning = Color(0xFF7A5C00),
+        onWarningContainer = Color(0xFF332600),
+        warningContainer = Color(0xFFFFF0B8),
         danger = Color(0xFFB3261E),
         onDangerContainer = Color(0xFF410E0B),
         dangerContainer = Color(0xFFFFDAD6),
-        accentGradientStart = BrandColors.Violet600,
-        accentGradientEnd = BrandColors.Teal700
+        accentGradientStart = BrandColors.Ember700,
+        accentGradientEnd = BrandColors.Ember400
     )

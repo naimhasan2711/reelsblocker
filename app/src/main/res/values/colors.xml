@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand_navy">#FF0B0D26</color>
-    <color name="brand_navy_light">#FFF6F6FC</color>
-    <color name="brand_violet">#FFA99CFA</color>
-    <color name="brand_teal">#FF5EE0C8</color>
-    <color name="splash_background">@color/brand_navy_light</color>
+    <!-- Mirrors BrandColors in core:designsystem (ink + ember). -->
+    <color name="brand_ink">#FF0C0C0E</color>
+    <color name="brand_paper">#FFFBF8F5</color>
+    <color name="brand_ember">#FFFF8A1F</color>
+    <color name="brand_ember_light">#FFFFB066</color>
+    <color name="splash_background">@color/brand_paper</color>
 </resources>
