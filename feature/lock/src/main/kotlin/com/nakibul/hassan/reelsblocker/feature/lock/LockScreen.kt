@@ -44,9 +44,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSizes
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsTopBar
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ValueStepper
-import com.nakibul.hassan.reelsblocker.core.designsystem.component.glassSource
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.readableWidth
-import com.nakibul.hassan.reelsblocker.core.designsystem.component.rememberGlassState
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
 import com.nakibul.hassan.reelsblocker.core.ui.PinEntry
@@ -83,7 +81,6 @@ fun LockScreen(
             onEvent(LockEvent.MessageShown)
         }
     }
-    val glass = rememberGlassState()
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -91,8 +88,7 @@ fun LockScreen(
             ReelsTopBar(
                 stringResource(R.string.feature_lock_title),
                 stringResource(UiR.string.core_ui_back),
-                onBack,
-                glass = glass
+                onBack
             )
         },
         snackbarHost = { SnackbarHost(snackbar) }
@@ -101,7 +97,6 @@ fun LockScreen(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .glassSource(glass)
                     .verticalScroll(rememberScrollState())
                     .padding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding())
                     .padding(horizontal = ReelsTokens.spacing.lg, vertical = ReelsTokens.spacing.sm)

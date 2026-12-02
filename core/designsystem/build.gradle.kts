@@ -10,7 +10,7 @@ dependencies {
     api(libs.androidx.compose.animation)
     api(libs.androidx.compose.ui)
     api(libs.androidx.compose.runtime)
-    // Backdrop blur for glass bars (ADR-042); wrapped by component/GlassState.kt.
+    // Liquid glass for the dock and top bars (ADR-047); wrapped by component/GlassState.kt.
     implementation(libs.haze)
-    implementation(libs.haze.blur)
+    implementation(libs.haze.glass)
 }

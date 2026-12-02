@@ -267,3 +267,13 @@ text). Chromium's former page-URL extra is not present in these versions. Samsun
 neither the path nor its web content to accessibility services, so it is not supported; Settings shows
 a notice when it is installed. Bare-host detections carry no fingerprint, so in limit mode a Short
 revisited in those browsers counts again.
+
+### ADR-047 — Liquid glass dock replaces the frosted bars (supersedes ADR-042's look)
+Device review showed the ADR-042 bars didn't read as glass: a 72 % tint over a dark theme left only a
+faint smudge. The phone navigation is now a floating capsule dock (64 dp, 24 dp side margins, above
+the system navigation area) rendered with Haze's liquid-glass module (`haze-glass` 2.1, replacing
+`haze-blur`): Squircle refraction at the edges, specular rim, edge shadow, a light 16 % (dark) / 45 %
+(light) white tint and an 18 dp centre frost so labels stay legible over busy content. Pressing lights
+the glass. Top bars are solid on the page color again: with nothing scrolled under them glass read as
+a grey slab, and iOS likewise reserves the effect for floating controls. Full optics need Android 13+
+(runtime shaders); older versions get blur and tint; "Reduce transparency" draws the dock solid.

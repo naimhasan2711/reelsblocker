@@ -10,16 +10,25 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
@@ -27,11 +36,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
@@ -43,8 +55,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.nakibul.hassan.reelsblocker.R
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.GlassState
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalBottomBarInset
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalReelsWindow
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ProvideGlassAccessibility
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSizes
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsWindow
@@ -112,26 +126,24 @@ internal fun ReelsFrame(
     content: @Composable (Modifier) -> Unit
 ) {
     val glass = rememberGlassState()
-    BoxWithConstraints(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        val window = ReelsWindow.of(maxWidth, maxHeight)
-        CompositionLocalProvider(LocalReelsWindow provides window) {
-            if (window.useRail) {
-                Row(Modifier.fillMaxSize()) {
-                    if (selected != null) ReelsNavigationRail(selected, onSelect)
-                    content(Modifier.weight(1f))
-                }
-            } else {
-                CompositionLocalProvider(
-                    LocalBottomBarInset provides if (selected != null) ReelsSizes.bottomBar else 0.dp
-                ) {
-                    Box(Modifier.fillMaxSize()) {
-                        content(Modifier.fillMaxSize().glassSource(glass))
-                        if (selected != null) {
-                            ReelsNavigationBar(
-                                selected,
-                                onSelect,
-                                Modifier.align(Alignment.BottomCenter).glassSurface(glass)
-                            )
+    ProvideGlassAccessibility {
+        BoxWithConstraints(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            val window = ReelsWindow.of(maxWidth, maxHeight)
+            CompositionLocalProvider(LocalReelsWindow provides window) {
+                if (window.useRail) {
+                    Row(Modifier.fillMaxSize()) {
+                        if (selected != null) ReelsNavigationRail(selected, onSelect)
+                        content(Modifier.weight(1f))
+                    }
+                } else {
+                    CompositionLocalProvider(
+                        LocalBottomBarInset provides if (selected != null) ReelsSizes.bottomBar else 0.dp
+                    ) {
+                        Box(Modifier.fillMaxSize()) {
+                            content(Modifier.fillMaxSize().glassSource(glass))
+                            if (selected != null) {
+                                ReelsDock(selected, onSelect, glass, Modifier.align(Alignment.BottomCenter))
+                            }
                         }
                     }
                 }
@@ -147,28 +159,76 @@ private fun NavHostController.openTopLevel(route: Any) =
         restoreState = true
     }
 
+/**
+ * Floating liquid-glass dock (ADR-047): a capsule above the system navigation area, with content
+ * refracting through it. The selected tab gets an orange pill; the whole item is the touch target.
+ */
 @Composable
-private fun ReelsNavigationBar(
+private fun ReelsDock(
     selected: TopLevel,
     onSelect: (TopLevel) -> Unit,
+    glass: GlassState,
     modifier: Modifier
 ) {
-    NavigationBar(modifier = modifier, containerColor = Color.Transparent, tonalElevation = 0.dp) {
+    val press = remember { MutableInteractionSource() }
+    Row(
+        modifier =
+            modifier
+                .navigationBarsPadding()
+                .padding(horizontal = DOCK_SIDE_MARGIN.dp, vertical = DOCK_BOTTOM_MARGIN.dp)
+                .widthIn(max = DOCK_MAX_WIDTH.dp)
+                .fillMaxWidth()
+                .height(DOCK_HEIGHT.dp)
+                .glassSurface(glass, cornerRadius = DOCK_HEIGHT / 2, interactionSource = press)
+                .padding(horizontal = DOCK_INNER_PADDING.dp)
+                .selectableGroup(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         TopLevel.entries.forEach { item ->
-            NavigationBarItem(
-                selected = item == selected,
-                onClick = { onSelect(item) },
-                icon = { Icon(painterResource(item.icon), contentDescription = null) },
-                label = { Text(stringResource(item.label)) },
-                colors =
-                    NavigationBarItemDefaults.colors(
-                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-            )
+            DockItem(item, item == selected, press) { onSelect(item) }
         }
     }
 }
+
+@Composable
+private fun RowScope.DockItem(
+    item: TopLevel,
+    selected: Boolean,
+    interactionSource: MutableInteractionSource,
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val content = if (selected) colors.primary else colors.onSurface.copy(alpha = UNSELECTED_ALPHA)
+    Column(
+        modifier =
+            Modifier
+                .weight(1f)
+                .height(DOCK_ITEM_HEIGHT.dp)
+                .clip(CircleShape)
+                .background(if (selected) colors.primary.copy(alpha = SELECTED_PILL_ALPHA) else Color.Transparent)
+                .selectable(
+                    selected = selected,
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Tab,
+                    onClick = onClick
+                ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(painterResource(item.icon), contentDescription = null, tint = content)
+        Text(stringResource(item.label), style = MaterialTheme.typography.labelSmall, color = content)
+    }
+}
+
+private const val DOCK_HEIGHT = 64
+private const val DOCK_ITEM_HEIGHT = 52
+private const val DOCK_SIDE_MARGIN = 24
+private const val DOCK_BOTTOM_MARGIN = 10
+private const val DOCK_INNER_PADDING = 6
+private const val DOCK_MAX_WIDTH = 440
+private const val UNSELECTED_ALPHA = 0.78f
+private const val SELECTED_PILL_ALPHA = 0.18f
 
 @Composable
 private fun ReelsNavigationRail(

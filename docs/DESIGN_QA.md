@@ -45,7 +45,7 @@ both themes. Add a pair there whenever a new text color is introduced.
 
 | Piece | Rule |
 |---|---|
-| Glass (`GlassState.kt`, ADR-042) | Only on bars floating over scrolling content: phone navigation bar, Schedules and Lock top bars. 24 dp blur, 72 % surface tint, 95 % tint fallback below Android 12, solid with "Reduce transparency" |
+| Glass (`GlassState.kt`, ADR-047) | Only the floating navigation dock: liquid glass with edge refraction, specular rim, 16 % / 45 % white tint and an 18 dp centre frost. Top bars are solid. Android 13+ full optics, older versions blur and tint, solid with "Reduce transparency" |
 | Window classes (`Adaptive.kt`, ADR-043) | < 600 dp: bottom glass bar. ≥ 600 dp or height < 480 dp: navigation rail. ≥ 840 dp: two-pane Home, four-up Stats totals |
 | Reading width | Single-column screens capped at 640 dp, centred (`Modifier.readableWidth()`) |
 | Large text | Values shrink to fit instead of truncating (`StatTile`), paired buttons stack above 130 % font scale |

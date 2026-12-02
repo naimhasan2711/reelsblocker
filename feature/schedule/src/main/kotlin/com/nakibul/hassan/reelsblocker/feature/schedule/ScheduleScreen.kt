@@ -42,9 +42,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsTopBar
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.SettingsRow
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.SwitchRow
-import com.nakibul.hassan.reelsblocker.core.designsystem.component.glassSource
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.readableWidth
-import com.nakibul.hassan.reelsblocker.core.designsystem.component.rememberGlassState
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
 import com.nakibul.hassan.reelsblocker.core.model.Schedule
@@ -82,7 +80,6 @@ fun ScheduleScreen(
             onEvent(ScheduleEvent.MessageShown)
         }
     }
-    val glass = rememberGlassState()
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -90,8 +87,7 @@ fun ScheduleScreen(
             ReelsTopBar(
                 stringResource(R.string.feature_schedule_title),
                 stringResource(UiR.string.core_ui_back),
-                onBack,
-                glass = glass
+                onBack
             )
         },
         snackbarHost = { SnackbarHost(snackbar) }
@@ -108,7 +104,6 @@ fun ScheduleScreen(
                 modifier =
                     Modifier
                         .weight(1f)
-                        .glassSource(glass)
                         .verticalScroll(rememberScrollState())
                         .padding(top = padding.calculateTopPadding())
                         .readableWidth()

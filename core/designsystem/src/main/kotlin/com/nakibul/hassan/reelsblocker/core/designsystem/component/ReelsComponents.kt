@@ -119,7 +119,9 @@ object ReelsSizes {
     val heroRing: Dp = 176.dp
     val heroRingCompact: Dp = 132.dp
     val readableWidth: Dp = 640.dp
-    val bottomBar: Dp = 80.dp
+
+    /** Space the floating dock takes at the bottom of tab screens: 64 dp capsule + 2 × 10 dp margin. */
+    val bottomBar: Dp = 84.dp
     val heroRingStroke: Dp = 12.dp
     val borderThin: Dp = 1.dp
     val borderSelected: Dp = 2.dp
