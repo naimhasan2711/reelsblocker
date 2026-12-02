@@ -224,3 +224,25 @@ Plus Jakarta Sans (SIL OFL 1.1) is bundled as one 176 KB variable font; weights 
 axis. Signature motion: progress rings animate with a spring, counters roll, the active-protection
 ring breathes (2.4 s), sub-screens slide from the end edge and tabs cross-fade. Everything collapses to
 instant changes with the in-app "Reduce motion" switch or when the system animator scale is 0.
+
+### ADR-042 — Subtle glass: frosted bars only, via Haze (P3 UI pass)
+The phone navigation bar and the top bars of Schedules and Lock & PIN are frosted glass over the
+content scrolling beneath them, using Haze 2.1 (`haze` + `haze-blur`, Apache 2.0, checksum-pinned).
+Cards, dialogs and text panels stay solid so text contrast never depends on what scrolls behind.
+Android 12+ blurs live (RenderEffect); Android 8–11 get a 95 % tint. A "Reduce transparency" setting
+draws the bars solid. Screens only use `GlassState`/`glassSource`/`glassSurface` from the design
+system, so the library can be swapped without touching features.
+
+### ADR-043 — Adaptive layout from the window size (P3 UI pass)
+The app frame reads the window size once (`ReelsWindow`, Material breakpoints 600/840 dp): compact
+phones get the floating glass bottom bar; medium/expanded windows and landscape phones (height < 480 dp)
+get a navigation rail. Single-column screens are capped at 640 dp and centred; on expanded windows
+Home splits into status and settings panes and Stats shows its four totals in one row. In landscape
+the hero ring shrinks to 132 dp and the Blocked overlay scrolls.
+
+### ADR-044 — Screenshot tests with Roborazzi, recorded not enforced in CI (P3 UI pass)
+`app/src/test/.../ScreenshotTest` renders 21 screens across phone (dark/light), 200 % font, tablet,
+landscape and solid-bar variants through the real app frame. Goldens live in
+`app/src/test/screenshots` (`./gradlew recordRoborazziDebug`) and are compared locally with
+`./gradlew verifyRoborazziDebug`. A plain `test` run (CI) only renders them, because font
+antialiasing differs between the Windows dev machine and Linux CI runners and would cause false failures.

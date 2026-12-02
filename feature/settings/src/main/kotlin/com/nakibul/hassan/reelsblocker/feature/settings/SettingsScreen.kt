@@ -4,7 +4,9 @@ import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -37,11 +39,13 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nakibul.hassan.reelsblocker.core.designsystem.R as DesignR
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalBottomBarInset
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.SectionHeader
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.SettingsRow
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.SwitchRow
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.readableWidth
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
 import com.nakibul.hassan.reelsblocker.core.model.ProtectionHealth
@@ -124,7 +128,8 @@ fun SettingsScreen(
                 Modifier
                     .padding(padding)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = ReelsTokens.spacing.lg, vertical = ReelsTokens.spacing.sm),
+                    .padding(horizontal = ReelsTokens.spacing.lg, vertical = ReelsTokens.spacing.sm)
+                    .readableWidth(),
             verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)
         ) {
             Text(
@@ -144,6 +149,7 @@ fun SettingsScreen(
             )
             AppearanceSection(state, device, onEvent)
             AboutSection(device, onEvent)
+            Spacer(Modifier.height(LocalBottomBarInset.current))
         }
     }
     if (state.showResetPicker) {
@@ -298,6 +304,14 @@ private fun AppearanceSection(
             checked = state.preferences.reduceMotion,
             onCheckedChange = { onEvent(SettingsEvent.SetReduceMotion(it)) },
             icon = ReelsIcons.Tune
+        )
+        RowDivider()
+        SwitchRow(
+            title = stringResource(R.string.feature_settings_reduce_transparency),
+            subtitle = stringResource(R.string.feature_settings_reduce_transparency_desc),
+            checked = state.preferences.reduceTransparency,
+            onCheckedChange = { onEvent(SettingsEvent.SetReduceTransparency(it)) },
+            icon = ReelsIcons.Palette
         )
     }
 }

@@ -46,6 +46,8 @@ sealed interface SettingsEvent {
 
     data class SetReduceMotion(val on: Boolean) : SettingsEvent
 
+    data class SetReduceTransparency(val on: Boolean) : SettingsEvent
+
     data class ShowResetPicker(val show: Boolean) : SettingsEvent
 
     data class SetResetTime(val time: LocalTime) : SettingsEvent
@@ -108,6 +110,8 @@ constructor(
             is SettingsEvent.SetDynamicColor -> updatePrefs { it.copy(dynamicColor = event.on) }
 
             is SettingsEvent.SetReduceMotion -> updatePrefs { it.copy(reduceMotion = event.on) }
+
+            is SettingsEvent.SetReduceTransparency -> updatePrefs { it.copy(reduceTransparency = event.on) }
 
             is SettingsEvent.ShowResetPicker -> local.update { it.copy(showResetPicker = event.show) }
 

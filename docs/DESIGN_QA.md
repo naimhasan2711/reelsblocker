@@ -41,10 +41,25 @@ Screens build from these only; no ad-hoc cards, colors or sizes in feature code.
 `ContrastTest` (JVM) asserts WCAG AA (≥ 4.5:1) for every text/background pair and semantic color in
 both themes. Add a pair there whenever a new text color is introduced.
 
-## Checklist (P3)
+## Glass and adaptive layout
 
-- [ ] Spacing and alignment on 360 dp, large phone, foldable, tablet
-- [ ] Contrast in light/dark
-- [ ] Motion timing per signature animation; reduce-motion fallbacks
-- [ ] Haptics respect the system setting
-- [ ] TalkBack order and labels; font scale 200 %; RTL
+| Piece | Rule |
+|---|---|
+| Glass (`GlassState.kt`, ADR-042) | Only on bars floating over scrolling content: phone navigation bar, Schedules and Lock top bars. 24 dp blur, 72 % surface tint, 95 % tint fallback below Android 12, solid with "Reduce transparency" |
+| Window classes (`Adaptive.kt`, ADR-043) | < 600 dp: bottom glass bar. ≥ 600 dp or height < 480 dp: navigation rail. ≥ 840 dp: two-pane Home, four-up Stats totals |
+| Reading width | Single-column screens capped at 640 dp, centred (`Modifier.readableWidth()`) |
+| Large text | Values shrink to fit instead of truncating (`StatTile`), paired buttons stack above 130 % font scale |
+
+## Screenshots (ADR-044)
+
+`./gradlew recordRoborazziDebug` re-records `app/src/test/screenshots`; `./gradlew verifyRoborazziDebug`
+compares. Review the diff of the PNGs in every UI pull request.
+
+## Checklist
+
+- [x] Spacing and alignment on phone, landscape phone and tablet (screenshot tests)
+- [x] Contrast in light/dark (`ContrastTest`; glass never sits behind body text)
+- [x] Motion timing per signature animation; reduce-motion fallbacks
+- [x] Font scale 200 % (screenshot tests: Home, Stats, Settings, Lock, onboarding, Blocked overlay)
+- [x] Haptics use Compose haptic feedback, which follows the system setting
+- [ ] TalkBack walkthrough on a device; RTL layout review

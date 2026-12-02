@@ -33,7 +33,8 @@ The overall Kover threshold (`reels.coverage.overallMin` in `gradle.properties`)
 | Recompute `UsageCounter.periodEnds` when the daily reset time changes | P5 | ADR-012b |
 | "Tightening" settings (stricter limit, longer lock) shouldn't need authentication | P5 | `ProtectionGuard.canRelax` treats every change while on as relaxing today |
 | Animated-vector splash shield | P4 | Static vector in P0 |
-| Roborazzi screenshot tests + convention plugin | P4 | P3 reviewed renders manually; Compose tests cover behavior |
+| Enforce screenshot comparison in CI with a Linux-recorded golden set | P4 | Recorded and verified locally today (ADR-044) |
+| TalkBack walkthrough and RTL review on a device | P4 | |
 | `:benchmark` module (Macrobenchmark + Baseline Profiles) | P6 | |
 | Gradle dependency-analysis plugin | P4 | |
 | Certificate pins for `<<RULES_ENDPOINT>>` | P4 | Needs the real host |

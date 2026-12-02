@@ -79,6 +79,9 @@ val LocalElevation = staticCompositionLocalOf { Elevation() }
 val LocalMotion = staticCompositionLocalOf { Motion() }
 val LocalSemanticColors = staticCompositionLocalOf { DarkSemanticColors }
 
+/** True when glass surfaces must be drawn solid (user setting, ADR-042). */
+val LocalReduceTransparency = staticCompositionLocalOf { false }
+
 /**
  * App theme. Dark-first brand palette by default; [dynamicColor] (Android 12+) is an opt-in setting.
  * [reduceMotion] should be true when the user enables it in settings or the system animator scale is 0.
@@ -88,6 +91,7 @@ fun ReelsTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
     reduceMotion: Boolean = false,
+    reduceTransparency: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme =
@@ -107,7 +111,8 @@ fun ReelsTheme(
         LocalSpacing provides Spacing(),
         LocalElevation provides Elevation(),
         LocalMotion provides Motion(reduced = reduceMotion),
-        LocalSemanticColors provides semantic
+        LocalSemanticColors provides semantic,
+        LocalReduceTransparency provides reduceTransparency
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

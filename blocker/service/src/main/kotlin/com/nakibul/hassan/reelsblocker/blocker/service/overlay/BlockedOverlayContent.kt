@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,6 +37,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSizes
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.formatCountdown
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.readableWidth
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.tabularFigures
@@ -100,7 +103,8 @@ private fun BlockedOverlayLayout(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                // Scrolls when a phone is in landscape; never wider than a comfortable reading width.
+                modifier = Modifier.weight(1f).readableWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(spacing.lg, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -153,7 +157,7 @@ private fun BlockedOverlayLayout(
             }
             Button(
                 onClick = onClose,
-                modifier = Modifier.fillMaxWidth().heightIn(min = spacing.minTouchTarget)
+                modifier = Modifier.readableWidth().heightIn(min = spacing.minTouchTarget)
             ) {
                 Text(stringResource(R.string.blocker_blocked_close))
             }

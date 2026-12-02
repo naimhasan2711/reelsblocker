@@ -9,21 +9,30 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -34,7 +43,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.nakibul.hassan.reelsblocker.R
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalBottomBarInset
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalReelsWindow
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSizes
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsWindow
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.glassSource
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.glassSurface
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.rememberGlassState
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
 import com.nakibul.hassan.reelsblocker.feature.home.navigation.HomeRoute
 import com.nakibul.hassan.reelsblocker.feature.home.navigation.homeScreen
@@ -51,7 +67,7 @@ import com.nakibul.hassan.reelsblocker.feature.stats.navigation.statsScreen
 import kotlin.reflect.KClass
 
 /** The three top-level destinations shown in the navigation bar. */
-private enum class TopLevel(
+internal enum class TopLevel(
     val route: Any,
     val routeClass: KClass<*>,
     @DrawableRes val icon: Int,
@@ -74,36 +90,74 @@ fun ReelsApp(
 ) {
     val backStack by navController.currentBackStackEntryAsState()
     val destination = backStack?.destination
-    val showBar = TopLevel.entries.any { destination.isOn(it.routeClass) }
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = { if (showBar) ReelsNavigationBar(destination, navController) }
-    ) { padding ->
-        ReelsNavHost(
-            navController = navController,
-            startDestination = if (onboardingCompleted) HomeRoute else OnboardingRoute,
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding)
-        )
+    val selected = TopLevel.entries.firstOrNull { destination.isOn(it.routeClass) }
+    val startDestination = if (onboardingCompleted) HomeRoute else OnboardingRoute
+    ReelsFrame(selected = selected, onSelect = {
+        navController.openTopLevel(it.route)
+    }, modifier = modifier) { contentModifier ->
+        ReelsNavHost(navController, startDestination, contentModifier)
     }
 }
 
+/**
+ * The app frame: a navigation rail beside the content on tablets, foldables and landscape phones;
+ * on phones a floating glass bar over the content, which tab screens pad by [LocalBottomBarInset].
+ * No navigation at all when [selected] is null (onboarding, sub-screens).
+ */
+@Composable
+internal fun ReelsFrame(
+    selected: TopLevel?,
+    onSelect: (TopLevel) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable (Modifier) -> Unit
+) {
+    val glass = rememberGlassState()
+    BoxWithConstraints(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        val window = ReelsWindow.of(maxWidth, maxHeight)
+        CompositionLocalProvider(LocalReelsWindow provides window) {
+            if (window.useRail) {
+                Row(Modifier.fillMaxSize()) {
+                    if (selected != null) ReelsNavigationRail(selected, onSelect)
+                    content(Modifier.weight(1f))
+                }
+            } else {
+                CompositionLocalProvider(
+                    LocalBottomBarInset provides if (selected != null) ReelsSizes.bottomBar else 0.dp
+                ) {
+                    Box(Modifier.fillMaxSize()) {
+                        content(Modifier.fillMaxSize().glassSource(glass))
+                        if (selected != null) {
+                            ReelsNavigationBar(
+                                selected,
+                                onSelect,
+                                Modifier.align(Alignment.BottomCenter).glassSurface(glass)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun NavHostController.openTopLevel(route: Any) =
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+
 @Composable
 private fun ReelsNavigationBar(
-    destination: NavDestination?,
-    navController: NavHostController
+    selected: TopLevel,
+    onSelect: (TopLevel) -> Unit,
+    modifier: Modifier
 ) {
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+    NavigationBar(modifier = modifier, containerColor = Color.Transparent, tonalElevation = 0.dp) {
         TopLevel.entries.forEach { item ->
             NavigationBarItem(
-                selected = destination.isOn(item.routeClass),
-                onClick = {
-                    navController.navigate(item.route) {
-                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                },
+                selected = item == selected,
+                onClick = { onSelect(item) },
                 icon = { Icon(painterResource(item.icon), contentDescription = null) },
                 label = { Text(stringResource(item.label)) },
                 colors =
@@ -113,6 +167,30 @@ private fun ReelsNavigationBar(
                     )
             )
         }
+    }
+}
+
+@Composable
+private fun ReelsNavigationRail(
+    selected: TopLevel,
+    onSelect: (TopLevel) -> Unit
+) {
+    NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Spacer(Modifier.weight(1f))
+        TopLevel.entries.forEach { item ->
+            NavigationRailItem(
+                selected = item == selected,
+                onClick = { onSelect(item) },
+                icon = { Icon(painterResource(item.icon), contentDescription = null) },
+                label = { Text(stringResource(item.label)) },
+                colors =
+                    NavigationRailItemDefaults.colors(
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+            )
+        }
+        Spacer(Modifier.weight(1f))
     }
 }
 

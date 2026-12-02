@@ -11,11 +11,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,11 +34,13 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.tabularFigures
 
@@ -58,11 +61,15 @@ fun StatTile(
             modifier = Modifier.size(ReelsSizes.icon)
         )
         Spacer(Modifier.height(ReelsTokens.spacing.sm))
-        Text(
-            value,
-            style = MaterialTheme.typography.headlineMedium.tabularFigures(),
-            color = colors.onSurface,
-            maxLines = 1
+        // Shrinks to fit rather than cutting the unit off ("1 h 23 min" at 200 % font).
+        BasicText(
+            text = value,
+            style = MaterialTheme.typography.headlineMedium.tabularFigures().copy(color = colors.onSurface),
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(
+                minFontSize = MIN_VALUE_SP.sp,
+                maxFontSize = MaterialTheme.typography.headlineMedium.fontSize
+            )
         )
         Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
     }
@@ -111,8 +118,13 @@ fun BarChart(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .aspectRatio(CHART_ASPECT)
-                    .pointerInput(bars.size) {
+                    // Full width, height from the aspect ratio but never taller than CHART_MAX_HEIGHT.
+                    .layout { measurable, constraints ->
+                        val height =
+                            minOf((constraints.maxWidth / CHART_ASPECT).toInt(), CHART_MAX_HEIGHT.dp.roundToPx())
+                        val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+                        layout(placeable.width, height) { placeable.place(0, 0) }
+                    }.pointerInput(bars.size) {
                         detectTapGestures { offset ->
                             if (bars.isNotEmpty()) {
                                 onSelect((offset.x / (size.width / bars.size)).toInt().coerceIn(0, bars.lastIndex))
@@ -286,6 +298,8 @@ private fun PadKey(
 }
 
 private const val CHART_ASPECT = 2.2f
+private const val CHART_MAX_HEIGHT = 220
+private const val MIN_VALUE_SP = 14
 private const val BAR_GAP = 2
 private const val MAX_BAR = 28
 private const val BAR_RADIUS = 4

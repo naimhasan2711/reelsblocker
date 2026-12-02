@@ -7,6 +7,8 @@ data class AppPreferences(
     val dynamicColor: Boolean = false,
     /** Crossfades instead of motion; also forced on when the system animator scale is 0. */
     val reduceMotion: Boolean = false,
+    /** Solid bars instead of frosted glass. */
+    val reduceTransparency: Boolean = false,
     /** Post a notification when protection is on but the accessibility service stopped (F22). */
     val protectionAlerts: Boolean = true
 )

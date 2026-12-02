@@ -35,28 +35,38 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
 
-/** Top bar for secondary screens: title plus a back arrow (mirrored in RTL). */
+/**
+ * Top bar for secondary screens: title plus a back arrow (mirrored in RTL). With [glass], content
+ * scrolls under a frosted bar; the screen must put [glassSource] on that content.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReelsTopBar(
     title: String,
     backLabel: String,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    glass: GlassState? = null
 ) {
     TopAppBar(
+        modifier = if (glass != null) Modifier.glassSurface(glass) else Modifier,
         title = { Text(title, style = MaterialTheme.typography.titleLarge) },
         navigationIcon = {
             IconButton(onClick = onBack) {
                 Icon(painterResource(ReelsIcons.ArrowBack), contentDescription = backLabel)
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+        colors =
+            TopAppBarDefaults.topAppBarColors(
+                containerColor = if (glass != null) Color.Transparent else MaterialTheme.colorScheme.background,
+                scrolledContainerColor = if (glass != null) Color.Transparent else MaterialTheme.colorScheme.background
+            )
     )
 }
 

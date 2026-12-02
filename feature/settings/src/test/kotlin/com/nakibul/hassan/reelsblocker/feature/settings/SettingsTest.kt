@@ -83,6 +83,8 @@ class SettingsTest {
             viewModel.onEvent(SettingsEvent.SetAlerts(false))
             viewModel.onEvent(SettingsEvent.SetDynamicColor(true))
             viewModel.onEvent(SettingsEvent.SetReduceMotion(true))
+            viewModel.onEvent(SettingsEvent.SetReduceTransparency(true))
+            assertTrue(ui.preferences.reduceTransparency)
             assertFalse(ui.preferences.protectionAlerts)
             assertTrue(ui.preferences.dynamicColor && ui.preferences.reduceMotion)
 
@@ -154,11 +156,13 @@ class SettingsTest {
         compose.onNodeWithText("On vivo", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Reduce motion").performScrollTo().performClick()
         compose.onNodeWithText("Wallpaper colors").performScrollTo().performClick()
+        compose.onNodeWithText("Reduce transparency").performScrollTo().performClick()
         compose.onNodeWithText("Version 1.2.3").performScrollTo().assertIsDisplayed()
         assertEquals(listOf("schedules", "lock", "notifications", "battery"), opened)
         assertTrue(SettingsEvent.ShowLicenses(false) in events)
         assertTrue(SettingsEvent.ShowResetPicker(true) in events)
         assertTrue(SettingsEvent.SetReduceMotion(true) in events)
         assertTrue(SettingsEvent.SetDynamicColor(true) in events)
+        assertTrue(SettingsEvent.SetReduceTransparency(true) in events)
     }
 }

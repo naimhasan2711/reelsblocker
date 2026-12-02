@@ -10,6 +10,7 @@ internal fun StoredPreferences.toModel() =
         onboardingCompleted = onboardingCompleted,
         dynamicColor = dynamicColor,
         reduceMotion = reduceMotion,
+        reduceTransparency = reduceTransparency,
         protectionAlerts = !protectionAlertsOff
     )
 
@@ -18,6 +19,7 @@ internal fun AppPreferences.toStored() =
         onboardingCompleted = onboardingCompleted,
         dynamicColor = dynamicColor,
         reduceMotion = reduceMotion,
+        reduceTransparency = reduceTransparency,
         protectionAlertsOff = !protectionAlerts
     )
 

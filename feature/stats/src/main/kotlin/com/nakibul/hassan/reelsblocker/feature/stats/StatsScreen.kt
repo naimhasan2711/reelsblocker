@@ -3,9 +3,15 @@ package com.nakibul.hassan.reelsblocker.feature.stats
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -25,18 +31,22 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.BarChart
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.BarDatum
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.HeroIcon
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.IconBadge
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalBottomBarInset
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalReelsWindow
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSizes
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.RollingText
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.SectionHeader
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.StatTile
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.readableWidth
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
 import com.nakibul.hassan.reelsblocker.core.model.DailyStats
@@ -63,37 +73,51 @@ fun StatsScreen(
         Column(
             modifier =
                 Modifier
+                    // Same insets a Scaffold would apply: never draw under the status or navigation bar.
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = ReelsTokens.spacing.lg, vertical = ReelsTokens.spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = stringResource(R.string.feature_stats_title),
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(vertical = ReelsTokens.spacing.sm).semantics { heading() }
-            )
-            RangeSelector(state.range, onEvent)
-            val summary = state.summary
-            if (summary == null || state.isEmpty) {
-                if (!state.loading) EmptyState()
-            } else {
-                StreakCard(summary.streakDays)
-                Totals(summary)
-                SectionHeader(stringResource(R.string.feature_stats_chart_title))
-                ReelsCard {
-                    if (summary.totalWatched == 0) {
-                        // An all-zero chart is an empty box; say what it means instead.
-                        Text(
-                            stringResource(R.string.feature_stats_chart_none),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    } else {
-                        DailyChart(summary.days, state.selected, onEvent)
+            Column(
+                modifier = if (LocalReelsWindow.current.twoPane) {
+                    Modifier.widthIn(
+                        max = WIDE_MAX_WIDTH.dp
+                    )
+                } else {
+                    Modifier.readableWidth()
+                },
+                verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)
+            ) {
+                Text(
+                    text = stringResource(R.string.feature_stats_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(vertical = ReelsTokens.spacing.sm).semantics { heading() }
+                )
+                RangeSelector(state.range, onEvent)
+                val summary = state.summary
+                if (summary == null || state.isEmpty) {
+                    if (!state.loading) EmptyState()
+                } else {
+                    StreakCard(summary.streakDays)
+                    Totals(summary)
+                    SectionHeader(stringResource(R.string.feature_stats_chart_title))
+                    ReelsCard {
+                        if (summary.totalWatched == 0) {
+                            // An all-zero chart is an empty box; say what it means instead.
+                            Text(
+                                stringResource(R.string.feature_stats_chart_none),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            DailyChart(summary.days, state.selected, onEvent)
+                        }
                     }
                 }
             }
+            Spacer(Modifier.height(LocalBottomBarInset.current))
         }
     }
 }
@@ -169,34 +193,48 @@ private fun StreakCard(days: Int) {
 
 @Composable
 private fun Totals(summary: StatsSummary) {
+    val tiles: List<@Composable (Modifier) -> Unit> =
+        listOf(
+            {
+                StatTile(
+                    summary.totalWatched.toString(),
+                    stringResource(R.string.feature_stats_watched),
+                    ReelsIcons.Counter,
+                    it
+                )
+            },
+            {
+                StatTile(
+                    watchTimeText(summary.totalWatchTime),
+                    stringResource(R.string.feature_stats_time),
+                    ReelsIcons.Timer,
+                    it
+                )
+            },
+            {
+                StatTile(
+                    summary.totalBlocked.toString(),
+                    stringResource(R.string.feature_stats_blocked),
+                    ReelsIcons.Block,
+                    it
+                )
+            },
+            {
+                StatTile(
+                    summary.totalLocks.toString(),
+                    stringResource(R.string.feature_stats_locks),
+                    ReelsIcons.Lock,
+                    it
+                )
+            }
+        )
+    // Large screens: one row of four. Phones: two rows of two.
+    val perRow = if (LocalReelsWindow.current.twoPane) tiles.size else 2
     Column(verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)) {
-            StatTile(
-                summary.totalWatched.toString(),
-                stringResource(R.string.feature_stats_watched),
-                ReelsIcons.Counter,
-                Modifier.weight(1f)
-            )
-            StatTile(
-                watchTimeText(summary.totalWatchTime),
-                stringResource(R.string.feature_stats_time),
-                ReelsIcons.Timer,
-                Modifier.weight(1f)
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)) {
-            StatTile(
-                summary.totalBlocked.toString(),
-                stringResource(R.string.feature_stats_blocked),
-                ReelsIcons.Block,
-                Modifier.weight(1f)
-            )
-            StatTile(
-                summary.totalLocks.toString(),
-                stringResource(R.string.feature_stats_locks),
-                ReelsIcons.Lock,
-                Modifier.weight(1f)
-            )
+        tiles.chunked(perRow).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)) {
+                row.forEach { tile -> tile(Modifier.weight(1f)) }
+            }
         }
     }
 }
@@ -271,6 +309,7 @@ private fun EmptyState() {
 }
 
 private const val MINUTES_PER_HOUR = 60L
+private const val WIDE_MAX_WIDTH = 1000
 private const val WEEK = 7
 private const val LABEL_EVERY = 5
 

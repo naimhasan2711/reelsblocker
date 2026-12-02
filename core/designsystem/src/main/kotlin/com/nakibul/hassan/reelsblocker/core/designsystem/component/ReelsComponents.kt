@@ -114,6 +114,9 @@ object ReelsSizes {
     val badge: Dp = 40.dp
     val badgeLarge: Dp = 56.dp
     val heroRing: Dp = 176.dp
+    val heroRingCompact: Dp = 132.dp
+    val readableWidth: Dp = 640.dp
+    val bottomBar: Dp = 80.dp
     val heroRingStroke: Dp = 12.dp
     val borderThin: Dp = 1.dp
     val borderSelected: Dp = 2.dp

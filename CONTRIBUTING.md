@@ -31,3 +31,15 @@
 ## Pre-commit hooks
 
 `pip install pre-commit && pre-commit install` runs gitleaks and ktlint before each commit.
+
+## Screenshot tests
+
+UI changes must keep the screenshot goldens in `app/src/test/screenshots` current (ADR-044):
+
+```bash
+./gradlew recordRoborazziDebug   # re-render after an intended UI change, commit the PNGs
+./gradlew verifyRoborazziDebug   # compare against the committed PNGs before opening a PR
+```
+
+CI renders the screens on every `test` run but doesn't compare pixels, because font antialiasing
+differs between operating systems. Reviewers check the PNG diffs in the pull request.

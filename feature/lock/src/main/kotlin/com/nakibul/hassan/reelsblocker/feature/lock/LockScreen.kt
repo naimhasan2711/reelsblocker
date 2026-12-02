@@ -30,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -43,6 +44,9 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSizes
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsTopBar
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ValueStepper
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.glassSource
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.readableWidth
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.rememberGlassState
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
 import com.nakibul.hassan.reelsblocker.core.ui.PinEntry
@@ -79,20 +83,29 @@ fun LockScreen(
             onEvent(LockEvent.MessageShown)
         }
     }
+    val glass = rememberGlassState()
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            ReelsTopBar(stringResource(R.string.feature_lock_title), stringResource(UiR.string.core_ui_back), onBack)
+            ReelsTopBar(
+                stringResource(R.string.feature_lock_title),
+                stringResource(UiR.string.core_ui_back),
+                onBack,
+                glass = glass
+            )
         },
         snackbarHost = { SnackbarHost(snackbar) }
     ) { padding ->
         Column(
             modifier =
                 Modifier
-                    .padding(padding)
+                    .fillMaxSize()
+                    .glassSource(glass)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = ReelsTokens.spacing.lg, vertical = ReelsTokens.spacing.sm),
+                    .padding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding())
+                    .padding(horizontal = ReelsTokens.spacing.lg, vertical = ReelsTokens.spacing.sm)
+                    .readableWidth(),
             verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)
         ) {
             CommitmentCard(state, onEvent)
@@ -214,7 +227,17 @@ private fun PinCard(
             modifier = Modifier.fillMaxWidth().padding(top = ReelsTokens.spacing.md),
             horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)
         ) {
-            if (state.pinSet) {
+            if (state.pinSet && LocalDensity.current.fontScale > STACK_FONT_SCALE) {
+                // Large text: full-width buttons stacked, so neither label wraps.
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)) {
+                    Button(onClick = { onEvent(LockEvent.StartPinSetup) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.feature_lock_pin_change))
+                    }
+                    OutlinedButton(onClick = { onEvent(LockEvent.RemovePin) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.feature_lock_pin_remove))
+                    }
+                }
+            } else if (state.pinSet) {
                 OutlinedButton(onClick = { onEvent(LockEvent.RemovePin) }, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.feature_lock_pin_remove))
                 }
@@ -308,9 +331,11 @@ private fun PinSetupScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            ReelsTopBar(stringResource(R.string.feature_lock_setup_title), stringResource(UiR.string.core_ui_cancel)) {
-                onEvent(LockEvent.CancelSetup)
-            }
+            ReelsTopBar(
+                title = stringResource(R.string.feature_lock_setup_title),
+                backLabel = stringResource(UiR.string.core_ui_cancel),
+                onBack = { onEvent(LockEvent.CancelSetup) }
+            )
         }
     ) { padding ->
         Column(
@@ -342,6 +367,7 @@ private fun PinSetupScreen(
 }
 
 private const val RING_SCALE = 0.6f
+private const val STACK_FONT_SCALE = 1.3f
 
 @Preview(name = "Dark", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
 @Composable

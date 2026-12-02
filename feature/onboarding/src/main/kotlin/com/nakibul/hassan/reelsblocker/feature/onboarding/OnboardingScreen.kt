@@ -59,6 +59,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSizes
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.StatusPill
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.StatusTone
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.breathing
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.readableWidth
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
 import com.nakibul.hassan.reelsblocker.core.model.ProtectionHealth
@@ -111,7 +112,9 @@ fun OnboardingScreen(
     val motion = ReelsTokens.motion
     val progress by animateFloatAsState((state.page + 1f) / state.pages.size, label = "progress")
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = ReelsTokens.spacing.xl)) {
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = ReelsTokens.spacing.xl).readableWidth()
+        ) {
             Spacer(Modifier.height(ReelsTokens.spacing.lg))
             LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
             Text(

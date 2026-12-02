@@ -89,7 +89,8 @@ data class StoredPreferences(
     @ProtoNumber(2) val dynamicColor: Boolean = false,
     @ProtoNumber(3) val reduceMotion: Boolean = false,
     /** Stored inverted so a missing field keeps the default (alerts on). */
-    @ProtoNumber(4) val protectionAlertsOff: Boolean = false
+    @ProtoNumber(4) val protectionAlertsOff: Boolean = false,
+    @ProtoNumber(5) val reduceTransparency: Boolean = false
 )
 
 /** PIN hash and attempt bookkeeping (`datastore/pin.pb`, never backed up). No PIN when [hash] is empty. */

@@ -90,6 +90,7 @@ class AppRepositoriesTest {
                     onboardingCompleted = true,
                     dynamicColor = true,
                     reduceMotion = true,
+                    reduceTransparency = true,
                     protectionAlerts = false
                 )
             prefs.update { changed }

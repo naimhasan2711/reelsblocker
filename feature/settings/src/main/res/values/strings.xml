@@ -32,6 +32,9 @@
     <string name="feature_settings_reduce_motion">Reduce motion</string>
     <string name="feature_settings_reduce_motion_desc">Fewer animations</string>
 
+    <string name="feature_settings_reduce_transparency">Reduce transparency</string>
+    <string name="feature_settings_reduce_transparency_desc">Solid bars instead of frosted glass</string>
+
     <string name="feature_settings_section_about">About</string>
     <string name="feature_settings_version">Version</string>
     <string name="feature_settings_privacy">Privacy</string>

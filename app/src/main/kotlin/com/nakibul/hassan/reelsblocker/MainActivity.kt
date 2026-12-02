@@ -26,7 +26,8 @@ class MainActivity : ComponentActivity() {
             val prefs = preferences ?: return@setContent
             ReelsTheme(
                 dynamicColor = prefs.dynamicColor,
-                reduceMotion = prefs.reduceMotion || systemAnimationsOff()
+                reduceMotion = prefs.reduceMotion || systemAnimationsOff(),
+                reduceTransparency = prefs.reduceTransparency
             ) {
                 ReelsApp(onboardingCompleted = prefs.onboardingCompleted)
             }
