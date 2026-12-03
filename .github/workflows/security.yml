@@ -36,7 +36,7 @@ jobs:
       - name: Generate SBOM (CycloneDX)
         run: ./gradlew cyclonedxBom
       - name: Scan SBOM
-        uses: google/osv-scanner-action/osv-scanner-action@v2
+        uses: google/osv-scanner-action/osv-scanner-action@v2.7.1
         with:
           scan-args: |-
             --sbom=build/reports/cyclonedx/bom.json
