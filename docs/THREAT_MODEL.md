@@ -67,7 +67,7 @@ graph LR
 | S1 | Spoofing | Malicious app sends intent to our activities/receivers to toggle blocking or open lock screens | T2 | All components `exported=false` except launcher, a11y service (`BIND_ACCESSIBILITY_SERVICE`), QS tile (`BIND_QUICK_SETTINGS_TILE`), widget receiver; explicit intents; validate extras; state changes only through use cases, never from intent extras | PLATFORM-1 | Low |
 | S2 | Spoofing | Fake PIN prompt overlay / tapjacking over our PIN pad | T2 | `setHideOverlayWindows(true)` (API 31+), `filterTouchesWhenObscured` on PIN/lock screens, `FLAG_SECURE` | PLATFORM-3 | Low (API 26–30 rely on touch filter only) |
 | S3 | Spoofing | Repackaged APK impersonates us | T4 | Play App Signing; runtime signing-cert digest check reported as tamper signal; Play Integrity on sensitive actions (P6); trademark-safe branding & official listing link | RESILIENCE-1/2 | Medium — can't stop sideloaded clones, only detect |
-| S4 | Spoofing | MITM serves rules | T3 | HTTPS only, `cleartextTrafficPermitted=false`, cert pinning (primary + backup, expiry), **Ed25519 signature** with bundled public key | NETWORK-1/2 | Low |
+| S4 | Spoofing | MITM serves rules | T3 | HTTPS only, `cleartextTrafficPermitted=false`, no redirects, size cap, **Ed25519 signature** with bundled public key; no cert pinning (ADR-049: signature gives integrity, pins would risk outages) | NETWORK-1/2 | Low |
 | T-1 | Tampering | User changes system clock to end a lock, delay, commitment or daily count early | T1 | `TrustedDeadline` for activation, locks, commitment and the counting period. Same boot: only elapsed realtime counts (wall changes ignored both ways). After reboot: wall progress since checkpoint, capped at uptime + 30 min unless network time is on (ADR-012a). Period rollover needs the trusted deadline or a wall-period change within 3 h of it (ADR-012b). Deadlines re-checkpointed on boot / clock change / ≤ 15 min. Tested in `TrustedClockTest`, `UsageCounterReducerTest`, `ProtectionGuardTest` | PLATFORM / RESILIENCE | Low: reboot + manual clock gains ≤ ~45 min on a lock; ≤ 3 h earlier counter reset |
 | T-2 | Tampering | User kills service / disables a11y / force-stops | T1 | Health monitor + "protection is off" notification; PIN-gated disable inside our app; optional opt-in strict mode reminder screen on our App-info/a11y screens (time-limited, disclosed) | — | **Accepted**: Android lets the user disable a11y; we never trap the user |
 | T-3 | Tampering | Clear app data / uninstall to reset counter & lock | T1 | Lock state excluded from backup so it can't be restored-around; documented | STORAGE | **Accepted** residual risk (brief 5.5 §9) |
@@ -131,5 +131,5 @@ graph LR
 
 - Verify BAL (background activity launch) exemption for a11y-bound service on API 37 (ADR-010).
 - MobSF baseline + fix list.
-- Decide pin set for `<<RULES_ENDPOINT>>` once the host is known.
+- Rules host is `raw.githubusercontent.com` (ADR-049); pinning decided against.
 - Rules-signing ceremony & key custody procedure in `docs/DETECTION_RULES.md`.

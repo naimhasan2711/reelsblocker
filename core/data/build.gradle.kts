@@ -15,4 +15,5 @@ dependencies {
 
     testImplementation(project(":core:testing"))
     testImplementation(libs.kotlinx.serialization.protobuf)
+    testImplementation(libs.tink.android)
 }

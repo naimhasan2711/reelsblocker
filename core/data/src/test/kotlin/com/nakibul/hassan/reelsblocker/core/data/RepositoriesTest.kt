@@ -1,8 +1,6 @@
 package com.nakibul.hassan.reelsblocker.core.data
 
 import androidx.datastore.core.DataStoreFactory
-import com.nakibul.hassan.reelsblocker.core.data.repository.AppVersionCode
-import com.nakibul.hassan.reelsblocker.core.data.repository.BundledRuleSetSource
 import com.nakibul.hassan.reelsblocker.core.data.repository.DataStorePolicyRepository
 import com.nakibul.hassan.reelsblocker.core.data.repository.DataStoreUsageCounterRepository
 import com.nakibul.hassan.reelsblocker.core.datastore.CounterLocalDataSource
@@ -87,10 +85,4 @@ class RepositoriesTest {
             assertNull(repository.counter.first())
             scope.cancel()
         }
-
-    @Test
-    fun bundledRulesAreAvailableImmediately() {
-        val source = BundledRuleSetSource(AppVersionCode(1_000))
-        assertTrue("com.google.android.youtube" in source.rules.value.packages)
-    }
 }

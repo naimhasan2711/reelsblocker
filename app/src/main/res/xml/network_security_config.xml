@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Cleartext is forbidden everywhere and only system CAs are trusted (THREAT_MODEL S4).
-    Certificate pins for <<RULES_ENDPOINT>> are added in Phase 4 once the host is known.
+    The only traffic is the signed rules download from raw.githubusercontent.com. It is not pinned:
+    the Ed25519 signature provides integrity, and pins would break updates on certificate rotation (ADR-049).
 -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false">

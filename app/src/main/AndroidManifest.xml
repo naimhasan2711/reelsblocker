@@ -5,8 +5,11 @@
     <!--
         Only the launcher activity is exported. Every other component must declare
         android:exported="false" unless protected by a system permission (THREAT_MODEL S1).
-        No INTERNET permission yet: blocking must work fully offline (acceptance criterion 8).
+        INTERNET is used for one thing only: downloading signed detection rules (ADR-049).
+        Blocking never waits on the network and works fully offline (acceptance criterion 8).
     -->
+
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:name=".ReelsBlockerApplication"

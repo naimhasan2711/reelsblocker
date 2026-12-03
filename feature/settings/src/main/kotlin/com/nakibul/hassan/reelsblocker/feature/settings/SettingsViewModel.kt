@@ -8,6 +8,7 @@ import com.nakibul.hassan.reelsblocker.core.domain.protection.ProtectionDecision
 import com.nakibul.hassan.reelsblocker.core.domain.protection.ProtectionGuard
 import com.nakibul.hassan.reelsblocker.core.domain.repository.PinRepository
 import com.nakibul.hassan.reelsblocker.core.domain.repository.PreferencesRepository
+import com.nakibul.hassan.reelsblocker.core.domain.repository.RulesUpdateRepository
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObservePolicyUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObserveProtectionHealthUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.SetDailyResetTimeUseCase
@@ -15,6 +16,9 @@ import com.nakibul.hassan.reelsblocker.core.model.AppPreferences
 import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
 import com.nakibul.hassan.reelsblocker.core.model.PinPromptState
 import com.nakibul.hassan.reelsblocker.core.model.ProtectionHealth
+import com.nakibul.hassan.reelsblocker.core.model.RulesCheckResult
+import com.nakibul.hassan.reelsblocker.core.model.RulesOrigin
+import com.nakibul.hassan.reelsblocker.core.model.RulesStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Duration
 import java.time.LocalTime
@@ -36,7 +40,11 @@ data class SettingsUiState(
     val showResetPicker: Boolean = false,
     val showLicenses: Boolean = false,
     val pinPrompt: PinPromptState = PinPromptState(),
-    val commitmentBlocked: Boolean = false
+    val commitmentBlocked: Boolean = false,
+    val rules: RulesStatus = RulesStatus(version = 1, origin = RulesOrigin.BUNDLED),
+    val rulesChecking: Boolean = false,
+    /** Result of the last manual check, shown once as a snackbar. */
+    val rulesResult: RulesCheckResult? = null
 )
 
 sealed interface SettingsEvent {
@@ -60,6 +68,10 @@ sealed interface SettingsEvent {
 
     data object MessageShown : SettingsEvent
 
+    data object CheckRules : SettingsEvent
+
+    data object RulesResultShown : SettingsEvent
+
     data object Resumed : SettingsEvent
 }
 
@@ -73,12 +85,15 @@ constructor(
     private val health: ObserveProtectionHealthUseCase,
     private val guard: ProtectionGuard,
     private val setResetTime: SetDailyResetTimeUseCase,
-    private val gate: PinGate
+    private val gate: PinGate,
+    private val rules: RulesUpdateRepository
 ) : ViewModel() {
     private data class Local(
         val showResetPicker: Boolean = false,
         val showLicenses: Boolean = false,
-        val commitmentBlocked: Boolean = false
+        val commitmentBlocked: Boolean = false,
+        val rulesChecking: Boolean = false,
+        val rulesResult: RulesCheckResult? = null
     )
 
     private val local = MutableStateFlow(Local())
@@ -88,8 +103,9 @@ constructor(
             combine(observePolicy(), preferences.preferences, pins.isSet, ::Triple),
             health(),
             gate.state,
-            local
-        ) { (policy, prefs, pinSet), health, prompt, local ->
+            local,
+            rules.status
+        ) { (policy, prefs, pinSet), health, prompt, local, rulesStatus ->
             SettingsUiState(
                 policy = policy,
                 preferences = prefs,
@@ -99,7 +115,10 @@ constructor(
                 showResetPicker = local.showResetPicker,
                 showLicenses = local.showLicenses,
                 pinPrompt = prompt,
-                commitmentBlocked = local.commitmentBlocked
+                commitmentBlocked = local.commitmentBlocked,
+                rules = rulesStatus,
+                rulesChecking = local.rulesChecking,
+                rulesResult = local.rulesResult
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SettingsUiState())
 
@@ -129,6 +148,19 @@ constructor(
             SettingsEvent.MessageShown -> local.update { it.copy(commitmentBlocked = false) }
 
             SettingsEvent.Resumed -> health.refresh()
+
+            SettingsEvent.CheckRules -> checkRules()
+
+            SettingsEvent.RulesResultShown -> local.update { it.copy(rulesResult = null) }
+        }
+    }
+
+    private fun checkRules() {
+        if (local.value.rulesChecking) return
+        local.update { it.copy(rulesChecking = true) }
+        viewModelScope.launch {
+            val result = rules.checkForUpdate()
+            local.update { it.copy(rulesChecking = false, rulesResult = result) }
         }
     }
 

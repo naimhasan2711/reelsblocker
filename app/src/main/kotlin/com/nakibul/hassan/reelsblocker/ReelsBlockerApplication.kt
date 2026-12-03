@@ -5,6 +5,7 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import androidx.work.WorkManager
 import com.nakibul.hassan.reelsblocker.blocker.service.alert.ProtectionWatchdogWorker
+import com.nakibul.hassan.reelsblocker.work.RulesUpdateWorker
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
@@ -19,6 +20,8 @@ class ReelsBlockerApplication :
 
     override fun onCreate() {
         super.onCreate()
-        ProtectionWatchdogWorker.schedule(WorkManager.getInstance(this))
+        val workManager = WorkManager.getInstance(this)
+        ProtectionWatchdogWorker.schedule(workManager)
+        RulesUpdateWorker.schedule(workManager)
     }
 }

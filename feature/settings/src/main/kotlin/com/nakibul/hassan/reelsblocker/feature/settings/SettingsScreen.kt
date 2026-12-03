@@ -53,6 +53,9 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.readableWidth
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
 import com.nakibul.hassan.reelsblocker.core.model.ProtectionHealth
+import com.nakibul.hassan.reelsblocker.core.model.RulesCheckResult
+import com.nakibul.hassan.reelsblocker.core.model.RulesOrigin
+import com.nakibul.hassan.reelsblocker.core.model.RulesStatus
 import com.nakibul.hassan.reelsblocker.core.ui.PinPromptDialog
 import com.nakibul.hassan.reelsblocker.core.ui.R as UiR
 import com.nakibul.hassan.reelsblocker.core.ui.TimePickerDialog
@@ -117,6 +120,19 @@ fun SettingsScreen(
 ) {
     val snackbar = remember { SnackbarHostState() }
     val commitmentText = stringResource(UiR.string.core_ui_commitment_active)
+    val rulesMessage =
+        when (state.rulesResult) {
+            RulesCheckResult.UPDATED -> stringResource(R.string.feature_settings_rules_updated, state.rules.version)
+            RulesCheckResult.UP_TO_DATE -> stringResource(R.string.feature_settings_rules_current)
+            RulesCheckResult.FAILED -> stringResource(R.string.feature_settings_rules_failed)
+            null -> null
+        }
+    LaunchedEffect(rulesMessage) {
+        if (rulesMessage != null) {
+            onEvent(SettingsEvent.RulesResultShown)
+            snackbar.showSnackbar(rulesMessage)
+        }
+    }
     LaunchedEffect(state.commitmentBlocked) {
         if (state.commitmentBlocked) {
             snackbar.showSnackbar(commitmentText)
@@ -153,6 +169,7 @@ fun SettingsScreen(
                 onOpenBattery,
                 onOpenNotifications
             )
+            RulesSection(state.rules, state.rulesChecking) { onEvent(SettingsEvent.CheckRules) }
             AppearanceSection(state, device, onEvent)
             AboutSection(device, onEvent)
             Spacer(Modifier.height(LocalBottomBarInset.current))
@@ -293,6 +310,30 @@ private fun ReliabilitySection(
                 modifier = Modifier.padding(top = ReelsTokens.spacing.sm)
             )
         }
+    }
+}
+
+@Composable
+private fun RulesSection(
+    rules: RulesStatus,
+    checking: Boolean,
+    onCheck: () -> Unit
+) {
+    Section(stringResource(R.string.feature_settings_rules)) {
+        SettingsRow(
+            title = stringResource(R.string.feature_settings_rules),
+            subtitle =
+                when {
+                    checking -> stringResource(R.string.feature_settings_rules_checking)
+
+                    rules.origin == RulesOrigin.REMOTE ->
+                        stringResource(R.string.feature_settings_rules_remote, rules.version)
+
+                    else -> stringResource(R.string.feature_settings_rules_bundled, rules.version)
+                },
+            icon = ReelsIcons.Shield,
+            onClick = onCheck
+        )
     }
 }
 

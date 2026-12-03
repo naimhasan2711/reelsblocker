@@ -18,10 +18,13 @@ import com.nakibul.hassan.reelsblocker.core.domain.usecase.SetDailyResetTimeUseC
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.VerifyPinUseCase
 import com.nakibul.hassan.reelsblocker.core.model.LockSettings
 import com.nakibul.hassan.reelsblocker.core.model.ProtectionHealth
+import com.nakibul.hassan.reelsblocker.core.model.RulesCheckResult
+import com.nakibul.hassan.reelsblocker.core.model.RulesOrigin
 import com.nakibul.hassan.reelsblocker.core.testing.FakePinRepository
 import com.nakibul.hassan.reelsblocker.core.testing.FakePolicyRepository
 import com.nakibul.hassan.reelsblocker.core.testing.FakePreferencesRepository
 import com.nakibul.hassan.reelsblocker.core.testing.FakeProtectionHealthRepository
+import com.nakibul.hassan.reelsblocker.core.testing.FakeRulesUpdateRepository
 import com.nakibul.hassan.reelsblocker.core.testing.FakeTimeSource
 import com.nakibul.hassan.reelsblocker.core.testing.MainDispatcherRule
 import java.time.Duration
@@ -57,6 +60,7 @@ class SettingsTest {
     private val pins = FakePinRepository()
     private val session = AuthSession(pins, time)
     private val health = FakeProtectionHealthRepository()
+    private val rules = FakeRulesUpdateRepository()
 
     private val viewModel by lazy {
         SettingsViewModel(
@@ -66,7 +70,8 @@ class SettingsTest {
             ObserveProtectionHealthUseCase(health),
             guard,
             SetDailyResetTimeUseCase(GuardedPolicyUpdate(policies, guard, session)),
-            PinGate(VerifyPinUseCase(pins, clock, session))
+            PinGate(VerifyPinUseCase(pins, clock, session)),
+            rules
         )
     }
 
@@ -172,4 +177,20 @@ class SettingsTest {
         assertTrue(SettingsEvent.SetDynamicColor(true) in events)
         assertTrue(SettingsEvent.SetReduceTransparency(true) in events)
     }
+
+    @Test
+    fun checkingRulesAppliesAnUpdateAndReportsIt() =
+        runTest {
+            subscribe()
+            rules.nextResult = RulesCheckResult.UPDATED
+            viewModel.onEvent(SettingsEvent.CheckRules)
+            val state = viewModel.uiState.value
+            assertEquals(1, rules.checks)
+            assertEquals(2, state.rules.version)
+            assertEquals(RulesOrigin.REMOTE, state.rules.origin)
+            assertEquals(RulesCheckResult.UPDATED, state.rulesResult)
+            assertFalse(state.rulesChecking)
+            viewModel.onEvent(SettingsEvent.RulesResultShown)
+            assertEquals(null, viewModel.uiState.value.rulesResult)
+        }
 }

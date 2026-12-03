@@ -151,9 +151,32 @@ can be tied to a YouTube release.
 
 1. Health signals (escalation exhausted, fingerprint unavailable) spike for a YouTube version.
 2. Capture fresh fixtures (§3) on that version; diff ids against the previous fixtures.
-3. Update `default-rules.json` (and publish a signed remote rule set from Phase 4) with a higher `version`.
+3. Update `default-rules.json` for the next app release, and publish the same change as signed remote rules (§6) with a higher `version` so installed apps pick it up within a day.
 4. Add the new fixtures — keep the old ones so older YouTube versions stay covered.
 
-## 6. Signing & publishing rules
+## 6. Signing & publishing rules (ADR-049)
 
-Phase 4: Ed25519 via Tink, offline private key, monotonic version, `minAppVersion`.
+Installed apps check `rules/remote-rules.signed.json` on `main` (served from `raw.githubusercontent.com`)
+once a day while online, and when you tap **Settings > Detection rules**.
+
+1. Edit [`rules/remote-rules.json`](../rules/remote-rules.json): same schema as `default-rules.json`, with
+   `version` **higher** than both the bundled rules and the last published file. Raise `minAppVersion` if
+   the rules use a field older apps don't understand.
+2. Run the engine tests against it (copy it over `default-rules.json` locally, `./gradlew :blocker:engine:test`).
+3. Sign it with the offline key:
+   `python scripts/rules/sign_rules.py sign --key ~/.reelsblocker/rules-signing-key.pem`
+   (needs `pip install cryptography`). This rewrites `rules/remote-rules.signed.json`.
+4. `./gradlew :core:data:testDebugUnitTest` — `publishedRulesFileIsSignedAndValid` fails if the file doesn't
+   verify with the key in the app or doesn't pass validation.
+5. Commit both files and push to `main`. Phones pick it up on their next check.
+
+What the app accepts: a valid Ed25519 signature from a key in `RulesPublicKeys` over
+`"reelsblocker-rules-v1
+" + payload`, a payload that passes `RuleSetValidator`, `minAppVersion` ≤ the app's
+versionCode, and a `version` strictly newer than the active rules. Anything else is ignored and the active
+rules stay. The accepted file is kept in `noBackupFilesDir` and re-verified on every start; a newer bundled
+rule set (after an app update) wins over an older stored one.
+
+**The private key** (`~/.reelsblocker/rules-signing-key.pem`) must never be committed. Back it up offline.
+If it's lost, rules can't be updated until a release ships a new public key. If it leaks, ship a release
+that removes its key id from `RulesPublicKeys` and signs with a new one (key ids allow rotation).

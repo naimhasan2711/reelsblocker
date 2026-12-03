@@ -3,6 +3,7 @@ package com.nakibul.hassan.reelsblocker.core.testing
 import com.nakibul.hassan.reelsblocker.core.domain.repository.PinRepository
 import com.nakibul.hassan.reelsblocker.core.domain.repository.PolicyRepository
 import com.nakibul.hassan.reelsblocker.core.domain.repository.PreferencesRepository
+import com.nakibul.hassan.reelsblocker.core.domain.repository.RulesUpdateRepository
 import com.nakibul.hassan.reelsblocker.core.domain.repository.StatsRepository
 import com.nakibul.hassan.reelsblocker.core.domain.repository.TimeChangeSignal
 import com.nakibul.hassan.reelsblocker.core.domain.repository.UsageCounterRepository
@@ -10,6 +11,9 @@ import com.nakibul.hassan.reelsblocker.core.model.AppPreferences
 import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
 import com.nakibul.hassan.reelsblocker.core.model.DailyStats
 import com.nakibul.hassan.reelsblocker.core.model.PinAttempts
+import com.nakibul.hassan.reelsblocker.core.model.RulesCheckResult
+import com.nakibul.hassan.reelsblocker.core.model.RulesOrigin
+import com.nakibul.hassan.reelsblocker.core.model.RulesStatus
 import com.nakibul.hassan.reelsblocker.core.model.StatsDelta
 import com.nakibul.hassan.reelsblocker.core.model.UsageCounter
 import java.time.LocalDate
@@ -118,5 +122,25 @@ class FakePinRepository(pin: String? = null) : PinRepository {
     override suspend fun clear() {
         pinState.value = null
         attemptState.value = PinAttempts()
+    }
+}
+
+class FakeRulesUpdateRepository(
+    initial: RulesStatus = RulesStatus(version = 1, origin = RulesOrigin.BUNDLED),
+    var nextResult: RulesCheckResult = RulesCheckResult.UP_TO_DATE,
+    private val updatedVersion: Int = 2
+) : RulesUpdateRepository {
+    private val state = MutableStateFlow(initial)
+    var checks = 0
+        private set
+
+    override val status: Flow<RulesStatus> = state
+
+    override suspend fun checkForUpdate(): RulesCheckResult {
+        checks++
+        if (nextResult == RulesCheckResult.UPDATED) {
+            state.value = RulesStatus(updatedVersion, RulesOrigin.REMOTE, lastCheckedAt = 0L)
+        }
+        return nextResult
     }
 }

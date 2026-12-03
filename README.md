@@ -2,7 +2,8 @@
 
 **Take back your attention.** Reels Blocker closes YouTube Shorts the moment they open, in the
 YouTube app and in mobile browsers, while leaving normal YouTube videos alone. Everything runs on
-your phone: no account, no internet permission for detection, no data collection.
+your phone: no account, no data collection. The only network use is a daily download of signed
+detection rules, so blocking keeps working when YouTube changes its app.
 
 *Works with YouTube Shorts. Not affiliated with Google or YouTube.*
 
@@ -33,6 +34,8 @@ your phone: no account, no internet permission for detection, no data collection
 - **Protection alerts:** a notification if blocking stops (for example, the system killed the service).
 - **Liquid glass design:** charcoal and ember theme, light and dark, tablet and landscape layouts,
   text up to 200 %, "Reduce motion" and "Reduce transparency" options.
+- **Self-updating detection:** when YouTube changes its layout, new detection rules arrive within a day,
+  signed with an offline key and verified on the phone before use.
 - **Private by design:** detection happens on the device; screen content, URLs and titles are never stored or sent.
 
 ## Install on your phone

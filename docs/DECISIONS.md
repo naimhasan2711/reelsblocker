@@ -289,3 +289,19 @@ Selected and primary elements are orange-tinted glass; small shapes on glass (ic
 tracks, badges) are translucent (`GLASS_FILL_ALPHA` 10 %) instead of solid. Material dialogs stay
 solid: they must stand out from everything behind them. "Reduce transparency", or any element drawn
 outside a backdrop, falls back to a solid surface.
+
+### ADR-049 — Signed remote rule updates from GitHub (closes the P4 "remote rules" item)
+When YouTube changes its layout, detection can break until a new APK ships. Installed apps now fetch
+`rules/remote-rules.signed.json` from this repository's `main` branch (`raw.githubusercontent.com`) once a
+day on any network (WorkManager, 24 h, exponential backoff) and on demand from Settings. The envelope
+carries base64 rules JSON and an Ed25519 signature (Tink `Ed25519Verify`, works on API 26) over a
+context string plus the payload; the private key stays offline with the maintainer
+(`scripts/rules/sign_rules.py`), public keys live in `RulesPublicKeys` keyed by id for rotation. Accepted
+only if the signature verifies, `RuleSetValidator` passes, `minAppVersion` fits and the version is strictly
+newer (rollback protection); otherwise the active rules stay. The accepted envelope is stored in
+`noBackupFilesDir` and re-verified on start. Transport is a plain `HttpURLConnection` GET (no new HTTP
+dependency, no redirects, 15 s timeouts, 360 KB cap, HTTPS only, no identifiers sent). No certificate
+pinning: GitHub rotates certificates without notice, so pins would risk silently stopping updates, and
+integrity already comes from the signature, so a network attacker can at most withhold updates. The app
+now holds INTERNET for this single purpose; blocking never waits on the network. GitHub (or anyone who can
+push to `main`) controls availability but cannot forge rules without the offline key.

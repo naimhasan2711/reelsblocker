@@ -3,6 +3,8 @@ package com.nakibul.hassan.reelsblocker.core.domain.repository
 import com.nakibul.hassan.reelsblocker.core.model.AppPreferences
 import com.nakibul.hassan.reelsblocker.core.model.DailyStats
 import com.nakibul.hassan.reelsblocker.core.model.PinAttempts
+import com.nakibul.hassan.reelsblocker.core.model.RulesCheckResult
+import com.nakibul.hassan.reelsblocker.core.model.RulesStatus
 import com.nakibul.hassan.reelsblocker.core.model.StatsDelta
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
@@ -41,4 +43,12 @@ interface PinRepository {
     suspend fun updateAttempts(transform: (PinAttempts) -> PinAttempts)
 
     suspend fun clear()
+}
+
+/** Signed remote detection-rule updates (ADR-049). Blocking never waits on the network. */
+interface RulesUpdateRepository {
+    val status: Flow<RulesStatus>
+
+    /** Downloads, verifies and applies newer rules if there are any. Never throws. */
+    suspend fun checkForUpdate(): RulesCheckResult
 }

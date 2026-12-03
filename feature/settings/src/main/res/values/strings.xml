@@ -24,6 +24,13 @@
     <string name="feature_settings_notifications_off">Notifications are off for this app, so alerts can\'t be shown.</string>
     <string name="feature_settings_battery">Battery</string>
     <string name="feature_settings_battery_ok">No battery restrictions</string>
+    <string name="feature_settings_rules">Detection rules</string>
+    <string name="feature_settings_rules_bundled">Version %1$d, built in. Tap to check for updates</string>
+    <string name="feature_settings_rules_remote">Version %1$d, updated online. Tap to check again</string>
+    <string name="feature_settings_rules_checking">Checking for new rules…</string>
+    <string name="feature_settings_rules_updated">Updated to rules version %1$d</string>
+    <string name="feature_settings_rules_current">Rules are up to date</string>
+    <string name="feature_settings_rules_failed">Couldn\'t check for new rules. Try again later.</string>
     <string name="feature_settings_battery_restricted">Restricted: your phone may stop blocking in the background</string>
 
     <string name="feature_settings_samsung_title">Samsung Browser isn\'t covered</string>

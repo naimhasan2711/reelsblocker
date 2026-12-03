@@ -38,12 +38,12 @@ The overall Kover threshold (`reels.coverage.overallMin` in `gradle.properties`)
 | TalkBack walkthrough and RTL review on a device | P4 | |
 | `:benchmark` module (Macrobenchmark + Baseline Profiles) | P6 | |
 | Gradle dependency-analysis plugin | P4 | |
-| Certificate pins for `<<RULES_ENDPOINT>>` | P4 | Needs the real host |
+| Certificate pins for the rules host | — | Decided against (ADR-049): the Ed25519 signature provides integrity; pins would risk outages when GitHub rotates certificates |
 | Signed bundled rules (Ed25519) | P4 | `BundledRules` loads unsigned JSON from the engine's resources until then |
 | Firebase Crashlytics (opt-in) | P6 | No-op bindings until then (ADR-009) |
 | Store listing copy & screenshots | P6 | |
 | Battery-saver behaviour on an aggressive OEM phone (vivo) | P3 follow-up | Needs the vivo connected; watchdog + alert + OEM guidance are in place |
-| Remote signed rule updates | P4 | Skipped in P3 by decision; no endpoint yet |
+| Remote signed rule updates | **Done** | ADR-049: daily signed download from GitHub, verified with Ed25519 |
 | Compose test idling with the emergency dialog inside `HomeScreen` at w411dp | P4 | Dialog is tested standalone; investigate the harness interaction |
 
 ## Future (non-goals for v1)
