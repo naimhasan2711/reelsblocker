@@ -7,12 +7,6 @@ your phone: no account, no internet permission for detection, no data collection
 *Works with YouTube Shorts. Not affiliated with Google or YouTube.*
 
 <p align="center">
-  <a href="https://github.com/naimhasan2711/reelsblocker/releases/download/latest-apk/ReelsBlocker.apk">
-    <img src="https://img.shields.io/badge/Download-APK-FF8A1F?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" height="48">
-  </a>
-</p>
-
-<p align="center">
   <img src="docs/screenshots/home.png" width="19%" alt="Home">
   <img src="docs/screenshots/stats.png" width="19%" alt="Stats">
   <img src="docs/screenshots/lock.png" width="19%" alt="Lock and PIN">
@@ -35,16 +29,13 @@ your phone: no account, no internet permission for detection, no data collection
   text up to 200 %, "Reduce motion" and "Reduce transparency" options.
 - **Private by design:** detection happens on the device; screen content, URLs and titles are never stored or sent.
 
-## Install the APK
+## Install on your phone
 
-1. Tap **Download APK** above on your Android phone (Android 8.0 or newer).
-2. Open the downloaded `ReelsBlocker.apk` and allow installing from your browser if Android asks.
-3. Open Reels Blocker and follow the setup: it asks you to turn it on under
+1. Build and install the debug APK on a connected phone (Android 8.0 or newer) with
+   `./gradlew installDebug`, or build it with `./gradlew assembleDebug` and copy
+   `app/build/outputs/apk/debug/app-debug.apk` to the phone.
+2. Open Reels Blocker and follow the setup: it asks you to turn it on under
    **Settings > Accessibility**, which is how it sees when a Short opens and closes it.
-
-The APK is a test build, rebuilt automatically from `main` on every push
-([`apk.yml`](.github/workflows/apk.yml)). It's debug-signed, so it installs next to, not over, a
-future Play Store version.
 
 ## Requirements
 
@@ -61,7 +52,7 @@ Gradle itself comes from the wrapper (`./gradlew`, version pinned with a SHA-256
 ```bash
 ./gradlew assembleDebug          # debug APK (applicationId suffix .debug)
 ./gradlew installDebug           # install on a connected device / emulator
-./gradlew assembleRelease        # R8 full mode + resource shrinking; unsigned unless CI secrets are set
+./gradlew assembleRelease        # R8 full mode + resource shrinking; unsigned unless the upload-key environment variables are set
 ```
 
 ### Build variants
@@ -69,9 +60,9 @@ Gradle itself comes from the wrapper (`./gradlew`, version pinned with a SHA-256
 | Variant | Purpose |
 |---|---|
 | `debug` | Logcat logger, debug-only tools |
-| `release` | Minified, no logging, signed with the upload key from CI secrets only |
+| `release` | Minified, no logging, signed with the upload key from environment variables only |
 
-## Quality gates (same as CI)
+## Quality gates
 
 ```bash
 ./gradlew ktlintCheck detekt checkModuleGraph   # style, static analysis, architecture rules
@@ -102,9 +93,7 @@ docs/                Architecture, threat model, ADRs, compliance, release
 
 ## Release
 
-Tag `vX.Y.Z` → the `Release` workflow verifies, signs with the upload key from the protected
-`play-release` environment, uploads to the Play internal track, and attaches the R8 mapping and SBOM.
-Details: [`docs/RELEASE.md`](docs/RELEASE.md).
+Signing and Play upload steps: [`docs/RELEASE.md`](docs/RELEASE.md).
 
 ## Security & privacy
 
