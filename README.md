@@ -7,6 +7,12 @@ your phone: no account, no internet permission for detection, no data collection
 *Works with YouTube Shorts. Not affiliated with Google or YouTube.*
 
 <p align="center">
+  <a href="https://github.com/naimhasan2711/reelsblocker/raw/main/apk/ReelsBlocker.apk">
+    <img src="https://img.shields.io/badge/Download-APK-FF8A1F?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" height="48">
+  </a>
+</p>
+
+<p align="center">
   <img src="docs/screenshots/home.png" width="19%" alt="Home">
   <img src="docs/screenshots/stats.png" width="19%" alt="Stats">
   <img src="docs/screenshots/lock.png" width="19%" alt="Lock and PIN">
@@ -31,11 +37,15 @@ your phone: no account, no internet permission for detection, no data collection
 
 ## Install on your phone
 
-1. Build and install the debug APK on a connected phone (Android 8.0 or newer) with
-   `./gradlew installDebug`, or build it with `./gradlew assembleDebug` and copy
-   `app/build/outputs/apk/debug/app-debug.apk` to the phone.
-2. Open Reels Blocker and follow the setup: it asks you to turn it on under
+1. Tap **Download APK** above on your Android phone (Android 8.0 or newer), or grab
+   [`apk/ReelsBlocker.apk`](apk/ReelsBlocker.apk) from this repo.
+2. Open the downloaded file and allow installing from your browser or file manager if Android asks.
+3. Open Reels Blocker and follow the setup: it asks you to turn it on under
    **Settings > Accessibility**, which is how it sees when a Short opens and closes it.
+
+The APK is a debug-signed test build, not a Play Store build. To build it yourself, run
+`./gradlew assembleDebug` (output in `app/build/outputs/apk/debug/`) or `./gradlew installDebug`
+with a phone connected.
 
 ## Requirements
 
