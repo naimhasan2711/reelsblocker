@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -87,7 +88,10 @@ fun GlassBackdrop(
                     }
                 }
         )
-        CompositionLocalProvider(LocalBackdropGlass provides backdrop) { content() }
+        CompositionLocalProvider(
+            LocalBackdropGlass provides backdrop,
+            LocalContentColor provides colors.onBackground
+        ) { content() }
     }
 }
 
@@ -192,3 +196,6 @@ private const val SPECULAR = 0.9f
 
 /** Fill for small shapes sitting on glass (icon circles, ring tracks): translucent, never solid. */
 const val GLASS_FILL_ALPHA = 0.1f
+
+/** Orange accent circle on glass (icon badges): tinted, never a solid dark fill. */
+const val GLASS_ACCENT_ALPHA = 0.18f

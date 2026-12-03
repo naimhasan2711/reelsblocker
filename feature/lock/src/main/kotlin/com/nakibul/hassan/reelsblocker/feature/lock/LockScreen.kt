@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.GLASS_ACCENT_ALPHA
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.IconBadge
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.PrimaryButton
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ProgressRing
@@ -85,6 +86,7 @@ fun LockScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             ReelsTopBar(
                 stringResource(R.string.feature_lock_title),
@@ -132,7 +134,7 @@ private fun CardHeader(
 ) {
     val colors = MaterialTheme.colorScheme
     Row(horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)) {
-        IconBadge(icon = icon, container = colors.primaryContainer, content = colors.onPrimaryContainer)
+        IconBadge(icon = icon, container = colors.primary.copy(alpha = GLASS_ACCENT_ALPHA), content = colors.primary)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.xxs)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
             Text(body, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
@@ -161,8 +163,8 @@ private fun CommitmentCard(
                 ) {
                     IconBadge(
                         icon = ReelsIcons.Lock,
-                        container = MaterialTheme.colorScheme.primaryContainer,
-                        content = MaterialTheme.colorScheme.onPrimaryContainer,
+                        container = MaterialTheme.colorScheme.primary.copy(alpha = GLASS_ACCENT_ALPHA),
+                        content = MaterialTheme.colorScheme.primary,
                         size = ReelsSizes.badgeLarge
                     )
                 }
@@ -320,6 +322,7 @@ private fun PinSetupScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             ReelsTopBar(
                 title = stringResource(R.string.feature_lock_setup_title),

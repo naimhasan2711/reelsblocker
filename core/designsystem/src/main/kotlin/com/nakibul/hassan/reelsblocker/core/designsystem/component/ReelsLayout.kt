@@ -359,8 +359,8 @@ fun HeroIcon(
     val colors = MaterialTheme.colorScheme
     IconBadge(
         icon = icon,
-        container = colors.primaryContainer,
-        content = colors.onPrimaryContainer,
+        container = colors.primary.copy(alpha = GLASS_ACCENT_ALPHA),
+        content = colors.primary,
         size = ReelsSizes.heroRing / 2,
         modifier = modifier
     )

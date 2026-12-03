@@ -112,7 +112,11 @@ fun OnboardingScreen(
 ) {
     val motion = ReelsTokens.motion
     val progress by animateFloatAsState((state.page + 1f) / state.pages.size, label = "progress")
-    Surface(modifier = modifier.fillMaxSize(), color = Color.Transparent) {
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground
+    ) {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = ReelsTokens.spacing.xl).readableWidth()
         ) {

@@ -83,6 +83,7 @@ fun ScheduleScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             ReelsTopBar(
                 stringResource(R.string.feature_schedule_title),

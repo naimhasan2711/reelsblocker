@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.nakibul.hassan.reelsblocker.blocker.service.R
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.GLASS_ACCENT_ALPHA
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.GlassBackdrop
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.IconBadge
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.PrimaryButton
@@ -105,8 +106,8 @@ private fun BlockedOverlayLayout(
                 ProgressRing(progress = 1f, color = colors.primary, size = ReelsSizes.heroRing) {
                     IconBadge(
                         icon = ReelsIcons.Lock,
-                        container = colors.primaryContainer,
-                        content = colors.onPrimaryContainer,
+                        container = colors.primary.copy(alpha = GLASS_ACCENT_ALPHA),
+                        content = colors.primary,
                         size = ReelsSizes.heroRing / 2
                     )
                 }

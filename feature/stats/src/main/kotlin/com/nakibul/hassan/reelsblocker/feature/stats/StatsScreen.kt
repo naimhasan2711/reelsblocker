@@ -69,7 +69,11 @@ fun StatsScreen(
     onEvent: (StatsEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(modifier = modifier.fillMaxSize(), color = Color.Transparent) {
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground
+    ) {
         Column(
             modifier =
                 Modifier
