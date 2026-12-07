@@ -1,10 +1,12 @@
 package com.nakibul.hassan.reelsblocker.feature.settings
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.domain.auth.AuthSession
@@ -166,9 +168,9 @@ class SettingsTest {
         compose.onNodeWithText("Restricted", substring = true).performScrollTo().performClick()
         compose.onNodeWithText("On vivo", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Samsung Browser isn't covered").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Reduce motion").performScrollTo().performClick()
-        compose.onNodeWithText("Wallpaper colors").performScrollTo().performClick()
-        compose.onNodeWithText("Reduce transparency").performScrollTo().performClick()
+        compose.onNodeWithText("Reduce motion").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("Wallpaper colors").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("Reduce transparency").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithText("Version 1.2.3").performScrollTo().assertIsDisplayed()
         assertEquals(listOf("schedules", "lock", "notifications", "battery"), opened)
         assertTrue(SettingsEvent.ShowLicenses(false) in events)

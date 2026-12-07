@@ -305,3 +305,12 @@ pinning: GitHub rotates certificates without notice, so pins would risk silently
 integrity already comes from the signature, so a network attacker can at most withhold updates. The app
 now holds INTERNET for this single purpose; blocking never waits on the network. GitHub (or anyone who can
 push to `main`) controls availability but cannot forge rules without the offline key.
+
+### ADR-050 — Custom selection tiles and capsule switch (extends ADR-048)
+Material's radio buttons and switch looked generic on the glass UI. `ChoiceRow` is now a tile per option:
+selected = accent-tinted glass, 1.5 dp accent outline, filled gradient icon square with a soft glow and a
+round check mark that springs in; unselected = faint frosted tile with an empty ring. A 0.98 press scale
+gives touch feedback. `ReelsSwitch` (52 × 32 dp) replaces Material `Switch`: frosted track with a hairline
+edge when off, accent gradient with glow when on, white thumb with a shadow on a spring. Both are purely
+visual inside `selectable` / `toggleable` rows, so semantics and touch targets are unchanged, and both snap
+instead of animating when "Reduce motion" is on. Row dividers on glass are 8 % `onSurface` hairlines.

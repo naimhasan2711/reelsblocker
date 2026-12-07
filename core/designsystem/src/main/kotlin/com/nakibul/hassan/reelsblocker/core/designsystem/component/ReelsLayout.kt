@@ -24,14 +24,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -239,7 +237,10 @@ fun SettingsRow(
     }
 }
 
-/** On/off row; the whole row toggles and is announced as a switch. */
+/**
+ * On/off row. Only the switch takes taps; the row groups its text with the switch so screen readers
+ * announce "title, switch, on" as one item.
+ */
 @Composable
 fun SwitchRow(
     title: String,
@@ -251,12 +252,12 @@ fun SwitchRow(
     enabled: Boolean = true
 ) {
     RowFrame(
-        modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
+        modifier.switchRowSemantics(checked, enabled, onCheckedChange),
         icon,
         title,
         subtitle
     ) {
-        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+        ReelsSwitch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
     }
 }
 

@@ -3,12 +3,14 @@ package com.nakibul.hassan.reelsblocker.feature.home
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.model.BlockMode
@@ -137,7 +139,10 @@ class HomeScreenTest {
                 health = ProtectionHealth(serviceEnabled = true, serviceRunning = true)
             )
         compose.onNodeWithText("Shorts are blocked").assertIsDisplayed()
-        compose.onNodeWithText("Block Shorts").performClick()
+        // Tapping the label does nothing: only the switch takes taps.
+        compose.onNodeWithText("Block Shorts", useUnmergedTree = true).performClick()
+        assertTrue(events.none { it is HomeEvent.SetEnabled })
+        compose.onNodeWithText("Block Shorts").performSemanticsAction(SemanticsActions.OnClick)
         assertTrue(HomeEvent.SetEnabled(false) in events)
     }
 

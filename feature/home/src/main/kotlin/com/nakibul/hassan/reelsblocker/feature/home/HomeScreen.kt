@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -32,8 +31,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,7 +48,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -70,6 +66,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsChip
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSizes
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSwitch
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.RollingText
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.SectionHeader
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.StatusBanner
@@ -79,6 +76,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.ValueStepper
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.breathing
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.formatCountdown
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.readableWidth
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.switchRowSemantics
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.tabularFigures
@@ -506,7 +504,7 @@ private fun MasterSwitchRow(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = ReelsTokens.spacing.minTouchTarget)
-                .toggleable(value = enabled, role = Role.Switch, onValueChange = { onEvent(HomeEvent.SetEnabled(it)) })
+                .switchRowSemantics(enabled) { onEvent(HomeEvent.SetEnabled(it)) }
                 .semantics { stateDescription = status },
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -516,22 +514,7 @@ private fun MasterSwitchRow(
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
         )
-        Switch(
-            checked = enabled,
-            onCheckedChange = null,
-            thumbContent =
-                if (enabled) {
-                    {
-                        Icon(
-                            painterResource(ReelsIcons.Check),
-                            contentDescription = null,
-                            modifier = Modifier.size(SwitchDefaults.IconSize)
-                        )
-                    }
-                } else {
-                    null
-                }
-        )
+        ReelsSwitch(checked = enabled, onCheckedChange = { onEvent(HomeEvent.SetEnabled(it)) })
     }
 }
 
@@ -623,7 +606,7 @@ private fun ModeCard(
             )
         )
     ReelsCard {
-        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.xs)) {
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)) {
             options.forEach { option ->
                 ChoiceRow(
                     title = stringResource(option.title),
@@ -658,7 +641,7 @@ private fun ModeSettings(
             }
             SectionHeader(stringResource(R.string.feature_home_on_limit_label))
             ReelsCard {
-                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.xs)) {
+                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)) {
                     ChoiceRow(
                         title = stringResource(R.string.feature_home_on_limit_lock_all),
                         description = stringResource(R.string.feature_home_on_limit_lock_all_desc),

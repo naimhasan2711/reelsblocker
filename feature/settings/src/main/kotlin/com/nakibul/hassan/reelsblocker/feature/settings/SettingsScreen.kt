@@ -201,7 +201,7 @@ private fun Section(
 }
 
 @Composable
-private fun RowDivider() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+private fun RowDivider() = HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
 
 @Composable
 private fun ProtectionSection(

@@ -16,15 +16,12 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -389,48 +386,6 @@ private fun StepButton(
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(ReelsSizes.icon)
         )
-    }
-}
-
-/**
- * One choice in a single-choice list: optional leading badge, title, supporting text and a radio
- * button. The whole row is the touch target and is announced as a radio button.
- */
-@Composable
-fun ChoiceRow(
-    title: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    description: String? = null,
-    @DrawableRes icon: Int? = null
-) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .heightIn(min = ReelsTokens.spacing.minTouchTarget)
-                .clip(MaterialTheme.shapes.medium)
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-                .padding(vertical = ReelsTokens.spacing.sm, horizontal = ReelsTokens.spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)
-    ) {
-        if (icon != null) {
-            IconBadge(
-                icon = icon,
-                container = if (selected) colors.primary else colors.onSurface.copy(alpha = GLASS_FILL_ALPHA),
-                content = if (selected) colors.onPrimary else colors.onSurfaceVariant
-            )
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.xxs)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-            if (description != null) {
-                Text(description, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-            }
-        }
-        RadioButton(selected = selected, onClick = null)
     }
 }
 

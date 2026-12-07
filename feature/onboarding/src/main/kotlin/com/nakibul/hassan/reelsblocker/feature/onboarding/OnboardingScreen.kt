@@ -382,7 +382,7 @@ private fun ModePage(
         body = stringResource(R.string.feature_onboarding_mode_body),
         content = {
             ReelsCard {
-                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.xs)) {
+                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)) {
                     ModeChoice(
                         StartMode.AllShorts,
                         ReelsIcons.Block,

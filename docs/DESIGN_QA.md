@@ -46,6 +46,7 @@ both themes. Add a pair there whenever a new text color is introduced.
 | Piece | Rule |
 |---|---|
 | Glass (`GlassState.kt`, ADR-047/048) | Every element over an ember-orb backdrop: dock (18 dp frost), cards, banners, buttons, chips, segmented control, PIN keys and top bars (22 dp frost). Selected/primary elements are orange glass; icon circles and ring tracks are 10 % translucent. Dialogs stay solid. Android 13+ full optics, older versions blur and tint, solid with "Reduce transparency" |
+| Controls (`ReelsControls.kt`, ADR-050) | Choice tiles with check mark and gradient icon square; capsule `ReelsSwitch` with frosted off track and glowing on track; both snap with "Reduce motion" |
 | Window classes (`Adaptive.kt`, ADR-043) | < 600 dp: bottom glass bar. ≥ 600 dp or height < 480 dp: navigation rail. ≥ 840 dp: two-pane Home, four-up Stats totals |
 | Reading width | Single-column screens capped at 640 dp, centred (`Modifier.readableWidth()`) |
 | Large text | Values shrink to fit instead of truncating (`StatTile`), paired buttons stack above 130 % font scale |
