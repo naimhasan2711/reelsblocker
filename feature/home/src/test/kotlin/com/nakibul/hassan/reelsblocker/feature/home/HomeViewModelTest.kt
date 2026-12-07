@@ -11,6 +11,7 @@ import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObserveBlockingStateU
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObservePolicyUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObserveProtectionHealthUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.SetBlockModeUseCase
+import com.nakibul.hassan.reelsblocker.core.domain.usecase.SetPlatformBlockedUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.TurnProtectionOffUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.TurnProtectionOnUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.VerifyPinUseCase
@@ -68,6 +69,7 @@ class HomeViewModelTest {
             turnOn = TurnProtectionOnUseCase(policies, clock),
             turnOff = TurnProtectionOffUseCase(policies, guard),
             setMode = SetBlockModeUseCase(policies, guard),
+            setPlatform = SetPlatformBlockedUseCase(policies, guard),
             emergencyUnlock = EmergencyUnlockUseCase(policies, counters, UsageCounterReducer(clock), guard),
             session = session,
             gate = PinGate(VerifyPinUseCase(pins, clock, session))

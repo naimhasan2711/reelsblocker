@@ -12,6 +12,7 @@ import com.nakibul.hassan.reelsblocker.core.domain.repository.StatsRepository
 import com.nakibul.hassan.reelsblocker.core.model.AppPreferences
 import com.nakibul.hassan.reelsblocker.core.model.DailyStats
 import com.nakibul.hassan.reelsblocker.core.model.PinAttempts
+import com.nakibul.hassan.reelsblocker.core.model.PlatformShare
 import com.nakibul.hassan.reelsblocker.core.model.StatsDelta
 import com.nakibul.hassan.reelsblocker.core.security.PinHash
 import com.nakibul.hassan.reelsblocker.core.security.PinHasher
@@ -48,7 +49,10 @@ constructor(private val dao: DailyStatsDao) : StatsRepository {
             shortsWatched = delta.shortsWatched,
             watchTimeMillis = delta.watchTime.toMillis(),
             shortsBlocked = delta.shortsBlocked,
-            locks = delta.locks
+            locks = delta.locks,
+            instagramWatched = delta.instagram.watched,
+            instagramWatchTimeMillis = delta.instagram.watchTime.toMillis(),
+            instagramBlocked = delta.instagram.blocked
         )
     )
 
@@ -57,7 +61,15 @@ constructor(private val dao: DailyStatsDao) : StatsRepository {
     /** A row with an unreadable date (only possible through tampering) is skipped, not fatal. */
     private fun DailyStatsEntity.toModelOrNull(): DailyStats? =
         runCatching { LocalDate.parse(date) }.getOrNull()?.let {
-            DailyStats(it, shortsWatched, Duration.ofMillis(watchTimeMillis), shortsBlocked, locks)
+            DailyStats(
+                date = it,
+                shortsWatched = shortsWatched,
+                watchTime = Duration.ofMillis(watchTimeMillis),
+                shortsBlocked = shortsBlocked,
+                locks = locks,
+                instagram =
+                    PlatformShare(instagramWatched, Duration.ofMillis(instagramWatchTimeMillis), instagramBlocked)
+            )
         }
 }
 

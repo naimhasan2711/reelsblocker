@@ -72,6 +72,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.SectionHeader
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.StatusBanner
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.StatusPill
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.StatusTone
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.SwitchRow
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ValueStepper
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.breathing
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.formatCountdown
@@ -85,6 +86,7 @@ import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
 import com.nakibul.hassan.reelsblocker.core.model.LimitAction
 import com.nakibul.hassan.reelsblocker.core.model.ProtectionHealth
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import com.nakibul.hassan.reelsblocker.core.ui.ObserveAsEffects
 import com.nakibul.hassan.reelsblocker.core.ui.PinPromptDialog
 import com.nakibul.hassan.reelsblocker.core.ui.R as UiR
@@ -197,6 +199,8 @@ private fun SettingsColumn(
     state: HomeUiState,
     onEvent: (HomeEvent) -> Unit
 ) {
+    SectionHeader(stringResource(R.string.feature_home_apps_label))
+    AppsCard(state.policy.platforms, onEvent)
     SectionHeader(stringResource(R.string.feature_home_mode_label))
     ModeCard(state.modeKind, onEvent)
     ModeSettings(state.policy.mode, onEvent)
@@ -304,7 +308,10 @@ private data class HeroVisual(
 )
 
 @Composable
-private fun heroVisual(state: BlockingState): HeroVisual {
+private fun heroVisual(
+    state: BlockingState,
+    platforms: Set<ShortsPlatform>
+): HeroVisual {
     val colors = MaterialTheme.colorScheme
     val semantic = ReelsTokens.semanticColors
     return when (state) {
@@ -347,7 +354,13 @@ private fun heroVisual(state: BlockingState): HeroVisual {
                 ReelsIcons.Shield,
                 null,
                 null,
-                stringResource(R.string.feature_home_hero_all)
+                stringResource(
+                    when (platforms) {
+                        setOf(ShortsPlatform.YouTube) -> R.string.feature_home_hero_all_youtube
+                        setOf(ShortsPlatform.Instagram) -> R.string.feature_home_hero_all_instagram
+                        else -> R.string.feature_home_hero_all
+                    }
+                )
             )
 
         is BlockingState.Active.Counting -> {
@@ -444,7 +457,7 @@ private fun HeroCard(
                 stringResource(R.string.feature_home_hero_not_working)
             )
         } else {
-            heroVisual(state.state)
+            heroVisual(state.state, state.policy.platforms)
         }
     val status = if (notWorking) stringResource(R.string.feature_home_status_not_working) else statusText(state.state)
     val colors = MaterialTheme.colorScheme
@@ -578,6 +591,41 @@ private fun statusText(state: BlockingState): String =
         is BlockingState.LockedOut ->
             stringResource(R.string.feature_home_status_locked, formatCountdown(rememberCountdown(state.remaining)))
     }
+
+/** Which apps are blocked (ADR-052). The last switched-on app can't be turned off here. */
+@Composable
+private fun AppsCard(
+    platforms: Set<ShortsPlatform>,
+    onEvent: (HomeEvent) -> Unit
+) {
+    val apps =
+        listOf(
+            Triple(ShortsPlatform.YouTube, R.string.feature_home_app_youtube, ReelsIcons.PlayVideo),
+            Triple(ShortsPlatform.Instagram, R.string.feature_home_app_instagram, ReelsIcons.Camera)
+        )
+    ReelsCard {
+        apps.forEachIndexed { index, (platform, title, icon) ->
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = DIVIDER_ALPHA))
+            val checked = platform in platforms
+            val last = checked && platforms.size == 1
+            SwitchRow(
+                title = stringResource(title),
+                subtitle =
+                    stringResource(
+                        when {
+                            last -> R.string.feature_home_app_last
+                            platform == ShortsPlatform.YouTube -> R.string.feature_home_app_youtube_desc
+                            else -> R.string.feature_home_app_instagram_desc
+                        }
+                    ),
+                icon = icon,
+                checked = checked,
+                enabled = !last,
+                onCheckedChange = { onEvent(HomeEvent.SetPlatform(platform, it)) }
+            )
+        }
+    }
+}
 
 @Composable
 private fun ModeCard(
@@ -788,6 +836,7 @@ private const val TWO_PANE_MAX_WIDTH = 1100
 private const val EMERGENCY_WAIT_SECONDS = 10
 private const val ONE_SECOND_MS = 1_000L
 private const val MINUTES_PER_HOUR = 60
+private const val DIVIDER_ALPHA = 0.08f
 
 @Preview(name = "Dark", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
 @Preview(name = "Light")

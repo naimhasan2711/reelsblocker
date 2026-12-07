@@ -55,6 +55,22 @@ YouTube host, the detector checks the page's HTML element ids for Shorts-only id
 video page has none of them). Only ids are compared, never page text (ADR-046). Firefox 160+ draws its
 toolbar with Jetpack Compose, so its address bar is found by test tag (`urlBarTags`).
 
+### Instagram Reels (ADR-051) — Instagram 457.0.0.55.73 (2026-12-07, vivo)
+
+| Id | Where | Weight |
+|---|---|---|
+| `clips_viewer_view_pager` | the vertical Reels pager; also the feed container for swipe counting | 1.0 |
+| `root_clips_layout` | Reels screen root | 0.8 |
+| `clips_viewer_container` | Reels screen container | 0.8 |
+| `clips_video_container` | the playing Reel | 0.4 |
+
+Threshold 0.8. None of these ids exist on the home feed, Stories, DMs or profiles. Stories use
+`reel_*` ids inside Instagram, so no `reel` id is used for Instagram. The fingerprint is the author
+button's description (`clips_author_username`, WEAK, hashed in memory), so two Reels in a row by the same
+author count once unless a pager swipe is seen. In browsers, `instagram.com/reel/ID` and `/reels/` are
+Reels (`instagram.shortsPathPrefixes`). Instagram has no `webShortsIds` yet, so Edge and Samsung Browser,
+which show only the host, can't block Reels.
+
 ## 2. Rule schema
 
 ```jsonc
@@ -89,9 +105,10 @@ close descendant contains `contains`, case-insensitive). Short ids expand to `<p
 | Document size | ≤ 256 KB |
 | Targets / signals per target | ≤ 64 / ≤ 16 |
 | Signal weight / threshold | (0, 1] / (0, sum of weights] |
-| `APP` targets | package must have a `youtube` segment (e.g. `app.revanced.android.youtube`) |
+| `APP` targets | package must have a `youtube` segment (e.g. `app.revanced.android.youtube`) or be exactly `com.instagram.android` |
 | View ids | `[a-zA-Z][a-zA-Z0-9_]*`, or a full id of the target's *own* package |
 | YouTube hosts | only `youtube.com`, `youtu.be`, `youtube-nocookie.com` |
+| Instagram hosts | only `instagram.com` (optional `instagram` rule) |
 | Regex | ≤ 256 chars; no backreferences, lookaround, atomic groups, possessive or nested quantifiers; input capped at 2 KB; only consulted for YouTube hosts |
 | Fingerprint `keepLastNumbers` | 1–4 |
 

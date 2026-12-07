@@ -1,10 +1,14 @@
 {
-  "version": 2,
-  "minAppVersion": 1,
+  "version": 3,
+  "minAppVersion": 2000,
   "youtube": {
     "hostSuffixes": ["youtube.com", "youtube-nocookie.com"],
     "shortsPathPrefixes": ["/shorts/", "/shorts"],
     "webShortsIds": ["player-shorts-container", "shorts-video", "shorts-moveable-container"]
+  },
+  "instagram": {
+    "hostSuffixes": ["instagram.com"],
+    "shortsPathPrefixes": ["/reel/", "/reels/"]
   },
   "targets": [
     {
@@ -26,6 +30,23 @@
         "strength": "WEAK"
       },
       "feedViewIds": ["reel_recycler", "reel_player_underlay"]
+    },
+    {
+      "type": "APP",
+      "package": "com.instagram.android",
+      "signals": [
+        { "kind": "VIEW_ID", "value": "clips_viewer_view_pager", "weight": 1.0 },
+        { "kind": "VIEW_ID", "value": "root_clips_layout", "weight": 0.8 },
+        { "kind": "VIEW_ID", "value": "clips_viewer_container", "weight": 0.8 },
+        { "kind": "VIEW_ID", "value": "clips_video_container", "weight": 0.4 }
+      ],
+      "threshold": 0.8,
+      "fingerprint": {
+        "viewId": "clips_author_username",
+        "source": "CONTENT_DESC",
+        "strength": "WEAK"
+      },
+      "feedViewIds": ["clips_viewer_view_pager"]
     },
     { "type": "BROWSER", "package": "com.android.chrome", "urlBarIds": ["url_bar"] },
     { "type": "BROWSER", "package": "com.brave.browser", "urlBarIds": ["url_bar"] },

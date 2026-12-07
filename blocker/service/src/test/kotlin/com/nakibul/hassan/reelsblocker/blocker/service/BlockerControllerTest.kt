@@ -19,11 +19,13 @@ import com.nakibul.hassan.reelsblocker.core.domain.time.TrustedClock
 import com.nakibul.hassan.reelsblocker.core.domain.usage.UsageCounterReducer
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.CheckpointDeadlinesUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObserveBlockingStateUseCase
+import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObservePolicyUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.RecordStatsUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.RecordUsageEventUseCase
 import com.nakibul.hassan.reelsblocker.core.model.BlockMode
 import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import com.nakibul.hassan.reelsblocker.core.testing.FakePolicyRepository
 import com.nakibul.hassan.reelsblocker.core.testing.FakeStatsRepository
 import com.nakibul.hassan.reelsblocker.core.testing.FakeTimeChangeSignal
@@ -99,6 +101,7 @@ class BlockerControllerTest {
                 timeChanges,
                 BlockingStateCalculator(clock, reducer)
             ),
+            observePolicy = ObservePolicyUseCase(policies),
             rules =
                 object : RuleSetSource {
                     override val rules = this@BlockerControllerTest.rules
@@ -137,6 +140,16 @@ class BlockerControllerTest {
                 fullViewId: String,
                 source: TextSource
             ) = if (fullViewId == "$chrome:id/url_bar") "m.youtube.com/shorts/$id" else null
+        }
+
+    private fun chromeUrl(url: String): ScreenQuery =
+        object : ScreenQuery {
+            override fun hasViewId(fullViewId: String) = false
+
+            override fun readText(
+                fullViewId: String,
+                source: TextSource
+            ) = if (fullViewId == "$chrome:id/url_bar") url else null
         }
 
     private fun BlockerController.windowChanged(pkg: String) = onEvent(RawEvent(pkg, EventKind.WINDOW_STATE_CHANGED))
@@ -220,6 +233,56 @@ class BlockerControllerTest {
             val day = stats.days.values.single()
             assertEquals(2, day.shortsWatched)
             assertEquals(1, day.locks)
+            controller.stop()
+        }
+
+    @Test
+    fun `shorts and reels share one limit and stats keep the instagram part`() =
+        runTest {
+            policies.update {
+                BlockingPolicy(enabled = true, mode = BlockMode.ShortsLimit(limit = 2, minWatch = Duration.ZERO))
+            }
+            val controller = controller()
+            controller.start(host)
+            runCurrent()
+            listOf("m.youtube.com/shorts/a", "www.instagram.com/reel/b/", "www.instagram.com/reel/c/").forEach { url ->
+                pass(1_000)
+                host.screens[chrome] = chromeUrl(url)
+                controller.windowChanged(chrome)
+                runCurrent()
+            }
+            val day = stats.days.values.single()
+            assertEquals(2, day.shortsWatched)
+            assertEquals(1, day.instagram.watched)
+            // The third video, a Reel, hits the shared limit: it is closed, Instagram isn't locked.
+            assertEquals(BlockDecision(BlockAction.Back, BlockReason.LimitReached), host.performed.single())
+            assertTrue(controller.state is BlockingState.LockedOut)
+            controller.stop()
+        }
+
+    @Test
+    fun `a switched-off app is neither blocked nor watched`() =
+        runTest {
+            policies.update { BlockingPolicy(enabled = true, platforms = setOf(ShortsPlatform.YouTube)) }
+            val controller = controller()
+            controller.start(host)
+            runCurrent()
+            assertTrue("com.instagram.android" !in host.targets)
+            assertTrue(chrome in host.targets)
+            host.screens[chrome] = chromeUrl("www.instagram.com/reel/b/")
+            controller.windowChanged(chrome)
+            runCurrent()
+            assertTrue(host.performed.isEmpty())
+            // YouTube is still blocked in the same browser.
+            pass(1_000)
+            host.screens[chrome] = chromeShort("a")
+            controller.windowChanged(chrome)
+            runCurrent()
+            assertEquals(BlockAction.Back, host.performed.single().action)
+            // Switching Instagram back on starts watching its app again.
+            policies.update { it.copy(platforms = ShortsPlatform.entries.toSet()) }
+            runCurrent()
+            assertTrue("com.instagram.android" in host.targets)
             controller.stop()
         }
 

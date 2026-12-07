@@ -14,6 +14,7 @@ import com.nakibul.hassan.reelsblocker.blocker.engine.screen.ScreenQuery
 import com.nakibul.hassan.reelsblocker.blocker.engine.track.ShortsSessionTracker
 import com.nakibul.hassan.reelsblocker.blocker.engine.track.TrackerEvent
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import com.nakibul.hassan.reelsblocker.core.model.UsageEvent
 import java.time.Duration
 
@@ -32,6 +33,8 @@ data class EngineOutput(
         val NONE = EngineOutput()
     }
 }
+
+private val ALL_PLATFORMS: Set<ShortsPlatform> = ShortsPlatform.entries.toSet()
 
 /**
  * Facade over detection, Shorts counting and action decisions (brief §3.2). The service calls
@@ -53,7 +56,9 @@ class BlockerEngine(
     fun onEvent(
         event: ScreenEvent,
         query: ScreenQuery,
-        state: BlockingState
+        state: BlockingState,
+        /** Apps the user blocks (ADR-052); the others' Shorts/Reels are treated as ordinary screens. */
+        platforms: Set<ShortsPlatform> = ALL_PLATFORMS
     ): EngineOutput {
         // Cheap path (acceptance criterion 4): no screen queries unless blocking can happen.
         if (state == BlockingState.Off || state == BlockingState.OutsideSchedule || state is BlockingState.Pending) {
@@ -61,7 +66,7 @@ class BlockerEngine(
             return EngineOutput.NONE
         }
         if (!throttle.allow(event)) return EngineOutput.NONE
-        val result = detection.evaluate(event.packageName, query) ?: return EngineOutput.NONE
+        val result = detection.evaluate(event.packageName, query)?.onlyFor(platforms) ?: return EngineOutput.NONE
 
         val usage = translate(track(event, result, state), state, event.packageName)
         val decided = decider.decide(state, event.packageName, result, usage.limitTriggered, event.at)
@@ -110,6 +115,14 @@ class BlockerEngine(
         }
         return Translation(usage, health, limitTriggered)
     }
+
+    /** A switched-off app's Short is just a screen: not counted, not blocked, never locked. */
+    private fun Detection.onlyFor(platforms: Set<ShortsPlatform>): Detection =
+        if (platform == null || platform in platforms) {
+            this
+        } else {
+            copy(isShort = false, isYouTubeSurface = false, fingerprint = null, fingerprintExpected = false)
+        }
 
     /** Installs newer rules without losing session state. */
     fun updateRules(ruleSet: DetectionRuleSet) {

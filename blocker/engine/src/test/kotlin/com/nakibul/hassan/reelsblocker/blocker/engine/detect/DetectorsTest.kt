@@ -9,7 +9,7 @@ import com.nakibul.hassan.reelsblocker.blocker.engine.rules.FingerprintTransform
 import com.nakibul.hassan.reelsblocker.blocker.engine.rules.Signal
 import com.nakibul.hassan.reelsblocker.blocker.engine.rules.SignalKind
 import com.nakibul.hassan.reelsblocker.blocker.engine.rules.TextSource
-import com.nakibul.hassan.reelsblocker.blocker.engine.url.YouTubeUrlMatcher
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import com.nakibul.hassan.reelsblocker.core.testing.FakeScreenQuery
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test
 
 class DetectorsTest {
     private val pkg = "com.google.android.youtube"
-    private val context = DetectionContext(YouTubeUrlMatcher(BundledRules.load().youtube), ShortFingerprinter())
+    private val context = DetectionContext(DetectionEngine.siteMatchers(BundledRules.load()), ShortFingerprinter())
 
     private fun id(short: String) = "$pkg:id/$short"
 
@@ -126,8 +126,9 @@ class DetectorsTest {
         assertNull(
             BrowserUrlDetector.detect(browser, FakeScreenQuery(editableTexts = listOf("search the web")), context)
         )
-        assertTrue(looksLikeYouTube("https://YOUTU.be/abc"))
-        assertFalse(looksLikeYouTube("example.com"))
+        assertTrue(looksLikeShortsSite("https://YOUTU.be/abc"))
+        assertTrue(looksLikeShortsSite("instagram.com/reel/abc"))
+        assertFalse(looksLikeShortsSite("example.com"))
     }
 
     @Test
@@ -189,5 +190,51 @@ class DetectorsTest {
             isBareHost("m.youtube.com") && isBareHost("\u200Eyoutube.com") && isBareHost("https://m.youtube.com")
         )
         assertFalse(isBareHost("m.youtube.com/shorts/x") || isBareHost("youtube.com?x=1") || isBareHost(""))
+    }
+
+    @Test
+    fun `instagram reels in a browser are shorts tagged with the instagram platform`() {
+        val browser = BrowserTarget("com.android.chrome", listOf("url_bar"))
+        fun detect(url: String) =
+            checkNotNull(
+                BrowserUrlDetector.detect(
+                    browser,
+                    FakeScreenQuery(texts = mapOf("com.android.chrome:id/url_bar" to url)),
+                    context
+                )
+            )
+        val reel = detect("https://www.instagram.com/reel/C1a2B3c4D5e/?igsh=x")
+        assertTrue(reel.isShort)
+        assertFalse(reel.isYouTubeSurface)
+        assertEquals(ShortsPlatform.Instagram, reel.platform)
+        assertNotNull(reel.fingerprint)
+        assertTrue(detect("instagram.com/reels/").isShort)
+        assertTrue(detect("m.instagram.com/reels").isShort)
+        // The feed, a profile named like the tab, and Stories stay usable.
+        assertFalse(detect("instagram.com/").isShort)
+        assertFalse(detect("instagram.com/reelsfan/").isShort)
+        assertFalse(detect("instagram.com/stories/someone/123/").isShort)
+        assertEquals(ShortsPlatform.YouTube, detect("m.youtube.com/shorts/abc").platform)
+        // Look-alike hosts are not Instagram.
+        assertNull(detect("instagram.com.evil.example/reel/abc").platform)
+    }
+
+    @Test
+    fun `the instagram reels viewer is a short but never a youtube surface`() {
+        val rules = BundledRules.load()
+        val ig = "com.instagram.android"
+        val instagram = checkNotNull(rules.targetFor(ig))
+        val viewer =
+            FakeScreenQuery(
+                viewIds = setOf("$ig:id/clips_viewer_view_pager", "$ig:id/root_clips_layout"),
+                descriptions = mapOf("$ig:id/clips_author_username" to "someone")
+            )
+        val reels = checkNotNull(AppScreenDetector.detect(instagram, viewer, context))
+        assertTrue(reels.isShort)
+        assertFalse(reels.isYouTubeSurface)
+        assertEquals(ShortsPlatform.Instagram, reels.platform)
+        val feed =
+            FakeScreenQuery(viewIds = setOf("$ig:id/feed_tab", "$ig:id/reels_tray_container", "$ig:id/clips_tab"))
+        assertFalse(checkNotNull(AppScreenDetector.detect(instagram, feed, context)).isShort)
     }
 }

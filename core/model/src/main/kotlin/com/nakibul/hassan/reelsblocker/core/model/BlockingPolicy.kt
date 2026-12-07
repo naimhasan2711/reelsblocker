@@ -15,8 +15,14 @@ data class BlockingPolicy(
     val dailyResetTime: LocalTime = LocalTime.MIDNIGHT,
     /** Blocking windows (F8). Empty means "always". */
     val schedules: List<Schedule> = emptyList(),
-    val lock: LockSettings = LockSettings()
-)
+    val lock: LockSettings = LockSettings(),
+    /** Which apps' short videos are blocked (ADR-052). Never empty: at least one stays on. */
+    val platforms: Set<ShortsPlatform> = ShortsPlatform.entries.toSet()
+) {
+    init {
+        require(platforms.isNotEmpty()) { "at least one platform must be blocked" }
+    }
+}
 
 /**
  * A weekly blocking window. When [end] is before [start] the window runs overnight into the next

@@ -65,7 +65,12 @@ data class StoredPolicy(
     @ProtoNumber(3) val mode: StoredMode = StoredMode(),
     @ProtoNumber(4) val dailyResetMinute: Int = 0,
     @ProtoNumber(5) val schedules: List<StoredSchedule> = emptyList(),
-    @ProtoNumber(6) val lock: StoredLock = StoredLock()
+    @ProtoNumber(6) val lock: StoredLock = StoredLock(),
+    /**
+     * Platforms the user switched off, by enum name (ADR-052). Stored as exclusions so existing
+     * users, and platforms added later, are blocked by default.
+     */
+    @ProtoNumber(7) val excludedPlatforms: List<String> = emptyList()
 )
 
 @OptIn(ExperimentalSerializationApi::class)

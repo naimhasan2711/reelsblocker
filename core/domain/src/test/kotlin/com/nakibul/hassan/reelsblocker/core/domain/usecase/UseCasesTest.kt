@@ -13,6 +13,7 @@ import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
 import com.nakibul.hassan.reelsblocker.core.model.LimitAction
 import com.nakibul.hassan.reelsblocker.core.model.LockSettings
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import com.nakibul.hassan.reelsblocker.core.model.UsageEffect
 import com.nakibul.hassan.reelsblocker.core.model.UsageEvent
 import com.nakibul.hassan.reelsblocker.core.testing.FakePolicyRepository
@@ -43,6 +44,7 @@ class UseCasesTest {
     private val turnOn = TurnProtectionOnUseCase(policies, clock)
     private val turnOff = TurnProtectionOffUseCase(policies, guard)
     private val setMode = SetBlockModeUseCase(policies, guard)
+    private val setPlatform = SetPlatformBlockedUseCase(policies, guard)
     private val record = RecordUsageEventUseCase(policies, counters, reducer)
     private val emergency = EmergencyUnlockUseCase(policies, counters, reducer, guard)
     private val checkpoint = CheckpointDeadlinesUseCase(policies, counters, clock)
@@ -102,6 +104,30 @@ class UseCasesTest {
             assertTrue(policies.policy.value.enabled)
             assertEquals(Outcome.Success(Unit), turnOff(authenticated = true))
             assertEquals(false, policies.policy.value.enabled)
+        }
+
+    @Test
+    fun `apps can be blocked separately, never all switched off, and removing one is guarded`() =
+        runTest {
+            val youtube = ShortsPlatform.YouTube
+            val instagram = ShortsPlatform.Instagram
+            assertEquals(setOf(youtube, instagram), policies.policy.value.platforms)
+            policies.update { it.copy(enabled = true, lock = LockSettings(authRequired = true)) }
+            // Relaxing while on needs the PIN.
+            val denied = setPlatform(instagram, blocked = false, authenticated = false)
+            assertEquals(Outcome.Failure(ProtectionDecision.NeedsAuthentication), denied)
+            assertEquals(Outcome.Success(Unit), setPlatform(instagram, blocked = false, authenticated = true))
+            assertEquals(setOf(youtube), policies.policy.value.platforms)
+            // The last app stays on.
+            assertEquals(Outcome.Success(Unit), setPlatform(youtube, blocked = false, authenticated = true))
+            assertEquals(setOf(youtube), policies.policy.value.platforms)
+            // Adding an app strengthens protection: no PIN needed, even under a commitment lock.
+            val commitment = clock.deadlineAfter(Duration.ofHours(1))
+            policies.update { it.copy(lock = LockSettings(authRequired = true, commitment = commitment)) }
+            assertEquals(Outcome.Success(Unit), setPlatform(instagram, blocked = true, authenticated = false))
+            assertEquals(setOf(youtube, instagram), policies.policy.value.platforms)
+            val locked = setPlatform(youtube, blocked = false, authenticated = true)
+            assertTrue((locked as Outcome.Failure).error is ProtectionDecision.DeniedByCommitment)
         }
 
     @Test

@@ -6,6 +6,7 @@ import com.nakibul.hassan.reelsblocker.core.domain.protection.ProtectionGuard
 import com.nakibul.hassan.reelsblocker.core.domain.repository.PolicyRepository
 import com.nakibul.hassan.reelsblocker.core.domain.time.TrustedClock
 import com.nakibul.hassan.reelsblocker.core.model.BlockMode
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import java.time.Duration
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
@@ -65,6 +66,35 @@ constructor(
             if (decision != ProtectionDecision.Allowed) return Outcome.Failure(decision)
         }
         policies.update { it.copy(mode = mode) }
+        return Outcome.Success(Unit)
+    }
+}
+
+/**
+ * Turns blocking on or off for one app (ADR-052). Adding an app only strengthens protection, so it is
+ * always allowed; removing one while protection is on counts as relaxing (PIN, commitment lock). The
+ * last blocked app can't be removed (the master switch turns blocking off): that request is a no-op.
+ */
+class SetPlatformBlockedUseCase
+@Inject
+constructor(
+    private val policies: PolicyRepository,
+    private val guard: ProtectionGuard
+) {
+    suspend operator fun invoke(
+        platform: ShortsPlatform,
+        blocked: Boolean,
+        authenticated: Boolean
+    ): Outcome<Unit, ProtectionDecision> {
+        val policy = policies.policy.first()
+        val relaxes = !blocked && platform in policy.platforms && policy.platforms != setOf(platform)
+        val guarded = relaxes && policy.enabled
+        val decision = if (guarded) guard.canRelax(policy, authenticated) else ProtectionDecision.Allowed
+        if (decision != ProtectionDecision.Allowed) return Outcome.Failure(decision)
+        policies.update { current ->
+            val next = if (blocked) current.platforms + platform else current.platforms - platform
+            if (next.isEmpty()) current else current.copy(platforms = next)
+        }
         return Outcome.Success(Unit)
     }
 }

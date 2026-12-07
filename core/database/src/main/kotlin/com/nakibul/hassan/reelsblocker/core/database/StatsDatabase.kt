@@ -1,5 +1,7 @@
 package com.nakibul.hassan.reelsblocker.core.database
 
+import androidx.room.AutoMigration
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -21,7 +23,11 @@ data class DailyStatsEntity(
     val shortsWatched: Int = 0,
     val watchTimeMillis: Long = 0,
     val shortsBlocked: Int = 0,
-    val locks: Int = 0
+    val locks: Int = 0,
+    /** Instagram's part of the counts above (ADR-051), added in schema version 2. */
+    @ColumnInfo(defaultValue = "0") val instagramWatched: Int = 0,
+    @ColumnInfo(defaultValue = "0") val instagramWatchTimeMillis: Long = 0,
+    @ColumnInfo(defaultValue = "0") val instagramBlocked: Int = 0
 )
 
 @Dao
@@ -47,13 +53,21 @@ interface DailyStatsDao {
                 shortsWatched = day.shortsWatched + delta.shortsWatched,
                 watchTimeMillis = day.watchTimeMillis + delta.watchTimeMillis,
                 shortsBlocked = day.shortsBlocked + delta.shortsBlocked,
-                locks = day.locks + delta.locks
+                locks = day.locks + delta.locks,
+                instagramWatched = day.instagramWatched + delta.instagramWatched,
+                instagramWatchTimeMillis = day.instagramWatchTimeMillis + delta.instagramWatchTimeMillis,
+                instagramBlocked = day.instagramBlocked + delta.instagramBlocked
             )
         )
     }
 }
 
-@Database(entities = [DailyStatsEntity::class], version = 1, exportSchema = true)
+@Database(
+    entities = [DailyStatsEntity::class],
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)]
+)
 abstract class StatsDatabase : RoomDatabase() {
     abstract fun dailyStats(): DailyStatsDao
 

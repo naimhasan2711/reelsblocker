@@ -8,6 +8,7 @@ import com.nakibul.hassan.reelsblocker.core.model.LimitTrigger
 import com.nakibul.hassan.reelsblocker.core.model.LockDuration
 import com.nakibul.hassan.reelsblocker.core.model.LockSettings
 import com.nakibul.hassan.reelsblocker.core.model.Schedule
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import com.nakibul.hassan.reelsblocker.core.model.TrustedDeadline
 import com.nakibul.hassan.reelsblocker.core.model.UsageCounter
 import java.io.ByteArrayInputStream
@@ -57,6 +58,18 @@ class MappersTest {
                 lock = LockSettings(authRequired = true, commitment = deadline, emergencyUnlocksPerPeriod = 3)
             )
         assertEquals(policy, policy.roundTrip())
+    }
+
+    @Test
+    fun platformChoiceRoundTripsAndDefaultsToBlockingEverything() {
+        val youtubeOnly = BlockingPolicy(platforms = setOf(ShortsPlatform.YouTube))
+        assertEquals(youtubeOnly.platforms, youtubeOnly.roundTrip().platforms)
+        assertEquals(listOf("Instagram"), youtubeOnly.toStored().excludedPlatforms)
+        // Existing users (nothing stored) and tampered or unknown values block every platform.
+        val all = ShortsPlatform.entries.toSet()
+        assertEquals(all, StoredPolicy().toModel().platforms)
+        assertEquals(all, StoredPolicy(excludedPlatforms = listOf("YouTube", "Instagram")).toModel().platforms)
+        assertEquals(all, StoredPolicy(excludedPlatforms = listOf("TikTok")).toModel().platforms)
     }
 
     @Test

@@ -12,8 +12,8 @@ android {
     defaultConfig {
         applicationId = "com.nakibul.hassan.reelsblocker"
         // versionCode scheme: MAJOR*1_000_000 + MINOR*10_000 + PATCH*100 + BUILD (docs/RELEASE.md)
-        versionCode = 1_000
-        versionName = "0.1.0"
+        versionCode = 2_000
+        versionName = "0.2.0"
     }
 
     signingConfigs {

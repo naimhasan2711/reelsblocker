@@ -18,6 +18,9 @@ interface NodeView {
     val isEditable: Boolean get() = false
     val className: CharSequence? get() = null
 
+    /** False for views kept alive off screen, e.g. a hidden tab's layout. */
+    val isVisibleToUser: Boolean get() = true
+
     /** View id: "package:id/name" for views, the tag for Compose nodes, the HTML id for web nodes. */
     val viewId: String? get() = null
 
@@ -126,8 +129,15 @@ class AccessibilityScreenQuery(private val root: NodeView) : ClosableScreenQuery
         byId.clear()
     }
 
+    /**
+     * Only views the user can see. Instagram keeps the Reels tab's layout alive (hidden) after
+     * switching to another tab; counting it would keep "detecting" Reels on the feed and escalate
+     * until Instagram is closed (device-verified on a vivo, 2026-12-07).
+     */
     private fun find(fullViewId: String): List<NodeView> =
-        byId.getOrPut(fullViewId) { root.findByViewId(fullViewId).also(obtained::addAll) }
+        byId.getOrPut(fullViewId) {
+            root.findByViewId(fullViewId).also(obtained::addAll).filter { it.isVisibleToUser }
+        }
 
     private fun firstValue(
         node: NodeView,
@@ -158,6 +168,7 @@ class AndroidNodeView(private val node: AccessibilityNodeInfo) : NodeView {
     override val childCount: Int get() = node.childCount
     override val isEditable: Boolean get() = node.isEditable
     override val className: CharSequence? get() = node.className
+    override val isVisibleToUser: Boolean get() = node.isVisibleToUser
 
     override val viewId: String? get() = node.viewIdResourceName
 

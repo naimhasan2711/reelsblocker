@@ -121,7 +121,7 @@ class OnboardingTest {
             state = state.copy(page = state.pages.indexOf(page))
             compose.onNodeWithText(button).performClick()
         }
-        compose.onNodeWithText("Shorts limit").performClick()
+        compose.onNodeWithText("Daily limit").performClick()
         assertEquals(
             listOf(
                 OnboardingEvent.Next,

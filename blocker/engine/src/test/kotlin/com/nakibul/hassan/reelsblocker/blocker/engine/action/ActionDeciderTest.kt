@@ -5,6 +5,7 @@ import com.nakibul.hassan.reelsblocker.blocker.engine.screen.EventKind
 import com.nakibul.hassan.reelsblocker.blocker.engine.screen.ScreenEvent
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
 import com.nakibul.hassan.reelsblocker.core.model.LimitAction
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import java.time.Duration
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -168,5 +169,20 @@ class ActionDeciderTest {
         assertFalse(throttle.allow(event(EventKind.WINDOW_CONTENT_CHANGED, 400)))
         throttle.reset()
         assertTrue(throttle.allow(event(EventKind.WINDOW_CONTENT_CHANGED, 401)))
+    }
+
+    @Test
+    fun `instagram reels are closed with BACK but instagram itself is never locked`() {
+        val ig = "com.instagram.android"
+        val reel = Detection(isShort = true, isYouTubeSurface = false, score = 1.0, platform = ShortsPlatform.Instagram)
+        val feed =
+            Detection(isShort = false, isYouTubeSurface = false, score = 0.0, platform = ShortsPlatform.Instagram)
+        // "Lock all of YouTube" is active: the feed stays usable, Reels are closed.
+        assertNull(decide(lockAll, feed, pkg = ig).decision)
+        assertEquals(BlockDecision(BlockAction.Back, BlockReason.LockedOut), decide(lockAll, reel, pkg = ig).decision)
+        decider.reset()
+        // Reaching the shared limit on a Reel closes it instead of locking Instagram.
+        val limit = decide(counting(LimitAction.LockAllYouTube), reel, limit = true, pkg = ig).decision
+        assertEquals(BlockDecision(BlockAction.Back, BlockReason.LimitReached), limit)
     }
 }

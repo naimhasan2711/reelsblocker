@@ -7,8 +7,10 @@ import com.nakibul.hassan.reelsblocker.blocker.engine.action.BlockDecision
 import com.nakibul.hassan.reelsblocker.blocker.engine.action.BlockReason
 import com.nakibul.hassan.reelsblocker.blocker.engine.action.EventThrottle
 import com.nakibul.hassan.reelsblocker.blocker.engine.action.HealthEvent
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.AppTarget
 import com.nakibul.hassan.reelsblocker.blocker.engine.rules.DetectionRuleSet
 import com.nakibul.hassan.reelsblocker.blocker.engine.rules.RuleSetSource
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.appPlatform
 import com.nakibul.hassan.reelsblocker.blocker.engine.screen.EventKind
 import com.nakibul.hassan.reelsblocker.blocker.engine.screen.ScreenEvent
 import com.nakibul.hassan.reelsblocker.blocker.engine.screen.ScrollInfo
@@ -22,9 +24,12 @@ import com.nakibul.hassan.reelsblocker.core.common.time.TimeSource
 import com.nakibul.hassan.reelsblocker.core.domain.repository.TimeChangeSignal
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.CheckpointDeadlinesUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObserveBlockingStateUseCase
+import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObservePolicyUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.RecordStatsUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.RecordUsageEventUseCase
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
+import com.nakibul.hassan.reelsblocker.core.model.PlatformShare
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import com.nakibul.hassan.reelsblocker.core.model.StatsDelta
 import com.nakibul.hassan.reelsblocker.core.model.UsageEffect
 import com.nakibul.hassan.reelsblocker.core.model.UsageEvent
@@ -37,6 +42,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** What the controller needs from the Android service. Implemented by [BlockerAccessibilityService]. */
@@ -78,6 +86,7 @@ class BlockerController
 @Inject
 constructor(
     private val observeState: ObserveBlockingStateUseCase,
+    private val observePolicy: ObservePolicyUseCase,
     private val rules: RuleSetSource,
     private val recordUsage: RecordUsageEventUseCase,
     private val recordStats: RecordStatsUseCase,
@@ -96,12 +105,22 @@ constructor(
     @Volatile
     private var ruleSet: DetectionRuleSet = rules.rules.value
 
+    /** Apps the user blocks (ADR-052), cached from the policy. */
+    @Volatile
+    private var platforms: Set<ShortsPlatform> = ShortsPlatform.entries.toSet()
+
+    /** Packages the service listens to: rule targets minus switched-off apps. */
+    @Volatile
+    private var watched: Set<String> = ruleSet.packages
+
     private var scope: CoroutineScope? = null
     private var host: BlockerHost? = null
     private var engine: BlockerEngine? = null
     private val mainThrottle = EventThrottle()
     private val rechecks = HashMap<String, Job>()
-    private val usage = Channel<UsageEvent>(Channel.UNLIMITED)
+
+    /** Usage events with the platform they happened on (stats split, ADR-051). */
+    private val usage = Channel<Pair<UsageEvent, ShortsPlatform?>>(Channel.UNLIMITED)
     private val blockedStats = Channel<StatsDelta>(Channel.UNLIMITED)
     private val lastBlockAt = HashMap<String, Duration>()
 
@@ -113,18 +132,25 @@ constructor(
         engine = BlockerEngine(rules.rules.value)
         newScope.launch { observeState().collect { state = it } }
         newScope.launch {
-            rules.rules.collect { latest ->
-                ruleSet = latest
-                engine?.updateRules(latest)
-                health.onRulesChanged()
-                host.setTargetPackages(latest.packages)
-            }
+            var applied: DetectionRuleSet? = null
+            combine(rules.rules, observePolicy().map { it.platforms }.distinctUntilChanged(), ::Pair)
+                .collect { (latest, chosen) ->
+                    if (latest !== applied) {
+                        applied = latest
+                        ruleSet = latest
+                        engine?.updateRules(latest)
+                        health.onRulesChanged()
+                    }
+                    platforms = chosen
+                    watched = watchedPackages(latest, chosen)
+                    host.setTargetPackages(watched)
+                }
         }
         newScope.launch {
-            for (event in usage) {
+            for ((event, platform) in usage) {
                 safely("record usage") {
                     val effects = recordUsage(event)
-                    recordStats(statsFor(event, effects))
+                    recordStats(statsFor(event, effects, platform))
                 }
             }
         }
@@ -141,7 +167,7 @@ constructor(
 
     /** Called on the main thread for every accessibility event. Must stay cheap. */
     fun onEvent(event: RawEvent) {
-        if (!state.isEvaluated() || event.packageName !in ruleSet.packages) return
+        if (!state.isEvaluated() || event.packageName !in watched) return
         // YouTube 21.47 reports no indices (-1): every feed scroll is still a swipe signal.
         val scroll = if (event.kind == EventKind.VIEW_SCROLLED) feedScroll(event) ?: return else null
         val screenEvent = ScreenEvent(event.packageName, event.kind, time.elapsedRealtime(), scroll)
@@ -149,6 +175,15 @@ constructor(
         val delivery = event.deliveryDelayMillis
         scope?.launch { evaluate(screenEvent, delivery) }
     }
+
+    /** A switched-off app's own package isn't watched at all; browsers stay (they serve every site). */
+    private fun watchedPackages(
+        rules: DetectionRuleSet,
+        chosen: Set<ShortsPlatform>
+    ): Set<String> =
+        rules.packages.filterTo(linkedSetOf()) { pkg ->
+            rules.targetFor(pkg) !is AppTarget || appPlatform(pkg) in chosen
+        }
 
     /** Off, Pending and OutsideSchedule never block, so their events are dropped without any work (criterion 4). */
     private fun BlockingState.isEvaluated(): Boolean =
@@ -178,7 +213,7 @@ constructor(
         val host = host ?: return
         val query = host.openScreen(event.packageName) ?: return
         val started = System.nanoTime()
-        val output = query.use { engine.onEvent(event, it, state) }
+        val output = query.use { engine.onEvent(event, it, state, platforms) }
         health.recordEvaluation(System.nanoTime() - started)
         output.decision?.let { decision ->
             // Debug builds only (release logger is a no-op): action, package and timing, no content.
@@ -196,15 +231,16 @@ constructor(
         output: EngineOutput,
         host: BlockerHost
     ) {
+        val platform = output.detection?.platform
         output.decision?.let {
             host.perform(it, packageName)
-            countBlocked(packageName, it)
+            countBlocked(packageName, it, platform)
         }
         output.usageEvents.forEach { event ->
             logger.debug(TAG) {
                 "usage=${event::class.simpleName} pkg=$packageName state=${state::class.simpleName}"
             }
-            usage.trySend(event)
+            usage.trySend(event to platform)
         }
         output.health.forEach { event ->
             if (event is HealthEvent.EscalationExhausted) {
@@ -221,25 +257,33 @@ constructor(
      */
     private fun countBlocked(
         packageName: String,
-        decision: BlockDecision
+        decision: BlockDecision,
+        platform: ShortsPlatform?
     ) {
         if (decision.action != BlockAction.Back || decision.reason == BlockReason.LimitReached) return
         val now = time.elapsedRealtime()
         val last = lastBlockAt[packageName]
         lastBlockAt[packageName] = now
-        if (last == null || now.minus(last) > EPISODE_WINDOW) blockedStats.trySend(StatsDelta(shortsBlocked = 1))
+        if (last == null || now.minus(last) > EPISODE_WINDOW) {
+            val instagram = if (platform == ShortsPlatform.Instagram) PlatformShare(blocked = 1) else PlatformShare()
+            blockedStats.trySend(StatsDelta(shortsBlocked = 1, instagram = instagram))
+        }
     }
 
     private fun statsFor(
         event: UsageEvent,
-        effects: List<UsageEffect>
+        effects: List<UsageEffect>,
+        platform: ShortsPlatform?
     ): StatsDelta {
         val locks = effects.count { it is UsageEffect.LimitReached }
-        return when (event) {
-            UsageEvent.ShortViewed -> StatsDelta(shortsWatched = 1, locks = locks)
-            is UsageEvent.WatchTime -> StatsDelta(watchTime = event.duration, locks = locks)
-            UsageEvent.UnseenShortAtLimit -> StatsDelta(locks = locks)
-        }
+        val delta =
+            when (event) {
+                UsageEvent.ShortViewed -> StatsDelta(shortsWatched = 1, locks = locks)
+                is UsageEvent.WatchTime -> StatsDelta(watchTime = event.duration, locks = locks)
+                UsageEvent.UnseenShortAtLimit -> StatsDelta(locks = locks)
+            }
+        if (platform != ShortsPlatform.Instagram) return delta
+        return delta.copy(instagram = PlatformShare(delta.shortsWatched, delta.watchTime, delta.shortsBlocked))
     }
 
     private fun scheduleRecheck(

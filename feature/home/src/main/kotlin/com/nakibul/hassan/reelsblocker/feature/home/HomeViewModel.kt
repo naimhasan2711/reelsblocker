@@ -12,6 +12,7 @@ import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObserveBlockingStateU
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObservePolicyUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObserveProtectionHealthUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.SetBlockModeUseCase
+import com.nakibul.hassan.reelsblocker.core.domain.usecase.SetPlatformBlockedUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.TurnProtectionOffUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.TurnProtectionOnUseCase
 import com.nakibul.hassan.reelsblocker.core.model.BlockMode
@@ -20,6 +21,7 @@ import com.nakibul.hassan.reelsblocker.core.model.BlockingState
 import com.nakibul.hassan.reelsblocker.core.model.LimitAction
 import com.nakibul.hassan.reelsblocker.core.model.PinPromptState
 import com.nakibul.hassan.reelsblocker.core.model.ProtectionHealth
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Duration
 import javax.inject.Inject
@@ -75,6 +77,9 @@ sealed interface HomeEvent {
 
     data class SetLimitAction(val action: LimitAction) : HomeEvent
 
+    /** Turn blocking on or off for one app (ADR-052). */
+    data class SetPlatform(val platform: ShortsPlatform, val blocked: Boolean) : HomeEvent
+
     data class ChangeAllowance(val deltaMinutes: Int) : HomeEvent
 
     data object FixProtection : HomeEvent
@@ -111,6 +116,7 @@ constructor(
     private val turnOn: TurnProtectionOnUseCase,
     private val turnOff: TurnProtectionOffUseCase,
     private val setMode: SetBlockModeUseCase,
+    private val setPlatform: SetPlatformBlockedUseCase,
     private val emergencyUnlock: EmergencyUnlockUseCase,
     private val session: AuthSession,
     private val gate: PinGate
@@ -157,6 +163,13 @@ constructor(
             }
 
             is HomeEvent.ChangeAllowance -> changeAllowance(event.deltaMinutes)
+
+            is HomeEvent.SetPlatform ->
+                viewModelScope.launch {
+                    reportDecision(
+                        gate.run { setPlatform(event.platform, event.blocked, session.isAuthenticated()) }
+                    )
+                }
 
             HomeEvent.FixProtection -> local.update { it.copy(showDisclosure = true) }
 

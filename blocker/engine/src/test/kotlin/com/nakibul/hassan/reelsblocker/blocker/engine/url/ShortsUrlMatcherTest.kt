@@ -1,7 +1,8 @@
 package com.nakibul.hassan.reelsblocker.blocker.engine.url
 
 import com.nakibul.hassan.reelsblocker.blocker.engine.rules.BundledRules
-import com.nakibul.hassan.reelsblocker.blocker.engine.rules.YouTubeUrlRule
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.SiteUrlRule
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -10,8 +11,8 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 
-class YouTubeUrlMatcherTest {
-    private val matcher = YouTubeUrlMatcher(BundledRules.load().youtube)
+class ShortsUrlMatcherTest {
+    private val matcher = ShortsUrlMatcher(BundledRules.load().youtube)
 
     @ParameterizedTest
     @CsvSource(
@@ -29,13 +30,22 @@ class YouTubeUrlMatcherTest {
         url: String,
         id: String
     ) {
-        assertEquals(UrlMatch(isYouTube = true, isShort = true, shortId = id), matcher.match(url))
+        assertEquals(
+            UrlMatch(isSite = true, isShort = true, shortId = id, platform = ShortsPlatform.YouTube),
+            matcher.match(url)
+        )
     }
 
     @Test
     fun `the Shorts feed landing page is a Short surface without an ID`() {
-        assertEquals(UrlMatch(isYouTube = true, isShort = true, shortId = null), matcher.match("m.youtube.com/shorts"))
-        assertEquals(UrlMatch(isYouTube = true, isShort = true, shortId = null), matcher.match("m.youtube.com/shorts/"))
+        assertEquals(
+            UrlMatch(isSite = true, isShort = true, shortId = null, platform = ShortsPlatform.YouTube),
+            matcher.match("m.youtube.com/shorts")
+        )
+        assertEquals(
+            UrlMatch(isSite = true, isShort = true, shortId = null, platform = ShortsPlatform.YouTube),
+            matcher.match("m.youtube.com/shorts/")
+        )
     }
 
     @ParameterizedTest
@@ -47,7 +57,7 @@ class YouTubeUrlMatcherTest {
     )
     fun `normal YouTube pages are YouTube but not Shorts`(url: String) {
         val match = matcher.match(url)
-        assertTrue(match.isYouTube)
+        assertTrue(match.isSite)
         assertFalse(match.isShort)
     }
 
@@ -76,14 +86,17 @@ class YouTubeUrlMatcherTest {
     @Test
     fun `extra validated patterns can match only on YouTube hosts`() {
         val custom =
-            YouTubeUrlMatcher(
-                YouTubeUrlRule(
+            ShortsUrlMatcher(
+                SiteUrlRule(
                     listOf("youtube.com"),
                     listOf("/shorts/"),
                     shortsUrlPatterns = listOf("""/reel/[a-z0-9]+""")
                 )
             )
-        assertEquals(UrlMatch(isYouTube = true, isShort = true, shortId = null), custom.match("youtube.com/reel/abc"))
+        assertEquals(
+            UrlMatch(isSite = true, isShort = true, shortId = null, platform = ShortsPlatform.YouTube),
+            custom.match("youtube.com/reel/abc")
+        )
         assertEquals(UrlMatch.NONE, custom.match("evil.com/reel/abc"))
     }
 }

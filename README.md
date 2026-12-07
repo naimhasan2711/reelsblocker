@@ -1,11 +1,12 @@
 # Reels Blocker
 
-**Take back your attention.** Reels Blocker closes YouTube Shorts the moment they open, in the
-YouTube app and in mobile browsers, while leaving normal YouTube videos alone. Everything runs on
+**Take back your attention.** Reels Blocker closes YouTube Shorts and Instagram Reels the moment
+they open, in their apps and in mobile browsers, while leaving normal YouTube videos and the Instagram
+feed, Stories and DMs alone. Everything runs on
 your phone: no account, no data collection. The only network use is a daily download of signed
-detection rules, so blocking keeps working when YouTube changes its app.
+detection rules, so blocking keeps working when YouTube or Instagram changes its app.
 
-*Works with YouTube Shorts. Not affiliated with Google or YouTube.*
+*Works with YouTube Shorts and Instagram Reels. Not affiliated with Google, YouTube, Meta or Instagram.*
 
 <p align="center">
   <a href="https://github.com/naimhasan2711/reelsblocker/raw/main/apk/ReelsBlocker.apk">
@@ -23,18 +24,22 @@ detection rules, so blocking keeps working when YouTube changes its app.
 
 ## Features
 
-- **Three blocking modes:** block every Short, allow a daily number of Shorts, or a daily time allowance.
-- **YouTube app and browsers:** Chrome, Firefox and Edge (tested on devices), plus rules for Brave,
+- **Three blocking modes:** block every Short and Reel, allow a daily number, or a daily time allowance.
+  YouTube and Instagram share one daily limit.
+- **Instagram Reels only:** the Reels tab and any Reel you open close; the feed, Stories, DMs and
+  profiles keep working.
+- **Apps and browsers:** the YouTube and Instagram apps, and Chrome, Firefox and Edge (tested on devices), plus rules for Brave,
   Opera, Vivaldi, DuckDuckGo and Kiwi. Samsung Internet hides the page address, so it isn't supported.
 - **Schedules:** block only during work hours, bedtime or any days and times you choose.
 - **PIN lock:** a PIN is required to turn blocking off or make it weaker.
 - **Commitment lock:** lock blocking on for 1 hour up to 30 days; nobody can undo it, not even with the PIN.
 - **Emergency unlocks:** a limited number per day, after a short wait.
-- **Progress stats:** Shorts watched and blocked, watch time, limits reached, streaks, 7 and 30 day charts.
+- **Progress stats:** Shorts and Reels watched and blocked (with a YouTube / Instagram split), watch time,
+  limits reached, streaks, 7 and 30 day charts.
 - **Protection alerts:** a notification if blocking stops (for example, the system killed the service).
 - **Liquid glass design:** charcoal and ember theme, light and dark, tablet and landscape layouts,
   text up to 200 %, "Reduce motion" and "Reduce transparency" options.
-- **Self-updating detection:** when YouTube changes its layout, new detection rules arrive within a day,
+- **Self-updating detection:** when YouTube or Instagram changes its layout, new detection rules arrive within a day,
   signed with an offline key and verified on the phone before use.
 - **Private by design:** detection happens on the device; screen content, URLs and titles are never stored or sent.
 

@@ -11,13 +11,16 @@ class RuleSetLoaderTest {
 
     private fun problemsOf(ruleSet: DetectionRuleSet) = RuleSetValidator.problems(ruleSet)
 
-    private val youtubeApp = bundled.targets.filterIsInstance<AppTarget>().single()
+    private val youtubeApp = bundled.targetFor("com.google.android.youtube") as AppTarget
+    private val instagramApp = bundled.targetFor("com.instagram.android") as AppTarget
     private val chrome = bundled.targets.filterIsInstance<BrowserTarget>().first()
 
     @Test
-    fun `bundled rules are valid and cover YouTube plus thirteen browsers`() {
-        assertEquals(1, bundled.version)
-        assertEquals(14, bundled.packages.size)
+    fun `bundled rules are valid and cover YouTube, Instagram and thirteen browsers`() {
+        assertEquals(3, bundled.version)
+        assertEquals(2_000, bundled.minAppVersion)
+        assertEquals(15, bundled.packages.size)
+        assertEquals(listOf("instagram.com"), bundled.instagram?.hostSuffixes)
         assertTrue("com.google.android.youtube" in bundled.packages)
         assertEquals(youtubeApp, bundled.targetFor("com.google.android.youtube"))
         assertNull(bundled.targetFor("com.example.unknown"))
@@ -25,7 +28,7 @@ class RuleSetLoaderTest {
 
     @Test
     fun `round trip through JSON keeps the rule set`() {
-        val parsed = RuleSetLoader.parse(RuleSetLoader.encode(bundled), appVersionCode = 1)
+        val parsed = RuleSetLoader.parse(RuleSetLoader.encode(bundled), appVersionCode = 2_000)
         assertEquals(Outcome.Success(bundled), parsed)
     }
 
@@ -42,7 +45,7 @@ class RuleSetLoaderTest {
     @Test
     fun `unknown fields are ignored for forward compatibility`() {
         val extended = BundledRules.text().replaceFirst("{", """{"futureField": true,""")
-        assertTrue(RuleSetLoader.parse(extended, 1) is Outcome.Success)
+        assertTrue(RuleSetLoader.parse(extended, 2_000) is Outcome.Success)
     }
 
     @Test
@@ -60,10 +63,10 @@ class RuleSetLoaderTest {
 
     @Test
     fun `rollback and replay are refused`() {
-        val newer = bundled.copy(version = 2)
+        val newer = bundled.copy(version = 4)
         assertEquals(Outcome.Success(newer), RuleSetLoader.accept(newer, bundled))
-        assertEquals(Outcome.Failure(RuleSetError.NotNewer(2, 1)), RuleSetLoader.accept(bundled, newer))
-        assertEquals(Outcome.Failure(RuleSetError.NotNewer(1, 1)), RuleSetLoader.accept(bundled, bundled))
+        assertEquals(Outcome.Failure(RuleSetError.NotNewer(4, 3)), RuleSetLoader.accept(bundled, newer))
+        assertEquals(Outcome.Failure(RuleSetError.NotNewer(3, 3)), RuleSetLoader.accept(bundled, bundled))
         assertEquals(Outcome.Success(bundled), RuleSetLoader.accept(bundled, null))
     }
 
@@ -71,7 +74,7 @@ class RuleSetLoaderTest {
     fun `remote rules can't widen what counts as YouTube`() {
         val evil = bundled.copy(youtube = bundled.youtube.copy(hostSuffixes = listOf("youtube.com", "mybank.com")))
         assertTrue(problemsOf(evil).any { "mybank.com" in it })
-        val empty = bundled.copy(youtube = YouTubeUrlRule(emptyList(), emptyList()))
+        val empty = bundled.copy(youtube = SiteUrlRule(emptyList(), emptyList()))
         assertEquals(2, problemsOf(empty).size)
         val badPrefix = bundled.copy(youtube = bundled.youtube.copy(shortsPathPrefixes = listOf("shorts")))
         assertTrue(problemsOf(badPrefix).single().contains("must start with '/'"))
@@ -80,9 +83,27 @@ class RuleSetLoaderTest {
     }
 
     @Test
-    fun `APP targets must be YouTube clients`() {
+    fun `remote rules can't widen what counts as Instagram`() {
+        val instagram = checkNotNull(bundled.instagram)
+        val evil = bundled.copy(instagram = instagram.copy(hostSuffixes = listOf("instagram.com", "mybank.com")))
+        assertEquals(listOf("host 'mybank.com' is not an allowed instagram host"), problemsOf(evil))
+        val noPaths = bundled.copy(instagram = instagram.copy(shortsPathPrefixes = emptyList()))
+        assertEquals(listOf("instagram.shortsPathPrefixes is empty"), problemsOf(noPaths))
+        // Rule files without Instagram stay valid.
+        assertEquals(emptyList<String>(), problemsOf(bundled.copy(instagram = null)))
+    }
+
+    @Test
+    fun `APP targets must be YouTube or Instagram clients`() {
         val bank = youtubeApp.copy(packageName = "com.example.bank")
-        assertTrue(problemsOf(bundled.copy(targets = listOf(bank))).any { "must be YouTube clients" in it })
+        assertTrue(
+            problemsOf(bundled.copy(targets = listOf(bank))).any {
+                "must be YouTube or Instagram clients" in it
+            }
+        )
+        val lookAlike = instagramApp.copy(packageName = "com.instagram.android.fake")
+        assertTrue(problemsOf(bundled.copy(targets = listOf(lookAlike))).isNotEmpty())
+        assertEquals(emptyList<String>(), problemsOf(bundled.copy(targets = listOf(instagramApp))))
         val revanced = youtubeApp.copy(packageName = "app.revanced.android.youtube")
         assertEquals(emptyList<String>(), problemsOf(bundled.copy(targets = listOf(revanced))))
     }

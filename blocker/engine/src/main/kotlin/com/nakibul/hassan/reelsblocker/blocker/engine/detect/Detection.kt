@@ -3,7 +3,8 @@ package com.nakibul.hassan.reelsblocker.blocker.engine.detect
 import com.nakibul.hassan.reelsblocker.blocker.engine.rules.FingerprintStrength
 import com.nakibul.hassan.reelsblocker.blocker.engine.rules.TargetRule
 import com.nakibul.hassan.reelsblocker.blocker.engine.screen.ScreenQuery
-import com.nakibul.hassan.reelsblocker.blocker.engine.url.YouTubeUrlMatcher
+import com.nakibul.hassan.reelsblocker.blocker.engine.url.SiteMatchers
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import java.security.MessageDigest
 import java.security.SecureRandom
 
@@ -22,10 +23,12 @@ data class Detection(
     val fingerprint: Fingerprint? = null,
     /** True when the rules define a fingerprint for this target, so a missing one is a health signal. */
     val fingerprintExpected: Boolean = false,
-    val matchedSignals: Long = 0L
+    val matchedSignals: Long = 0L,
+    /** Which platform the screen belongs to (stats split, ADR-051); null when no known site is on screen. */
+    val platform: ShortsPlatform? = null
 )
 
-class DetectionContext(val urlMatcher: YouTubeUrlMatcher, val fingerprinter: ShortFingerprinter)
+class DetectionContext(val sites: SiteMatchers, val fingerprinter: ShortFingerprinter)
 
 /** Strategy for one kind of target (brief §3.2). New strategies plug in without touching the service. */
 interface ShortsDetector {

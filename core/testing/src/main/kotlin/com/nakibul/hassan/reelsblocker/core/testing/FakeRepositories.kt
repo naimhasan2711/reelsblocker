@@ -86,7 +86,8 @@ class FakeStatsRepository : StatsRepository {
                         shortsWatched = day.shortsWatched + delta.shortsWatched,
                         watchTime = day.watchTime + delta.watchTime,
                         shortsBlocked = day.shortsBlocked + delta.shortsBlocked,
-                        locks = day.locks + delta.locks
+                        locks = day.locks + delta.locks,
+                        instagram = day.instagram + delta.instagram
                     )
                 )
         }

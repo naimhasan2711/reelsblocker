@@ -49,7 +49,9 @@ fun StatTile(
     value: String,
     label: String,
     @DrawableRes icon: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Optional breakdown under the label, e.g. the per-app split. */
+    detail: String? = null
 ) {
     val colors = MaterialTheme.colorScheme
     ReelsCard(modifier = modifier) {
@@ -71,6 +73,9 @@ fun StatTile(
             )
         )
         Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        if (detail != null) {
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
     }
 }
 

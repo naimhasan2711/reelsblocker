@@ -1,5 +1,6 @@
 package com.nakibul.hassan.reelsblocker.blocker.engine.rules
 
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -12,7 +13,9 @@ data class DetectionRuleSet(
     val version: Int,
     /** Oldest app versionCode that understands this schema. */
     val minAppVersion: Int,
-    val youtube: YouTubeUrlRule,
+    val youtube: SiteUrlRule,
+    /** Instagram Reels URLs (ADR-051). Optional so older rule files stay readable. */
+    val instagram: SiteUrlRule? = null,
     val targets: List<TargetRule>,
     /** Kill switch: detector ids to disable in the field (e.g. "app-screen", "browser-url"). */
     val disabledDetectors: Set<String> = emptySet()
@@ -33,9 +36,12 @@ data class DetectionRuleSet(
     }
 }
 
-/** What counts as YouTube and as a Shorts URL, shared by every browser target (ADR-011). */
+/**
+ * What counts as a site (YouTube, Instagram) and as its Shorts/Reels URL, shared by every browser
+ * target (ADR-011, ADR-051).
+ */
 @Serializable
-data class YouTubeUrlRule(
+data class SiteUrlRule(
     val hostSuffixes: List<String>,
     val shortsPathPrefixes: List<String>,
     /** Optional extra regexes, validated by [SafeRegex]; only consulted for YouTube hosts. */
@@ -54,7 +60,7 @@ sealed interface TargetRule {
     val detector: String
 }
 
-/** A native app whose Shorts screen is recognized from view IDs (e.g. the YouTube app). */
+/** A native app whose Shorts or Reels screen is recognized from view IDs (YouTube, Instagram). */
 @Serializable
 @SerialName("APP")
 data class AppTarget(
@@ -127,6 +133,13 @@ enum class FingerprintTransform {
 
 @Serializable
 enum class FingerprintStrength { STRONG, WEAK }
+
+/** Instagram's Android apps that APP targets may name (ADR-051). */
+val INSTAGRAM_APP_PACKAGES: Set<String> = setOf("com.instagram.android")
+
+/** The platform an APP target belongs to: Instagram's own app, otherwise a YouTube client. */
+fun appPlatform(packageName: String): ShortsPlatform =
+    if (packageName in INSTAGRAM_APP_PACKAGES) ShortsPlatform.Instagram else ShortsPlatform.YouTube
 
 const val APP_SCREEN_DETECTOR_ID = "app-screen"
 const val BROWSER_URL_DETECTOR_ID = "browser-url"

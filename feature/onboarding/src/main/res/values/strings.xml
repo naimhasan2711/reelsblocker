@@ -5,14 +5,14 @@
     <string name="feature_onboarding_skip">Skip for now</string>
 
     <string name="feature_onboarding_welcome_title">Take back your time</string>
-    <string name="feature_onboarding_welcome_body">Reels Blocker closes YouTube Shorts in the YouTube app and in your browser. Or let yourself watch a few, then it stops you.</string>
+    <string name="feature_onboarding_welcome_body">Reels Blocker closes YouTube Shorts and Instagram Reels in their apps and in your browser. Or let yourself watch a few, then it stops you.</string>
     <string name="feature_onboarding_welcome_cta">Get started</string>
 
     <string name="feature_onboarding_disclosure_title">How it works</string>
-    <string name="feature_onboarding_point_sees">Sees which YouTube screen is open, using its internal screen IDs and the browser address bar</string>
-    <string name="feature_onboarding_point_acts">Presses Back or Home for you when a Short opens</string>
+    <string name="feature_onboarding_point_sees">Sees which YouTube or Instagram screen is open, using their internal screen IDs and the browser address bar</string>
+    <string name="feature_onboarding_point_acts">Presses Back or Home for you when a Short or Reel opens</string>
     <string name="feature_onboarding_point_private">Everything stays on your phone. Nothing you see or type is stored or sent</string>
-    <string name="feature_onboarding_disclosure_body">To do this, Reels Blocker uses Android\'s Accessibility Service. It only reacts to YouTube and supported browsers.</string>
+    <string name="feature_onboarding_disclosure_body">To do this, Reels Blocker uses Android\'s Accessibility Service. It only reacts to YouTube, Instagram and supported browsers.</string>
     <string name="feature_onboarding_disclosure_agree">Agree &amp; continue</string>
     <string name="feature_onboarding_disclosure_decline">Not now</string>
 
@@ -34,11 +34,11 @@
 
     <string name="feature_onboarding_mode_title">How strict should it be?</string>
     <string name="feature_onboarding_mode_body">You can change this any time.</string>
-    <string name="feature_onboarding_mode_all">Block all Shorts</string>
-    <string name="feature_onboarding_mode_all_desc">Every Short closes as soon as it opens</string>
-    <string name="feature_onboarding_mode_limit">Shorts limit</string>
-    <string name="feature_onboarding_mode_limit_desc">10 Shorts a day, then a break</string>
+    <string name="feature_onboarding_mode_all">Block all Shorts &amp; Reels</string>
+    <string name="feature_onboarding_mode_all_desc">Every Short and Reel closes as soon as it opens</string>
+    <string name="feature_onboarding_mode_limit">Daily limit</string>
+    <string name="feature_onboarding_mode_limit_desc">10 Shorts or Reels a day, then a break</string>
     <string name="feature_onboarding_mode_allowance">Time allowance</string>
-    <string name="feature_onboarding_mode_allowance_desc">15 minutes of Shorts a day</string>
+    <string name="feature_onboarding_mode_allowance_desc">15 minutes of Shorts and Reels a day</string>
     <string name="feature_onboarding_start">Start blocking</string>
 </resources>

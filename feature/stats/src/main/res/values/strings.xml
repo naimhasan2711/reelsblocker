@@ -12,22 +12,24 @@
     <string name="feature_stats_streak_none">Start a streak today</string>
     <string name="feature_stats_streak_none_body">Stay within your goal to begin</string>
 
-    <string name="feature_stats_watched">Shorts watched</string>
+    <string name="feature_stats_watched">Shorts &amp; Reels watched</string>
     <string name="feature_stats_time">Watch time</string>
-    <string name="feature_stats_blocked">Shorts blocked</string>
+    <string name="feature_stats_blocked">Shorts &amp; Reels blocked</string>
     <string name="feature_stats_locks">Limits reached</string>
+    <!-- Per-app split under a total: YouTube first, then Instagram. -->
+    <string name="feature_stats_split">YouTube %1$s\nInstagram %2$s</string>
 
-    <string name="feature_stats_chart_title">Shorts watched per day</string>
+    <string name="feature_stats_chart_title">Shorts &amp; Reels watched per day</string>
     <string name="feature_stats_chart_hint">Tap a day to see its number</string>
     <plurals name="feature_stats_chart_value">
-        <item quantity="one">%d Short</item>
-        <item quantity="other">%d Shorts</item>
+        <item quantity="one">%d watched</item>
+        <item quantity="other">%d watched</item>
     </plurals>
     <string name="feature_stats_chart_day">%1$s: %2$s</string>
 
     <string name="feature_stats_empty_title">No activity yet</string>
-    <string name="feature_stats_empty_body">Your numbers show up here once Reels Blocker has counted or blocked a Short.</string>
+    <string name="feature_stats_empty_body">Your numbers show up here once Reels Blocker has counted or blocked a Short or Reel.</string>
     <string name="feature_stats_minutes">%1$d min</string>
     <string name="feature_stats_hours">%1$d h %2$d min</string>
-    <string name="feature_stats_chart_none">No Shorts watched in this period. Nice.</string>
+    <string name="feature_stats_chart_none">No Shorts or Reels watched in this period. Nice.</string>
 </resources>

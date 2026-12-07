@@ -13,6 +13,6 @@
     android:description="@string/blocker_service_description"
     android:isAccessibilityTool="false"
     android:notificationTimeout="50"
-    android:packageNames="com.google.android.youtube,com.android.chrome,com.brave.browser,org.mozilla.firefox,com.sec.android.app.sbrowser,com.microsoft.emmx,com.opera.browser,com.duckduckgo.mobile.android,com.vivaldi.browser,com.chrome.beta,com.kiwibrowser.browser,org.mozilla.focus,com.opera.mini.native,com.mi.globalbrowser"
+    android:packageNames="com.google.android.youtube,com.instagram.android,com.android.chrome,com.brave.browser,org.mozilla.firefox,com.sec.android.app.sbrowser,com.microsoft.emmx,com.opera.browser,com.duckduckgo.mobile.android,com.vivaldi.browser,com.chrome.beta,com.kiwibrowser.browser,org.mozilla.focus,com.opera.mini.native,com.mi.globalbrowser"
     android:settingsActivity="com.nakibul.hassan.reelsblocker.MainActivity"
     android:summary="@string/blocker_service_summary" />

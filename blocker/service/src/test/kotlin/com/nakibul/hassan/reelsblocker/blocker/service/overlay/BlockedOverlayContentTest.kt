@@ -33,7 +33,7 @@ class BlockedOverlayContentTest {
         }
         compose.mainClock.advanceTimeByFrame()
         compose.onNodeWithText("1:23:00").assertIsDisplayed()
-        compose.onNodeWithText("The rest of YouTube still works", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("The rest of YouTube and Instagram still works", substring = true).assertIsDisplayed()
         compose.onNodeWithText("OK, got it").performClick()
         assertEquals(1, closed)
     }

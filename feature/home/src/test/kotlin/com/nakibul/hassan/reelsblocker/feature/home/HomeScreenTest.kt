@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -19,6 +20,7 @@ import com.nakibul.hassan.reelsblocker.core.model.BlockingState
 import com.nakibul.hassan.reelsblocker.core.model.LimitAction
 import com.nakibul.hassan.reelsblocker.core.model.PinPromptState
 import com.nakibul.hassan.reelsblocker.core.model.ProtectionHealth
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import java.time.Duration
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -60,7 +62,7 @@ class HomeScreenTest {
         compose.onNodeWithText("Protection is running").assertIsDisplayed()
         compose.onNodeWithText("15 min").performClick()
         compose.onNodeWithText("2 hours").performClick()
-        compose.onNodeWithText("Shorts limit").performScrollTo().performClick()
+        compose.onNodeWithText("Daily limit").performScrollTo().performClick()
         assertTrue(HomeEvent.SelectDelay(15) in events)
         assertTrue(HomeEvent.SelectDelay(120) in events)
         assertTrue(HomeEvent.SelectMode(ModeKind.Limit) in events)
@@ -87,9 +89,9 @@ class HomeScreenTest {
         )
         compose.onNodeWithText("7 / 10 Shorts").assertIsDisplayed()
         compose.onNodeWithText("may have changed", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("3 Shorts left").assertIsDisplayed()
+        compose.onNodeWithText("3 left").assertIsDisplayed()
         compose.onNodeWithContentDescription("Increase").performScrollTo().performClick()
-        compose.onNodeWithText("Block only Shorts").performScrollTo().performClick()
+        compose.onNodeWithText("Block only Shorts & Reels").performScrollTo().performClick()
         assertTrue(HomeEvent.ChangeLimit(1) in events)
         assertTrue(HomeEvent.SetLimitAction(LimitAction.BlockShortsOnly) in events)
     }
@@ -113,7 +115,7 @@ class HomeScreenTest {
     @Test
     fun loadingShowsNoControls() {
         show(HomeUiState(loading = true))
-        compose.onNodeWithText("Block Shorts").assertDoesNotExist()
+        compose.onNodeWithText("Block Shorts & Reels").assertDoesNotExist()
     }
 
     @Test
@@ -138,12 +140,34 @@ class HomeScreenTest {
                 policy = BlockingPolicy(enabled = true),
                 health = ProtectionHealth(serviceEnabled = true, serviceRunning = true)
             )
-        compose.onNodeWithText("Shorts are blocked").assertIsDisplayed()
+        compose.onNodeWithText("Shorts and Reels are blocked").assertIsDisplayed()
         // Tapping the label does nothing: only the switch takes taps.
-        compose.onNodeWithText("Block Shorts", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Block Shorts & Reels", useUnmergedTree = true).performClick()
         assertTrue(events.none { it is HomeEvent.SetEnabled })
-        compose.onNodeWithText("Block Shorts").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("Block Shorts & Reels").performSemanticsAction(SemanticsActions.OnClick)
         assertTrue(HomeEvent.SetEnabled(false) in events)
+    }
+
+    @Test
+    fun appsCanBeSwitchedSeparatelyButTheLastStaysOn() {
+        var state by mutableStateOf(
+            HomeUiState(
+                loading = false,
+                state = BlockingState.Active.AllShorts,
+                policy = BlockingPolicy(enabled = true),
+                health = ProtectionHealth(serviceEnabled = true, serviceRunning = true)
+            )
+        )
+        compose.setContent { ReelsTheme { HomeScreen(state = state, onEvent = { events += it }) } }
+        compose.onNodeWithText("Instagram Reels").performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        assertTrue(HomeEvent.SetPlatform(ShortsPlatform.Instagram, blocked = false) in events)
+        state = state.copy(policy = BlockingPolicy(enabled = true, platforms = setOf(ShortsPlatform.YouTube)))
+        compose.onNodeWithText("YouTube Shorts are blocked").assertIsDisplayed()
+        compose.onNodeWithText("At least one stays on", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("YouTube Shorts").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Instagram Reels").performSemanticsAction(SemanticsActions.OnClick)
+        assertTrue(HomeEvent.SetPlatform(ShortsPlatform.Instagram, blocked = true) in events)
     }
 
     @Test
@@ -181,7 +205,7 @@ class HomeScreenTest {
             )
         )
         compose.onNodeWithText("Not blocking right now").assertIsDisplayed()
-        compose.onNodeWithText("Shorts are blocked").assertDoesNotExist()
+        compose.onNodeWithText("Shorts and Reels are blocked").assertDoesNotExist()
     }
 
     @Test

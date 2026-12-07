@@ -128,15 +128,16 @@ class ActionDecider(private val config: EscalationConfig = EscalationConfig()) {
                     state.action == LimitAction.LockAllYouTube && detection.isYouTubeSurface ->
                         Kind.Lock to BlockReason.LockedOut
 
-                    state.action == LimitAction.BlockShortsOnly && detection.isShort ->
-                        Kind.Escalating to BlockReason.LockedOut
+                    // Shorts-only locks, and Instagram Reels under "lock all of YouTube" (ADR-051).
+                    detection.isShort -> Kind.Escalating to BlockReason.LockedOut
 
                     else -> null
                 }
 
             is BlockingState.Active.Counting ->
                 if (limitTriggered && detection.isShort) {
-                    val kind = if (state.onLimit == LimitAction.LockAllYouTube) Kind.Lock else Kind.Escalating
+                    val lockAll = state.onLimit == LimitAction.LockAllYouTube && detection.isYouTubeSurface
+                    val kind = if (lockAll) Kind.Lock else Kind.Escalating
                     kind to BlockReason.LimitReached
                 } else {
                     null

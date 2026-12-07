@@ -106,6 +106,12 @@ object ReelsIcons {
     @DrawableRes val Flame = R.drawable.ic_reels_flame
 
     @DrawableRes val LockOpen = R.drawable.ic_reels_lock_open
+
+    /** Generic video glyph for YouTube Shorts (no brand logos). */
+    @DrawableRes val PlayVideo = R.drawable.ic_reels_play_video
+
+    /** Generic camera glyph for Instagram Reels (no brand logos). */
+    @DrawableRes val Camera = R.drawable.ic_reels_camera
 }
 
 /** Fixed component sizes, so every screen uses the same proportions. */

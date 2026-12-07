@@ -28,7 +28,8 @@ class ServiceUnitsTest {
         private val index: Map<String, List<FakeNode>> = emptyMap(),
         override val isEditable: Boolean = false,
         override val className: CharSequence? = null,
-        override val viewId: String? = null
+        override val viewId: String? = null,
+        override val isVisibleToUser: Boolean = true
     ) : NodeView {
         var released = 0
         var lookups = 0
@@ -44,6 +45,16 @@ class ServiceUnitsTest {
         override fun release() {
             released++
         }
+    }
+
+    @Test
+    fun `views kept alive off screen don't count, but are still released`() {
+        val hiddenReels = FakeNode(isVisibleToUser = false)
+        val root = FakeNode(index = mapOf("com.instagram.android:id/clips_viewer_view_pager" to listOf(hiddenReels)))
+        val query = AccessibilityScreenQuery(root)
+        assertFalse(query.hasViewId("com.instagram.android:id/clips_viewer_view_pager"))
+        query.close()
+        assertEquals(1, hiddenReels.released)
     }
 
     @Test

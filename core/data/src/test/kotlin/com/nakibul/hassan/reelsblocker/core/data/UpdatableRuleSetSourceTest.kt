@@ -178,6 +178,6 @@ class UpdatableRuleSetSourceTest {
 
     private companion object {
         const val KEY_ID = "test-key"
-        const val APP_VERSION = 1_000
+        const val APP_VERSION = 2_000
     }
 }

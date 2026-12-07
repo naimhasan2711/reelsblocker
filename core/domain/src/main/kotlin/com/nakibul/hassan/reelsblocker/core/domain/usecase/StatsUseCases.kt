@@ -7,6 +7,7 @@ import com.nakibul.hassan.reelsblocker.core.domain.time.Periods
 import com.nakibul.hassan.reelsblocker.core.model.BlockMode
 import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
 import com.nakibul.hassan.reelsblocker.core.model.DailyStats
+import com.nakibul.hassan.reelsblocker.core.model.PlatformShare
 import com.nakibul.hassan.reelsblocker.core.model.StatsDelta
 import com.nakibul.hassan.reelsblocker.core.model.StatsSummary
 import java.time.Duration
@@ -79,6 +80,7 @@ constructor(
             totalWatchTime = days.fold(Duration.ZERO) { sum, day -> sum + day.watchTime },
             totalBlocked = days.sumOf { it.shortsBlocked },
             totalLocks = days.sumOf { it.locks },
+            instagram = days.fold(PlatformShare()) { sum, day -> sum + day.instagram },
             streakDays =
                 if (firstTracked == null) {
                     0

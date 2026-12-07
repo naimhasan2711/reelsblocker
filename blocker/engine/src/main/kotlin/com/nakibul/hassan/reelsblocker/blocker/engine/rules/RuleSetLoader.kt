@@ -77,6 +77,9 @@ object RuleSetValidator {
     /** Remote rules can never treat anything but these hosts as YouTube. */
     val ALLOWED_YOUTUBE_HOSTS = setOf("youtube.com", "youtu.be", "youtube-nocookie.com")
 
+    /** Remote rules can never treat anything but these hosts as Instagram (ADR-051). */
+    val ALLOWED_INSTAGRAM_HOSTS = setOf("instagram.com")
+
     private const val MAX_TARGETS = 64
     private const val MAX_SIGNALS = 16
     private const val MAX_CONTAINS = 64
@@ -87,14 +90,18 @@ object RuleSetValidator {
     /** HTML ids and Compose test tags may also contain hyphens and dots. */
     private val tagPattern = Regex("""[a-zA-Z][a-zA-Z0-9_.-]{0,63}""")
 
-    /** APP targets must be YouTube clients: a package segment named "youtube" (e.g. ReVanced). */
+    /**
+     * APP targets must be YouTube clients (a package segment named "youtube", e.g. ReVanced) or
+     * Instagram's own app ([INSTAGRAM_APP_PACKAGES]).
+     */
     private val youtubeClientPattern = Regex("""(^|\.)youtube(\.|$)""")
 
     fun problems(ruleSet: DetectionRuleSet): List<String> =
         buildList {
             if (ruleSet.version < 1) add("version must be >= 1")
             if (ruleSet.minAppVersion < 1) add("minAppVersion must be >= 1")
-            addAll(youtubeProblems(ruleSet.youtube))
+            addAll(siteProblems("youtube", ruleSet.youtube, ALLOWED_YOUTUBE_HOSTS))
+            ruleSet.instagram?.let { addAll(siteProblems("instagram", it, ALLOWED_INSTAGRAM_HOSTS)) }
             if (ruleSet.targets.isEmpty()) add("no targets")
             if (ruleSet.targets.size > MAX_TARGETS) add("too many targets")
             val duplicates = ruleSet.targets.groupBy { it.packageName }.filterValues { it.size > 1 }.keys
@@ -102,13 +109,17 @@ object RuleSetValidator {
             ruleSet.targets.forEach { addAll(targetProblems(it)) }
         }
 
-    private fun youtubeProblems(rule: YouTubeUrlRule): List<String> =
+    private fun siteProblems(
+        site: String,
+        rule: SiteUrlRule,
+        allowedHosts: Set<String>
+    ): List<String> =
         buildList {
-            if (rule.hostSuffixes.isEmpty()) add("youtube.hostSuffixes is empty")
+            if (rule.hostSuffixes.isEmpty()) add("$site.hostSuffixes is empty")
             rule.hostSuffixes
-                .filterNot { it.lowercase() in ALLOWED_YOUTUBE_HOSTS }
-                .forEach { add("host '$it' is not an allowed YouTube host") }
-            if (rule.shortsPathPrefixes.isEmpty()) add("youtube.shortsPathPrefixes is empty")
+                .filterNot { it.lowercase() in allowedHosts }
+                .forEach { add("host '$it' is not an allowed $site host") }
+            if (rule.shortsPathPrefixes.isEmpty()) add("$site.shortsPathPrefixes is empty")
             rule.shortsPathPrefixes
                 .filterNot { it.startsWith("/") && it.length > 1 }
                 .forEach { add("path prefix '$it' must start with '/'") }
@@ -126,7 +137,9 @@ object RuleSetValidator {
             when (target) {
                 is AppTarget -> {
                     if (target.detector != APP_SCREEN_DETECTOR_ID) add("$pkg: unknown detector '${target.detector}'")
-                    if (!youtubeClientPattern.containsMatchIn(pkg)) add("$pkg: APP targets must be YouTube clients")
+                    if (!youtubeClientPattern.containsMatchIn(pkg) && pkg !in INSTAGRAM_APP_PACKAGES) {
+                        add("$pkg: APP targets must be YouTube or Instagram clients")
+                    }
                     addAll(signalProblems(target))
                     target.feedViewIds.filterNot { validViewId(pkg, it) }.forEach { add("$pkg: invalid feed id '$it'") }
                     target.fingerprint?.let { addAll(fingerprintProblems(pkg, it)) }

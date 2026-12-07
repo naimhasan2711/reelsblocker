@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObserveStatsUseCase
 import com.nakibul.hassan.reelsblocker.core.model.DailyStats
+import com.nakibul.hassan.reelsblocker.core.model.PlatformShare
 import com.nakibul.hassan.reelsblocker.core.model.StatsSummary
 import com.nakibul.hassan.reelsblocker.core.testing.FakePolicyRepository
 import com.nakibul.hassan.reelsblocker.core.testing.FakeStatsRepository
@@ -78,11 +79,34 @@ class StatsTest {
         }
         compose.onNodeWithText("3-day streak").assertIsDisplayed()
         compose.onNodeWithText("1 h 35 min").assertIsDisplayed()
-        compose.onNodeWithText("Mon: 1 Short").assertIsDisplayed()
+        compose.onNodeWithText("Mon: 1 watched").assertIsDisplayed()
+        // YouTube-only history: no per-app split.
+        compose.onNodeWithText("YouTube", substring = true).assertDoesNotExist()
         compose.onNodeWithText("30 days").performClick()
         compose.onNodeWithText("Fri").performClick()
         assertTrue(StatsEvent.SelectRange(StatsRange.Month) in events)
         assertTrue(events.any { it is StatsEvent.SelectDay })
+    }
+
+    @Test
+    fun totalsShowTheYouTubeAndInstagramSplit() {
+        val days = (6 downTo 0).map { DailyStats(today.minusDays(it.toLong()), shortsWatched = 2) }
+        val instagram = PlatformShare(watched = 5, watchTime = Duration.ofMinutes(20), blocked = 4)
+        compose.setContent {
+            ReelsTheme {
+                StatsScreen(
+                    StatsUiState(
+                        false,
+                        summary = StatsSummary(days, 14, Duration.ofMinutes(50), 10, 0, 1, instagram),
+                        selected = null
+                    ),
+                    onEvent = {}
+                )
+            }
+        }
+        compose.onNodeWithText("YouTube 9\nInstagram 5").assertIsDisplayed()
+        compose.onNodeWithText("YouTube 30 min\nInstagram 20 min").assertIsDisplayed()
+        compose.onNodeWithText("YouTube 6\nInstagram 4").assertIsDisplayed()
     }
 
     @Test
@@ -112,6 +136,6 @@ class StatsTest {
                 StatsScreen(StatsUiState(false, summary = StatsSummary(week, 0, Duration.ZERO, 7, 0, 7)), onEvent = {})
             }
         }
-        compose.onNodeWithText("No Shorts watched in this period. Nice.").assertIsDisplayed()
+        compose.onNodeWithText("No Shorts or Reels watched in this period. Nice.").assertIsDisplayed()
     }
 }

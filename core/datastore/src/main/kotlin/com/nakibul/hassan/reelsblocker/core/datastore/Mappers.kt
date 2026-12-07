@@ -7,6 +7,7 @@ import com.nakibul.hassan.reelsblocker.core.model.LimitTrigger
 import com.nakibul.hassan.reelsblocker.core.model.LockDuration
 import com.nakibul.hassan.reelsblocker.core.model.LockSettings
 import com.nakibul.hassan.reelsblocker.core.model.Schedule
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import com.nakibul.hassan.reelsblocker.core.model.TrustedDeadline
 import com.nakibul.hassan.reelsblocker.core.model.UsageCounter
 import java.time.DayOfWeek
@@ -124,7 +125,8 @@ internal fun BlockingPolicy.toStored() =
                 authRequired = lock.authRequired,
                 commitment = lock.commitment?.toStored(),
                 emergencyUnlocksPerPeriod = lock.emergencyUnlocksPerPeriod
-            )
+            ),
+        excludedPlatforms = (ShortsPlatform.entries - platforms).map { it.name }
     )
 
 internal fun StoredPolicy.toModel() =
@@ -137,8 +139,14 @@ internal fun StoredPolicy.toModel() =
         lock =
             runCatching {
                 LockSettings(lock.authRequired, lock.commitment?.toModel(), lock.emergencyUnlocksPerPeriod)
-            }.getOrElse { LockSettings(authRequired = lock.authRequired, commitment = lock.commitment?.toModel()) }
+            }.getOrElse { LockSettings(authRequired = lock.authRequired, commitment = lock.commitment?.toModel()) },
+        // Unknown names are ignored; a tampered "everything excluded" falls back to blocking all.
+        platforms =
+            (ShortsPlatform.entries.toSet() - excludedPlatforms.mapNotNull(::platformOrNull).toSet())
+                .ifEmpty { ShortsPlatform.entries.toSet() }
     )
+
+private fun platformOrNull(name: String): ShortsPlatform? = ShortsPlatform.entries.firstOrNull { it.name == name }
 
 internal fun UsageCounter?.toStored(): StoredCounter =
     if (this == null) {

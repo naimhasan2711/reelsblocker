@@ -314,3 +314,37 @@ gives touch feedback. `ReelsSwitch` (52 × 32 dp) replaces Material `Switch`: fr
 edge when off, accent gradient with glow when on, white thumb with a shadow on a spring. Both are purely
 visual inside `selectable` / `toggleable` rows, so semantics and touch targets are unchanged, and both snap
 instead of animating when "Reduce motion" is on. Row dividers on glass are 8 % `onSurface` hairlines.
+
+### ADR-051 — Instagram Reels, one shared limit
+Reels Blocker now treats Instagram Reels like YouTube Shorts. **Scope: Reels only.** The Instagram app's
+Reels viewer (`clips_viewer_view_pager`, `root_clips_layout`, `clips_viewer_container`; device-verified on
+Instagram 457 on a vivo, 2026-12-07) is closed with the same Back/Home escalation. This covers the Reels
+tab and a Reel opened from the feed or a DM. The home feed, Stories (internally `reel_*` ids, deliberately
+not used), DMs and profiles keep working. In browsers, `instagram.com/reel/ID` and `/reels/` are blocked;
+`/reelsfan` (a profile) is not, because a prefix ending in `/` matches its bare form but never a longer
+word.
+**One shared limit:** a Reel counts against the same daily count or time allowance as a Short. "Lock all of
+YouTube" still locks only YouTube, and Instagram Reels stay blocked during that lock. Instagram as a whole
+is never locked, which keeps the "Reels only" promise.
+**Stats:** totals stay combined. A `PlatformShare` (watched, watch time, blocked) records Instagram's part,
+so the Stats tiles show "YouTube N" and "Instagram M" lines once Instagram has been seen. This needs Room schema 2
+(an auto-migration adds three columns with default 0).
+**Rules schema:** a new optional `instagram` URL rule, validated against `ALLOWED_INSTAGRAM_HOSTS`
+(`instagram.com`). APP targets may now be YouTube clients or exactly `com.instagram.android`, so remote
+rules still can't point the blocker at arbitrary apps. Each `Detection` carries a `ShortsPlatform`. Rules
+v3 (bundled and remote) set `minAppVersion` 2000 (app 0.2.0): older apps reject v3 and keep v2.
+**Known gap:** Edge and Samsung Browser show only the host in their address bar. Without Instagram-specific
+page ids (`webShortsIds` is empty for now), Reels in those two browsers aren't blocked yet. A rules update
+can add the ids later, without a new APK.
+
+### ADR-052 — Choose which apps to block
+Users can block YouTube Shorts, Instagram Reels, or both: two switches under "Block on" on Home.
+`BlockingPolicy.platforms` holds the choice. It is stored as *exclusions* (`excludedPlatforms`, by enum
+name), so existing users, and any platform added later, are blocked by default. At least one app always
+stays on: the master switch is the way to pause blocking, and a tampered "everything excluded" reads back
+as "block all". Switching an app **on** only strengthens protection, so it is always allowed, even under a
+commitment lock. Switching one **off** while protection is on counts as relaxing, so it needs the PIN and is
+refused during a commitment lock (same rule as changing the mode). The engine treats a switched-off app's
+Short or Reel as an ordinary screen: not counted, not blocked, never locked. The service also stops
+watching that app's own package. Browsers stay watched because they serve both sites. The shared daily
+limit (ADR-051) counts only the apps that are switched on.

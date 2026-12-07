@@ -10,13 +10,15 @@ import com.nakibul.hassan.reelsblocker.blocker.engine.rules.FingerprintTransform
 import com.nakibul.hassan.reelsblocker.blocker.engine.rules.SignalKind
 import com.nakibul.hassan.reelsblocker.blocker.engine.rules.TargetRule
 import com.nakibul.hassan.reelsblocker.blocker.engine.rules.TextSource
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.appPlatform
 import com.nakibul.hassan.reelsblocker.blocker.engine.rules.fullViewId
 import com.nakibul.hassan.reelsblocker.blocker.engine.screen.ScreenQuery
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 
 /**
- * Weighted multi-signal scoring for native YouTube clients (brief §5.0). Signals are checked in
- * descending weight and evaluation stops as soon as the outcome is decided, keeping the hot path
- * to a handful of view-ID lookups.
+ * Weighted multi-signal scoring for native apps: YouTube clients and Instagram (brief §5.0,
+ * ADR-051). Signals are checked in descending weight and evaluation stops as soon as the outcome is
+ * decided, keeping the hot path to a handful of view-ID lookups.
  */
 object AppScreenDetector : ShortsDetector {
     override val id: String = APP_SCREEN_DETECTOR_ID
@@ -51,9 +53,12 @@ object AppScreenDetector : ShortsDetector {
         }
         val isShort = score >= target.threshold
         val fingerprint = if (isShort) target.fingerprint?.let { read(it, target, query, context) } else null
+        val platform = appPlatform(target.packageName)
         return Detection(
             isShort = isShort,
-            isYouTubeSurface = true,
+            // "Lock all of YouTube" never locks Instagram: only its Reels are blocked (ADR-051).
+            isYouTubeSurface = platform == ShortsPlatform.YouTube,
+            platform = platform,
             score = score,
             fingerprint = fingerprint,
             fingerprintExpected = isShort && target.fingerprint != null,
@@ -87,7 +92,7 @@ object AppScreenDetector : ShortsDetector {
     private val NUMBERS = Regex("""\d+""")
 }
 
-/** Reads the browser address bar and matches it against the YouTube Shorts URL rule (brief §5.2). */
+/** Reads the browser address bar and matches it against the Shorts and Reels URL rules (brief §5.2). */
 object BrowserUrlDetector : ShortsDetector {
     override val id: String = BROWSER_URL_DETECTOR_ID
 
@@ -102,14 +107,15 @@ object BrowserUrlDetector : ShortsDetector {
                 val full = fullViewId(target.packageName, id)
                 query.readText(full, TextSource.TEXT) ?: query.readText(full, TextSource.CONTENT_DESC)
             } ?: target.urlBarTags.takeIf { it.isNotEmpty() }?.let { query.findTaggedText(it.toSet()) }
-                ?: query.findEditableText(::looksLikeYouTube)
+                ?: query.findEditableText(::looksLikeShortsSite)
                 ?: return null
         val address = addressBarUrl(text)
         if (isBareHost(address)) return bareHostDetection(address, query, context)
-        val match = context.urlMatcher.match(address)
+        val match = context.sites.match(address)
         return Detection(
             isShort = match.isShort,
-            isYouTubeSurface = match.isYouTube,
+            isYouTubeSurface = match.platform == ShortsPlatform.YouTube,
+            platform = match.platform,
             score = if (match.isShort) 1.0 else 0.0,
             fingerprint = match.shortId?.let {
                 Fingerprint(context.fingerprinter.hash(it), FingerprintStrength.STRONG)
@@ -123,7 +129,8 @@ object BrowserUrlDetector : ShortsDetector {
  * Cheap pre-filter for the address-bar fallback; the structured URL matcher still decides. Keeps the
  * fallback from returning, say, a search box with unrelated text.
  */
-internal fun looksLikeYouTube(text: String): Boolean = text.contains("youtu", ignoreCase = true)
+internal fun looksLikeShortsSite(text: String): Boolean =
+    text.contains("youtu", ignoreCase = true) || text.contains("instagram", ignoreCase = true)
 
 /**
  * The URL part of an address-bar text. Chrome 158 appends status text to the field's accessible
@@ -135,20 +142,21 @@ internal fun addressBarUrl(text: String): String =
     text.trim { it.isWhitespace() || it == '\u200E' || it == '\u200F' }.substringBefore(' ').trimEnd('.', ',', ';')
 
 /**
- * Address bars that show only the host (Edge, Samsung Browser): when it is a YouTube host, the page's
- * Shorts-only element ids decide. No id means no fingerprint, so revisits can't be told apart.
+ * Address bars that show only the host (Edge, Samsung Browser): when it is a known site's host, that
+ * site's Shorts-only element ids decide. No id means no fingerprint, so revisits can't be told apart.
  */
 private fun bareHostDetection(
     address: String,
     query: ScreenQuery,
     context: DetectionContext
 ): Detection {
-    val isYouTube = context.urlMatcher.match(address).isYouTube
-    val ids = context.urlMatcher.webShortsIds
-    val isShort = isYouTube && ids.isNotEmpty() && query.hasWebElementId(ids)
+    val site = context.sites.siteFor(address)
+    val ids = site?.webShortsIds.orEmpty()
+    val isShort = ids.isNotEmpty() && query.hasWebElementId(ids)
     return Detection(
         isShort = isShort,
-        isYouTubeSurface = isYouTube,
+        isYouTubeSurface = site?.platform == ShortsPlatform.YouTube,
+        platform = site?.platform,
         score = if (isShort) 1.0 else 0.0,
         fingerprint = null,
         fingerprintExpected = false

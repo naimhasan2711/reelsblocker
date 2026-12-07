@@ -50,6 +50,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.readableWidth
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
 import com.nakibul.hassan.reelsblocker.core.model.DailyStats
+import com.nakibul.hassan.reelsblocker.core.model.PlatformShare
 import com.nakibul.hassan.reelsblocker.core.model.StatsSummary
 import java.time.Duration
 import java.time.LocalDate
@@ -181,6 +182,9 @@ private fun StreakCard(days: Int) {
 
 @Composable
 private fun Totals(summary: StatsSummary) {
+    val instagram = summary.instagram
+    // Only once Instagram shows up: a YouTube-only user sees no split.
+    val split = instagram.watched > 0 || instagram.blocked > 0 || !instagram.watchTime.isZero
     val tiles: List<@Composable (Modifier) -> Unit> =
         listOf(
             {
@@ -188,7 +192,8 @@ private fun Totals(summary: StatsSummary) {
                     summary.totalWatched.toString(),
                     stringResource(R.string.feature_stats_watched),
                     ReelsIcons.Counter,
-                    it
+                    it,
+                    detail = if (split) splitText(summary.totalWatched - instagram.watched, instagram.watched) else null
                 )
             },
             {
@@ -196,7 +201,17 @@ private fun Totals(summary: StatsSummary) {
                     watchTimeText(summary.totalWatchTime),
                     stringResource(R.string.feature_stats_time),
                     ReelsIcons.Timer,
-                    it
+                    it,
+                    detail =
+                        if (split) {
+                            stringResource(
+                                R.string.feature_stats_split,
+                                watchTimeText(summary.totalWatchTime - instagram.watchTime),
+                                watchTimeText(instagram.watchTime)
+                            )
+                        } else {
+                            null
+                        }
                 )
             },
             {
@@ -204,7 +219,8 @@ private fun Totals(summary: StatsSummary) {
                     summary.totalBlocked.toString(),
                     stringResource(R.string.feature_stats_blocked),
                     ReelsIcons.Block,
-                    it
+                    it,
+                    detail = if (split) splitText(summary.totalBlocked - instagram.blocked, instagram.blocked) else null
                 )
             },
             {
@@ -226,6 +242,12 @@ private fun Totals(summary: StatsSummary) {
         }
     }
 }
+
+@Composable
+private fun splitText(
+    youtube: Int,
+    instagram: Int
+): String = stringResource(R.string.feature_stats_split, youtube.toString(), instagram.toString())
 
 @Composable
 private fun watchTimeText(duration: Duration): String {
@@ -321,7 +343,16 @@ private fun StatsPreview() {
             state =
                 StatsUiState(
                     loading = false,
-                    summary = StatsSummary(days, 47, Duration.ofMinutes(83), 35, 1, streakDays = 4),
+                    summary =
+                        StatsSummary(
+                            days,
+                            47,
+                            Duration.ofMinutes(83),
+                            35,
+                            1,
+                            streakDays = 4,
+                            instagram = PlatformShare(17, Duration.ofMinutes(25), 12)
+                        ),
                     selected = 6
                 ),
             onEvent = {}
