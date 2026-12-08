@@ -166,7 +166,7 @@ class SettingsTest {
         compose.onNodeWithText("Notifications are off", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Allow notifications").performClick()
         compose.onNodeWithText("Restricted", substring = true).performScrollTo().performClick()
-        compose.onNodeWithText("On vivo", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Background power consumption", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Samsung Browser isn't covered").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Reduce motion").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithText("Wallpaper colors").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)

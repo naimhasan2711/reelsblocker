@@ -470,3 +470,14 @@ for TikTok for now.
 **Storage:** policy proto field 10, counter fields 14–16, Room schema 4 (adds `tiktok*` columns).
 Existing users have TikTok switched on after the update. Bundled rules v5 need app 0.4.0
 (`minAppVersion` 4000), since older apps don't know `ANY_SCREEN` or `wholeSite`.
+
+### ADR-060 — Liquid glass PIN prompt
+The "Enter your PIN" prompt now has the same liquid glass as the navigation dock. A dialog is a
+separate window that glass can't sample, and over the plain ember backdrop the glass looked frosted
+rather than liquid: there was nothing to bend. So the prompt copies the screen underneath with
+`PixelCopy` when it opens and refracts that copy, under a light scrim, so the app's own cards and text
+bend through the card like content through the dock. The keypad keys bend only the ember glow
+(a second glass source without the copy), so app text never shows through the digits. The card uses the dock's light
+frost (18 dp), has 32 dp corners, is at most 420 dp wide, and fades and scales in over 260 ms. Until
+the copy is ready, or if it fails, the ember backdrop shows. With "Reduce transparency" on, the glass
+draws solid. Back and Cancel still dismiss it. PIN setup reuses `PinEntry` unchanged.
