@@ -151,7 +151,8 @@ fun ReelsChip(
                 .selectable(selected = selected, role = Role.Checkbox, onClick = onClick)
                 .padding(horizontal = ReelsTokens.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.xs)
+        // Centered, so a chip stretched to a grid cell keeps its label in the middle.
+        horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.xs, Alignment.CenterHorizontally)
     ) {
         if (selected) {
             Icon(

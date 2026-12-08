@@ -8,7 +8,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -98,6 +98,7 @@ import java.time.Duration
 import kotlinx.coroutines.delay
 
 private val DELAY_PRESETS = listOf(0, 5, 15, 30, 60, 120)
+private const val DELAY_COLUMNS = 3
 
 /** Home screen (F1, F2, F6, F17): health, status hero with the master switch, and mode settings. */
 @Composable
@@ -619,9 +620,22 @@ private fun DelayPicker(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)) {
-            DELAY_PRESETS.forEach { minutes ->
-                ReelsChip(label = delayLabel(minutes), selected = selected == minutes, onClick = { onSelect(minutes) })
+        // An even grid (three per row, equal widths, a gap between rows) instead of a ragged wrap.
+        Column(
+            modifier = Modifier.selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)
+        ) {
+            DELAY_PRESETS.chunked(DELAY_COLUMNS).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)) {
+                    row.forEach { minutes ->
+                        ReelsChip(
+                            label = delayLabel(minutes),
+                            selected = selected == minutes,
+                            onClick = { onSelect(minutes) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
             }
         }
     }

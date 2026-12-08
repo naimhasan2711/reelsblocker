@@ -53,6 +53,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
 import com.nakibul.hassan.reelsblocker.core.model.Audience
 import com.nakibul.hassan.reelsblocker.core.ui.PinEntry
+import com.nakibul.hassan.reelsblocker.core.ui.PinGlassCard
 import com.nakibul.hassan.reelsblocker.core.ui.PinPromptDialog
 import com.nakibul.hassan.reelsblocker.core.ui.R as UiR
 import com.nakibul.hassan.reelsblocker.core.ui.readableDuration
@@ -375,7 +376,10 @@ private fun ConfirmCommitmentDialog(
     )
 }
 
-/** Full-screen PIN setup: enter, then confirm. Digits live only in this composable. */
+/**
+ * Full-screen PIN setup: enter, then confirm, on the same liquid glass card as the PIN prompt
+ * (ADR-060). Digits live only in this composable.
+ */
 @Composable
 private fun PinSetupScreen(
     setup: PinSetup,
@@ -397,29 +401,29 @@ private fun PinSetupScreen(
         }
     ) { padding ->
         Column(
-            modifier = Modifier.padding(padding).fillMaxSize().padding(ReelsTokens.spacing.xl),
+            modifier = Modifier.padding(padding).fillMaxSize().padding(ReelsTokens.spacing.lg),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.lg, Alignment.CenterVertically)
+            verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                stringResource(
-                    if (setup.confirming) R.string.feature_lock_setup_confirm else R.string.feature_lock_setup_title
-                ),
-                style = MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center
-            )
-            PinEntry(
-                pin = pin,
-                error = null,
-                body =
-                    if (setup.mismatch) {
-                        stringResource(R.string.feature_lock_setup_mismatch)
-                    } else {
-                        stringResource(R.string.feature_lock_setup_body)
-                    },
-                onChange = { pin = it },
-                onConfirm = { onEvent(LockEvent.PinEntered(pin)) }
-            )
+            PinGlassCard(
+                title =
+                    stringResource(
+                        if (setup.confirming) R.string.feature_lock_setup_confirm else R.string.feature_lock_setup_title
+                    )
+            ) {
+                PinEntry(
+                    pin = pin,
+                    error = null,
+                    body =
+                        if (setup.mismatch) {
+                            stringResource(R.string.feature_lock_setup_mismatch)
+                        } else {
+                            stringResource(R.string.feature_lock_setup_body)
+                        },
+                    onChange = { pin = it },
+                    onConfirm = { onEvent(LockEvent.PinEntered(pin)) }
+                )
+            }
         }
     }
 }

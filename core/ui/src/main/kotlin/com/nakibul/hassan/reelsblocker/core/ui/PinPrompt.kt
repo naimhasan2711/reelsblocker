@@ -66,6 +66,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.PinDots
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.PinPad
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ProvideGlassAccessibility
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.glass
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.glassSource
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.glassSurface
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.rememberGlassState
@@ -133,7 +134,7 @@ fun PinPromptDialog(
                             Modifier.fillMaxSize().padding(ReelsTokens.spacing.lg),
                             contentAlignment = Alignment.Center
                         ) {
-                            PinCard(title = title, glass = cardGlass) {
+                            PinGlassCard(title = title, glass = cardGlass) {
                                 PinEntry(
                                     pin = pin,
                                     error = state.error,
@@ -151,20 +152,30 @@ fun PinPromptDialog(
     }
 }
 
-/** The glass card: key badge, title, then [content]. */
+/**
+ * The PIN glass card: key badge, title, then [content]. Shared by the PIN prompt and PIN setup.
+ * [glass] is what the card refracts; by default the window's ember backdrop.
+ */
 @Composable
-private fun PinCard(
+fun PinGlassCard(
     title: String,
-    glass: GlassState,
+    modifier: Modifier = Modifier,
+    glass: GlassState? = LocalBackdropGlass.current,
     content: @Composable () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     Column(
         modifier =
-            Modifier
+            modifier
                 .widthIn(max = CARD_MAX_WIDTH.dp)
                 .fillMaxWidth()
-                .glassSurface(glass, CARD_RADIUS, frost = CARD_FROST)
+                .then(
+                    if (glass != null) {
+                        Modifier.glassSurface(glass, CARD_RADIUS, frost = CARD_FROST)
+                    } else {
+                        Modifier.glass(CARD_RADIUS)
+                    }
+                )
                 .padding(horizontal = ReelsTokens.spacing.lg, vertical = ReelsTokens.spacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)
