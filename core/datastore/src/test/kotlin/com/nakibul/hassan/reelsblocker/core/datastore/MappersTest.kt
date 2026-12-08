@@ -7,6 +7,7 @@ import com.nakibul.hassan.reelsblocker.core.model.LimitAction
 import com.nakibul.hassan.reelsblocker.core.model.LimitTrigger
 import com.nakibul.hassan.reelsblocker.core.model.LockDuration
 import com.nakibul.hassan.reelsblocker.core.model.LockSettings
+import com.nakibul.hassan.reelsblocker.core.model.PlatformUsage
 import com.nakibul.hassan.reelsblocker.core.model.Schedule
 import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import com.nakibul.hassan.reelsblocker.core.model.TrustedDeadline
@@ -70,6 +71,22 @@ class MappersTest {
         assertEquals(all, StoredPolicy().toModel().platforms)
         assertEquals(all, StoredPolicy(excludedPlatforms = listOf("YouTube", "Instagram")).toModel().platforms)
         assertEquals(all, StoredPolicy(excludedPlatforms = listOf("TikTok")).toModel().platforms)
+    }
+
+    @Test
+    fun instagramModeAndUsageRoundTripAndOlderStoresUseTheYouTubeMode() {
+        val policy = BlockingPolicy(mode = BlockMode.ShortsLimit(limit = 5), instagramMode = BlockMode.TimeAllowance())
+        assertEquals(policy.instagramMode, policy.roundTrip().instagramMode)
+        // Stored before ADR-053: Instagram starts with the same mode as YouTube.
+        val older = StoredPolicy(mode = BlockMode.ShortsLimit(limit = 5).toStored()).toModel()
+        assertEquals(BlockMode.ShortsLimit(limit = 5), older.instagramMode)
+        val counter =
+            UsageCounter(
+                period = java.time.LocalDate.of(2026, 1, 5),
+                shortsCount = 2,
+                instagram = PlatformUsage(shortsCount = 4, watchTime = Duration.ofMinutes(3))
+            )
+        assertEquals(counter, counter.toStored().toModel())
     }
 
     @Test

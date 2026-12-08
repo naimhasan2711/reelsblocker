@@ -19,7 +19,50 @@ data class UsageCounter(
     val watchTime: Duration = Duration.ZERO,
     /** Active limit lock, if any. */
     val lock: TrustedDeadline? = null,
-    val emergencyUnlocks: Int = 0
+    val emergencyUnlocks: Int = 0,
+    /**
+     * Instagram's own count, time and lock (ADR-053). The fields above are YouTube's; the period and
+     * the emergency-unlock budget are shared.
+     */
+    val instagram: PlatformUsage = PlatformUsage()
+) {
+    /** One app's view: count, time and lock are that app's, the rest is shared. */
+    fun forPlatform(platform: ShortsPlatform): UsageCounter =
+        when (platform) {
+            ShortsPlatform.YouTube -> copy(instagram = PlatformUsage())
+
+            ShortsPlatform.Instagram ->
+                copy(
+                    shortsCount = instagram.shortsCount,
+                    watchTime = instagram.watchTime,
+                    lock = instagram.lock,
+                    instagram = PlatformUsage()
+                )
+        }
+
+    /** Writes back a view produced by [forPlatform] (after the domain changed it). */
+    fun withPlatform(
+        platform: ShortsPlatform,
+        view: UsageCounter
+    ): UsageCounter =
+        when (platform) {
+            ShortsPlatform.YouTube -> view.copy(instagram = instagram)
+
+            ShortsPlatform.Instagram ->
+                copy(
+                    period = view.period,
+                    periodEnds = view.periodEnds,
+                    emergencyUnlocks = view.emergencyUnlocks,
+                    instagram = PlatformUsage(view.shortsCount, view.watchTime, view.lock)
+                )
+        }
+}
+
+/** One app's usage in the current period. Numbers and a deadline only. */
+data class PlatformUsage(
+    val shortsCount: Int = 0,
+    val watchTime: Duration = Duration.ZERO,
+    val lock: TrustedDeadline? = null
 )
 
 /** Usage facts reported by the blocker engine to the domain layer. */

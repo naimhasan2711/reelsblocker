@@ -143,7 +143,7 @@ constructor(
                     StartMode.Allowance -> BlockMode.TimeAllowance()
                 }
             // First run: protection is off and no PIN exists yet, so this is never guarded.
-            setMode(mode, authenticated = true)
+            setMode(mode, authenticated = true, platform = null)
             turnOn(Duration.ZERO)
             preferences.update { it.copy(onboardingCompleted = true) }
             effectChannel.trySend(OnboardingEffect.Finished)

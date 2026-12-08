@@ -19,6 +19,7 @@ import com.nakibul.hassan.reelsblocker.core.model.BlockMode
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
 import com.nakibul.hassan.reelsblocker.core.model.LimitAction
 import com.nakibul.hassan.reelsblocker.core.model.LockSettings
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import com.nakibul.hassan.reelsblocker.core.testing.FakePinRepository
 import com.nakibul.hassan.reelsblocker.core.testing.FakePolicyRepository
 import com.nakibul.hassan.reelsblocker.core.testing.FakeProtectionHealthRepository
@@ -124,7 +125,7 @@ class HomeViewModelTest {
             pins.store("2468")
             policies.update { it.copy(enabled = true, lock = LockSettings(authRequired = true)) }
             subscribe()
-            viewModel.onEvent(HomeEvent.SelectMode(ModeKind.Limit))
+            viewModel.onEvent(HomeEvent.SelectMode(ModeKind.Limit, ShortsPlatform.YouTube))
             assertTrue(ui.pinPrompt.visible)
             assertEquals(BlockMode.BlockAllShorts, policies.policy.value.mode)
             viewModel.onEvent(HomeEvent.SubmitPin("0000"))
@@ -184,30 +185,31 @@ class HomeViewModelTest {
     fun modeLimitAndAllowanceEditing() =
         runTest {
             subscribe()
-            viewModel.onEvent(HomeEvent.SelectMode(ModeKind.Limit))
-            viewModel.onEvent(HomeEvent.ChangeLimit(+2))
+            viewModel.onEvent(HomeEvent.SelectMode(ModeKind.Limit, ShortsPlatform.YouTube))
+            viewModel.onEvent(HomeEvent.ChangeLimit(+2, ShortsPlatform.YouTube))
             viewModel.onEvent(HomeEvent.SetLimitAction(LimitAction.BlockShortsOnly))
             val limit = policies.policy.value.mode as BlockMode.ShortsLimit
             assertEquals(12, limit.limit)
             assertEquals(LimitAction.BlockShortsOnly, limit.onLimit)
-            assertEquals(ModeKind.Limit, ui.modeKind)
+            assertEquals(ModeKind.Limit, ui.modeKind(ShortsPlatform.YouTube))
 
-            viewModel.onEvent(HomeEvent.ChangeLimit(-500))
+            viewModel.onEvent(HomeEvent.ChangeLimit(-500, ShortsPlatform.YouTube))
             assertEquals(1, (policies.policy.value.mode as BlockMode.ShortsLimit).limit)
-            viewModel.onEvent(HomeEvent.SelectMode(ModeKind.Limit)) // same mode: no change, keeps settings
+            // Same mode: no change, keeps settings.
+            viewModel.onEvent(HomeEvent.SelectMode(ModeKind.Limit, ShortsPlatform.YouTube))
             assertEquals(1, (policies.policy.value.mode as BlockMode.ShortsLimit).limit)
 
-            viewModel.onEvent(HomeEvent.SelectMode(ModeKind.Allowance))
-            viewModel.onEvent(HomeEvent.ChangeAllowance(+5))
-            viewModel.onEvent(HomeEvent.ChangeLimit(+1)) // ignored outside limit mode
+            viewModel.onEvent(HomeEvent.SelectMode(ModeKind.Allowance, ShortsPlatform.YouTube))
+            viewModel.onEvent(HomeEvent.ChangeAllowance(+5, ShortsPlatform.YouTube))
+            viewModel.onEvent(HomeEvent.ChangeLimit(+1, ShortsPlatform.YouTube)) // ignored outside limit mode
             viewModel.onEvent(HomeEvent.SetLimitAction(LimitAction.LockAllYouTube)) // ignored too
             assertEquals(Duration.ofMinutes(20), (policies.policy.value.mode as BlockMode.TimeAllowance).allowance)
-            assertEquals(ModeKind.Allowance, ui.modeKind)
+            assertEquals(ModeKind.Allowance, ui.modeKind(ShortsPlatform.YouTube))
 
-            viewModel.onEvent(HomeEvent.SelectMode(ModeKind.AllShorts))
-            viewModel.onEvent(HomeEvent.ChangeAllowance(+5)) // ignored outside allowance mode
+            viewModel.onEvent(HomeEvent.SelectMode(ModeKind.AllShorts, ShortsPlatform.YouTube))
+            viewModel.onEvent(HomeEvent.ChangeAllowance(+5, ShortsPlatform.YouTube)) // ignored outside allowance mode
             assertEquals(BlockMode.BlockAllShorts, policies.policy.value.mode)
-            assertEquals(ModeKind.AllShorts, ui.modeKind)
+            assertEquals(ModeKind.AllShorts, ui.modeKind(ShortsPlatform.YouTube))
         }
 
     @Test

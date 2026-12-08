@@ -7,6 +7,8 @@ import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
 import com.nakibul.hassan.reelsblocker.core.model.LimitAction
 import com.nakibul.hassan.reelsblocker.core.model.LimitTrigger
 import com.nakibul.hassan.reelsblocker.core.model.LockDuration
+import com.nakibul.hassan.reelsblocker.core.model.PlatformUsage
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import com.nakibul.hassan.reelsblocker.core.model.UsageCounter
 import com.nakibul.hassan.reelsblocker.core.model.UsageEffect
 import com.nakibul.hassan.reelsblocker.core.model.UsageEvent
@@ -30,30 +32,37 @@ constructor(private val clock: TrustedClock) {
     fun newCounter(policy: BlockingPolicy): UsageCounter =
         UsageCounter(period = currentPeriod(policy), periodEnds = periodDeadline(policy))
 
-    /** Applies lock expiry and period rollover. Idempotent. */
+    /** Applies lock expiry (each app's) and period rollover. Idempotent. */
     fun normalize(
         counter: UsageCounter,
         policy: BlockingPolicy
     ): UsageCounter {
         val withPeriod = rollPeriodIfNeeded(counter, policy)
-        val lock = withPeriod.lock ?: return withPeriod
-        if (!clock.isExpired(lock)) return withPeriod
-        // Lock over: the counter resets (F19), emergency-unlock budget stays for the period.
-        return withPeriod.copy(lock = null, shortsCount = 0, watchTime = Duration.ZERO)
+        // Lock over: that app's counter resets (F19), the emergency-unlock budget stays for the period.
+        val youtube = withPeriod.lock?.takeIf(clock::isExpired)?.let {
+            withPeriod.copy(lock = null, shortsCount = 0, watchTime = Duration.ZERO)
+        } ?: withPeriod
+        val instagramExpired = youtube.instagram.lock?.let(clock::isExpired) == true
+        return if (instagramExpired) youtube.copy(instagram = PlatformUsage()) else youtube
     }
 
+    /** Applies [event], seen on [platform], against that app's mode and usage (ADR-053). */
     fun reduce(
         counter: UsageCounter,
         policy: BlockingPolicy,
-        event: UsageEvent
+        event: UsageEvent,
+        platform: ShortsPlatform = ShortsPlatform.YouTube
     ): Reduction {
-        val current = normalize(counter, policy)
-        if (current.lock != null) return Reduction(current)
-        return when (val mode = policy.mode) {
-            BlockMode.BlockAllShorts -> Reduction(current)
-            is BlockMode.ShortsLimit -> reduceLimit(current, mode, event)
-            is BlockMode.TimeAllowance -> reduceAllowance(current, mode, event)
-        }
+        val normalized = normalize(counter, policy)
+        val current = normalized.forPlatform(platform)
+        if (current.lock != null) return Reduction(normalized)
+        val reduction =
+            when (val mode = policy.modeFor(platform)) {
+                BlockMode.BlockAllShorts -> Reduction(current)
+                is BlockMode.ShortsLimit -> reduceLimit(current, mode, event)
+                is BlockMode.TimeAllowance -> reduceAllowance(current, mode, event)
+            }
+        return reduction.copy(counter = normalized.withPlatform(platform, reduction.counter))
     }
 
     private fun reduceLimit(
@@ -135,7 +144,8 @@ constructor(private val clock: TrustedClock) {
             period = wallPeriod,
             periodEnds = periodDeadline(policy),
             // An active lock survives the rollover; it still ends only by its own trusted deadline.
-            lock = counter.lock
+            lock = counter.lock,
+            instagram = PlatformUsage(lock = counter.instagram.lock)
         )
     }
 

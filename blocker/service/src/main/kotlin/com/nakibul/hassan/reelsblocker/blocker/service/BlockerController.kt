@@ -28,6 +28,7 @@ import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObservePolicyUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.RecordStatsUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.RecordUsageEventUseCase
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
+import com.nakibul.hassan.reelsblocker.core.model.BlockingStates
 import com.nakibul.hassan.reelsblocker.core.model.PlatformShare
 import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import com.nakibul.hassan.reelsblocker.core.model.StatsDelta
@@ -98,9 +99,13 @@ constructor(
     private val logger: AppLogger,
     @Dispatcher(ReelsDispatcher.Evaluator) private val evaluator: CoroutineDispatcher
 ) {
+    /** Each app's state (ADR-053), cached from the domain. */
     @Volatile
-    var state: BlockingState = BlockingState.Off
+    var states: BlockingStates = BlockingStates()
         private set
+
+    /** YouTube's state: the only one that can lock a whole app (the Blocked screen). */
+    val state: BlockingState get() = states.youtube
 
     @Volatile
     private var ruleSet: DetectionRuleSet = rules.rules.value
@@ -130,7 +135,7 @@ constructor(
         val newScope = CoroutineScope(SupervisorJob() + evaluator)
         scope = newScope
         engine = BlockerEngine(rules.rules.value)
-        newScope.launch { observeState().collect { state = it } }
+        newScope.launch { observeState.all().collect { states = it } }
         newScope.launch {
             var applied: DetectionRuleSet? = null
             combine(rules.rules, observePolicy().map { it.platforms }.distinctUntilChanged(), ::Pair)
@@ -149,7 +154,7 @@ constructor(
         newScope.launch {
             for ((event, platform) in usage) {
                 safely("record usage") {
-                    val effects = recordUsage(event)
+                    val effects = recordUsage(event, platform ?: ShortsPlatform.YouTube)
                     recordStats(statsFor(event, effects, platform))
                 }
             }
@@ -167,7 +172,7 @@ constructor(
 
     /** Called on the main thread for every accessibility event. Must stay cheap. */
     fun onEvent(event: RawEvent) {
-        if (!state.isEvaluated() || event.packageName !in watched) return
+        if (states.isIdle || event.packageName !in watched) return
         // YouTube 21.47 reports no indices (-1): every feed scroll is still a swipe signal.
         val scroll = if (event.kind == EventKind.VIEW_SCROLLED) feedScroll(event) ?: return else null
         val screenEvent = ScreenEvent(event.packageName, event.kind, time.elapsedRealtime(), scroll)
@@ -184,10 +189,6 @@ constructor(
         rules.packages.filterTo(linkedSetOf()) { pkg ->
             rules.targetFor(pkg) !is AppTarget || appPlatform(pkg) in chosen
         }
-
-    /** Off, Pending and OutsideSchedule never block, so their events are dropped without any work (criterion 4). */
-    private fun BlockingState.isEvaluated(): Boolean =
-        this != BlockingState.Off && this != BlockingState.OutsideSchedule && this !is BlockingState.Pending
 
     /** The scroll info, only when the scroll came from a Shorts feed container; reads the source id lazily. */
     private fun feedScroll(event: RawEvent): ScrollInfo? =
@@ -213,7 +214,7 @@ constructor(
         val host = host ?: return
         val query = host.openScreen(event.packageName) ?: return
         val started = System.nanoTime()
-        val output = query.use { engine.onEvent(event, it, state, platforms) }
+        val output = query.use { engine.onEvent(event, it, states, platforms) }
         health.recordEvaluation(System.nanoTime() - started)
         output.decision?.let { decision ->
             // Debug builds only (release logger is a no-op): action, package and timing, no content.

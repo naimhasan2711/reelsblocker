@@ -8,6 +8,7 @@ import com.nakibul.hassan.reelsblocker.core.model.BlockMode
 import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
 import com.nakibul.hassan.reelsblocker.core.model.DailyStats
 import com.nakibul.hassan.reelsblocker.core.model.PlatformShare
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import com.nakibul.hassan.reelsblocker.core.model.StatsDelta
 import com.nakibul.hassan.reelsblocker.core.model.StatsSummary
 import java.time.Duration
@@ -85,23 +86,34 @@ constructor(
                 if (firstTracked == null) {
                     0
                 } else {
-                    days.reversed().takeWhile { !it.date.isBefore(firstTracked) && onTrack(it, policy.mode) }.size
+                    days.reversed().takeWhile { !it.date.isBefore(firstTracked) && onTrack(it, policy) }.size
                 }
         )
     }
 
     /**
-     * A day is on track when no limit lock was hit and usage stayed within the current goal. The goal is
-     * today's setting, applied to past days too, so the streak reflects what the user aims for now.
+     * A day is on track when no limit lock was hit and each app's usage stayed within its current goal
+     * (ADR-053). The goal is today's setting, applied to past days too, so the streak reflects what the
+     * user aims for now.
      */
     private fun onTrack(
         day: DailyStats,
+        policy: BlockingPolicy
+    ): Boolean {
+        val instagram = day.instagram
+        val youtube = PlatformShare(day.shortsWatched - instagram.watched, day.watchTime - instagram.watchTime)
+        return day.locks == 0 &&
+            withinGoal(youtube, policy.modeFor(ShortsPlatform.YouTube)) &&
+            withinGoal(instagram, policy.modeFor(ShortsPlatform.Instagram))
+    }
+
+    private fun withinGoal(
+        usage: PlatformShare,
         mode: BlockMode
     ): Boolean =
-        day.locks == 0 &&
-            when (mode) {
-                BlockMode.BlockAllShorts -> day.shortsWatched == 0
-                is BlockMode.ShortsLimit -> day.shortsWatched <= mode.limit
-                is BlockMode.TimeAllowance -> day.watchTime <= mode.allowance
-            }
+        when (mode) {
+            BlockMode.BlockAllShorts -> usage.watched == 0
+            is BlockMode.ShortsLimit -> usage.watched <= mode.limit
+            is BlockMode.TimeAllowance -> usage.watchTime <= mode.allowance
+        }
 }

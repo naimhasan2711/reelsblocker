@@ -18,6 +18,7 @@ import com.nakibul.hassan.reelsblocker.core.domain.usecase.TurnProtectionOnUseCa
 import com.nakibul.hassan.reelsblocker.core.model.BlockMode
 import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
+import com.nakibul.hassan.reelsblocker.core.model.BlockingStates
 import com.nakibul.hassan.reelsblocker.core.model.LimitAction
 import com.nakibul.hassan.reelsblocker.core.model.PinPromptState
 import com.nakibul.hassan.reelsblocker.core.model.ProtectionHealth
@@ -43,7 +44,12 @@ enum class HomeMessage { CommitmentActive, EmergencyUnlocked, NoUnlocksLeft }
 
 data class HomeUiState(
     val loading: Boolean = true,
+    /** The state the hero shows: the [featured] app's (ADR-054). */
     val state: BlockingState = BlockingState.Off,
+    /** The app the hero ring is about: a locked app first, then one that is counting. */
+    val featured: ShortsPlatform = ShortsPlatform.YouTube,
+    /** Each app's own state, shown on its card (ADR-053). */
+    val states: BlockingStates = BlockingStates(state, state),
     val policy: BlockingPolicy = BlockingPolicy(),
     val health: ProtectionHealth = ProtectionHealth(),
     val delayMinutes: Int = 0,
@@ -57,13 +63,36 @@ data class HomeUiState(
         get() = state is BlockingState.LockedOut && policy.lock.commitment == null &&
             policy.lock.emergencyUnlocksPerPeriod > 0
 
-    val modeKind: ModeKind
-        get() =
-            when (policy.mode) {
-                BlockMode.BlockAllShorts -> ModeKind.AllShorts
-                is BlockMode.ShortsLimit -> ModeKind.Limit
-                is BlockMode.TimeAllowance -> ModeKind.Allowance
-            }
+    /** Null when both apps block everything: the hero then speaks for both. */
+    val heroApp: ShortsPlatform?
+        get() {
+            val both = policy.platforms.size > 1
+            val allBlocked = ShortsPlatform.entries.all { states.of(it) == BlockingState.Active.AllShorts }
+            return if (both && allBlocked) null else featured
+        }
+
+    fun modeKind(platform: ShortsPlatform): ModeKind = policy.modeFor(platform).kind()
+}
+
+fun BlockMode.kind(): ModeKind =
+    when (this) {
+        BlockMode.BlockAllShorts -> ModeKind.AllShorts
+        is BlockMode.ShortsLimit -> ModeKind.Limit
+        is BlockMode.TimeAllowance -> ModeKind.Allowance
+    }
+
+/** The app the hero shows: a locked one first, then one that is counting, else the first one blocked. */
+internal fun featuredApp(
+    states: BlockingStates,
+    policy: BlockingPolicy
+): ShortsPlatform {
+    val blocked = ShortsPlatform.entries.filter { it in policy.platforms }
+    return blocked.firstOrNull { states.of(it) is BlockingState.LockedOut }
+        ?: blocked.firstOrNull {
+            states.of(it) is BlockingState.Active.Counting || states.of(it) is BlockingState.Active.Allowance
+        }
+        ?: blocked.firstOrNull()
+        ?: ShortsPlatform.YouTube
 }
 
 sealed interface HomeEvent {
@@ -71,16 +100,17 @@ sealed interface HomeEvent {
 
     data class SelectDelay(val minutes: Int) : HomeEvent
 
-    data class SelectMode(val kind: ModeKind) : HomeEvent
+    data class SelectMode(val kind: ModeKind, val platform: ShortsPlatform) : HomeEvent
 
-    data class ChangeLimit(val delta: Int) : HomeEvent
+    data class ChangeLimit(val delta: Int, val platform: ShortsPlatform) : HomeEvent
 
+    /** YouTube only: lock the whole app or only Shorts at the limit. */
     data class SetLimitAction(val action: LimitAction) : HomeEvent
 
     /** Turn blocking on or off for one app (ADR-052). */
     data class SetPlatform(val platform: ShortsPlatform, val blocked: Boolean) : HomeEvent
 
-    data class ChangeAllowance(val deltaMinutes: Int) : HomeEvent
+    data class ChangeAllowance(val deltaMinutes: Int, val platform: ShortsPlatform) : HomeEvent
 
     data object FixProtection : HomeEvent
 
@@ -110,7 +140,7 @@ sealed interface HomeEffect {
 class HomeViewModel
 @Inject
 constructor(
-    observeState: ObserveBlockingStateUseCase,
+    private val observeState: ObserveBlockingStateUseCase,
     private val observePolicy: ObservePolicyUseCase,
     private val health: ObserveProtectionHealthUseCase,
     private val turnOn: TurnProtectionOnUseCase,
@@ -133,10 +163,19 @@ constructor(
     val effects: Flow<HomeEffect> = effectChannel.receiveAsFlow()
 
     val uiState: StateFlow<HomeUiState> =
-        combine(observeState(), observePolicy(), health(), local, gate.state) { state, policy, health, local, prompt ->
+        combine(observeState.all(), observePolicy(), health(), local, gate.state) {
+                states,
+                policy,
+                health,
+                local,
+                prompt
+            ->
+            val featured = featuredApp(states, policy)
             HomeUiState(
                 loading = false,
-                state = state,
+                state = states.of(featured),
+                featured = featured,
+                states = states,
                 policy = policy,
                 health = health,
                 delayMinutes = local.delayMinutes,
@@ -153,16 +192,16 @@ constructor(
 
             is HomeEvent.SelectDelay -> local.update { it.copy(delayMinutes = event.minutes) }
 
-            is HomeEvent.SelectMode -> changeMode { defaultFor(event.kind, it) }
+            is HomeEvent.SelectMode -> changeMode(event.platform) { defaultFor(event.kind, it) }
 
-            is HomeEvent.ChangeLimit -> changeLimit(event.delta)
+            is HomeEvent.ChangeLimit -> changeLimit(event.delta, event.platform)
 
-            is HomeEvent.SetLimitAction -> changeMode {
+            is HomeEvent.SetLimitAction -> changeMode(ShortsPlatform.YouTube) {
                 (it as? BlockMode.ShortsLimit)?.copy(onLimit = event.action)
                     ?: it
             }
 
-            is HomeEvent.ChangeAllowance -> changeAllowance(event.deltaMinutes)
+            is HomeEvent.ChangeAllowance -> changeAllowance(event.deltaMinutes, event.platform)
 
             is HomeEvent.SetPlatform ->
                 viewModelScope.launch {
@@ -204,29 +243,36 @@ constructor(
         }
     }
 
-    private fun changeLimit(delta: Int) =
-        changeMode { mode ->
-            (mode as? BlockMode.ShortsLimit)
-                ?.let { it.copy(limit = (it.limit + delta).coerceIn(BlockMode.ShortsLimit.LIMIT_RANGE)) }
-                ?: mode
-        }
+    private fun changeLimit(
+        delta: Int,
+        platform: ShortsPlatform
+    ) = changeMode(platform) { mode ->
+        (mode as? BlockMode.ShortsLimit)
+            ?.let { it.copy(limit = (it.limit + delta).coerceIn(BlockMode.ShortsLimit.LIMIT_RANGE)) }
+            ?: mode
+    }
 
-    private fun changeAllowance(deltaMinutes: Int) =
-        changeMode { mode ->
-            (mode as? BlockMode.TimeAllowance)?.let {
-                val minutes = (it.allowance.toMinutes() + deltaMinutes).coerceIn(
-                    MIN_ALLOWANCE_MINUTES,
-                    MAX_ALLOWANCE_MINUTES
-                )
-                it.copy(allowance = Duration.ofMinutes(minutes))
-            } ?: mode
-        }
+    private fun changeAllowance(
+        deltaMinutes: Int,
+        platform: ShortsPlatform
+    ) = changeMode(platform) { mode ->
+        (mode as? BlockMode.TimeAllowance)?.let {
+            val minutes = (it.allowance.toMinutes() + deltaMinutes).coerceIn(
+                MIN_ALLOWANCE_MINUTES,
+                MAX_ALLOWANCE_MINUTES
+            )
+            it.copy(allowance = Duration.ofMinutes(minutes))
+        } ?: mode
+    }
 
-    private fun changeMode(transform: (BlockMode) -> BlockMode) {
+    private fun changeMode(
+        platform: ShortsPlatform,
+        transform: (BlockMode) -> BlockMode
+    ) {
         viewModelScope.launch {
-            val current = observePolicy().first().mode
+            val current = observePolicy().first().modeFor(platform)
             val next = transform(current)
-            if (next != current) reportDecision(gate.run { setMode(next, session.isAuthenticated()) })
+            if (next != current) reportDecision(gate.run { setMode(next, session.isAuthenticated(), platform) })
         }
     }
 

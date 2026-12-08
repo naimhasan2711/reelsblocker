@@ -7,6 +7,7 @@ import com.nakibul.hassan.reelsblocker.core.model.BlockMode
 import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
 import com.nakibul.hassan.reelsblocker.core.model.LimitTrigger
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import com.nakibul.hassan.reelsblocker.core.model.UsageCounter
 import java.time.Duration
 import javax.inject.Inject
@@ -30,9 +31,11 @@ constructor(
     private val clock: TrustedClock,
     private val reducer: UsageCounterReducer
 ) {
+    /** [platform]'s state: its own mode, count and lock; switch, delay and schedules are shared (ADR-053). */
     fun evaluate(
         policy: BlockingPolicy,
-        counter: UsageCounter?
+        counter: UsageCounter?,
+        platform: ShortsPlatform = ShortsPlatform.YouTube
     ): StateEvaluation {
         if (!policy.enabled) return StateEvaluation(BlockingState.Off, null)
 
@@ -41,8 +44,9 @@ constructor(
             if (!remaining.isZero) return StateEvaluation(BlockingState.Pending(remaining), remaining)
         }
 
-        val usage = reducer.normalize(counter ?: reducer.newCounter(policy), policy)
-        return lockedOut(policy.mode, usage) ?: scheduledOrActive(policy, usage)
+        val usage = reducer.normalize(counter ?: reducer.newCounter(policy), policy).forPlatform(platform)
+        val view = policy.forPlatform(platform)
+        return lockedOut(view.mode, usage) ?: scheduledOrActive(view, usage)
     }
 
     private fun scheduledOrActive(

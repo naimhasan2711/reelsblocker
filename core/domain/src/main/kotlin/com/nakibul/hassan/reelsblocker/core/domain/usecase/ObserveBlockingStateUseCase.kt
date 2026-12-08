@@ -5,6 +5,8 @@ import com.nakibul.hassan.reelsblocker.core.domain.repository.TimeChangeSignal
 import com.nakibul.hassan.reelsblocker.core.domain.repository.UsageCounterRepository
 import com.nakibul.hassan.reelsblocker.core.domain.state.BlockingStateCalculator
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
+import com.nakibul.hassan.reelsblocker.core.model.BlockingStates
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import java.time.Duration
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -13,6 +15,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.transformLatest
 
@@ -29,8 +32,13 @@ constructor(
     private val timeChanges: TimeChangeSignal,
     private val calculator: BlockingStateCalculator
 ) {
+    /** One app's state (YouTube unless asked otherwise). */
+    operator fun invoke(platform: ShortsPlatform = ShortsPlatform.YouTube): Flow<BlockingState> =
+        all().map { it.of(platform) }.distinctUntilChanged()
+
+    /** Every app's state, re-evaluated when the earliest of them can change (ADR-053). */
     @OptIn(ExperimentalCoroutinesApi::class)
-    operator fun invoke(): Flow<BlockingState> =
+    fun all(): Flow<BlockingStates> =
         combine(
             policies.policy,
             counters.counter,
@@ -38,9 +46,10 @@ constructor(
         ) { policy, counter, _ -> policy to counter }
             .transformLatest { (policy, counter) ->
                 while (true) {
-                    val evaluation = calculator.evaluate(policy, counter)
-                    emit(evaluation.state)
-                    val wait = evaluation.recheckIn ?: awaitCancellation()
+                    val youtube = calculator.evaluate(policy, counter, ShortsPlatform.YouTube)
+                    val instagram = calculator.evaluate(policy, counter, ShortsPlatform.Instagram)
+                    emit(BlockingStates(youtube.state, instagram.state))
+                    val wait = listOfNotNull(youtube.recheckIn, instagram.recheckIn).minOrNull() ?: awaitCancellation()
                     delay(wait.coerceIn(MIN_RECHECK, MAX_RECHECK).toMillis())
                 }
             }.distinctUntilChanged()

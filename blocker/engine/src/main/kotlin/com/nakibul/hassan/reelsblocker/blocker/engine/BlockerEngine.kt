@@ -14,6 +14,7 @@ import com.nakibul.hassan.reelsblocker.blocker.engine.screen.ScreenQuery
 import com.nakibul.hassan.reelsblocker.blocker.engine.track.ShortsSessionTracker
 import com.nakibul.hassan.reelsblocker.blocker.engine.track.TrackerEvent
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
+import com.nakibul.hassan.reelsblocker.core.model.BlockingStates
 import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import com.nakibul.hassan.reelsblocker.core.model.UsageEvent
 import java.time.Duration
@@ -53,20 +54,33 @@ class BlockerEngine(
 
     val ruleSet: DetectionRuleSet get() = detection.ruleSet
 
+    /** Same state for every app (tests and single-app callers). */
     fun onEvent(
         event: ScreenEvent,
         query: ScreenQuery,
         state: BlockingState,
-        /** Apps the user blocks (ADR-052); the others' Shorts/Reels are treated as ordinary screens. */
+        platforms: Set<ShortsPlatform> = ALL_PLATFORMS
+    ): EngineOutput = onEvent(event, query, BlockingStates(state, state), platforms)
+
+    /**
+     * @param states each app's state (ADR-053); the detected screen's platform picks which one applies.
+     * @param platforms apps the user blocks (ADR-052); the others' Shorts/Reels are ordinary screens.
+     */
+    fun onEvent(
+        event: ScreenEvent,
+        query: ScreenQuery,
+        states: BlockingStates,
         platforms: Set<ShortsPlatform> = ALL_PLATFORMS
     ): EngineOutput {
         // Cheap path (acceptance criterion 4): no screen queries unless blocking can happen.
-        if (state == BlockingState.Off || state == BlockingState.OutsideSchedule || state is BlockingState.Pending) {
+        if (states.isIdle) {
             tracker.reset()
             return EngineOutput.NONE
         }
         if (!throttle.allow(event)) return EngineOutput.NONE
         val result = detection.evaluate(event.packageName, query)?.onlyFor(platforms) ?: return EngineOutput.NONE
+        // A browser page that is neither site has no platform; YouTube's state then only ends episodes.
+        val state = states.of(result.platform ?: ShortsPlatform.YouTube)
 
         val usage = translate(track(event, result, state), state, event.packageName)
         val decided = decider.decide(state, event.packageName, result, usage.limitTriggered, event.at)

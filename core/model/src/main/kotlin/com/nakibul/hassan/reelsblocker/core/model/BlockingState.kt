@@ -44,3 +44,23 @@ sealed interface BlockingState {
     /** A limit was reached; [action] applies until the lock ends. */
     data class LockedOut(val remaining: Duration, val action: LimitAction) : BlockingState
 }
+
+/**
+ * Each app's state (ADR-053). The master switch, activation delay and schedules are shared, so
+ * Off, Pending and OutsideSchedule are always the same for both; modes, counts and locks differ.
+ */
+data class BlockingStates(
+    val youtube: BlockingState = BlockingState.Off,
+    val instagram: BlockingState = BlockingState.Off
+) {
+    fun of(platform: ShortsPlatform): BlockingState =
+        when (platform) {
+            ShortsPlatform.YouTube -> youtube
+            ShortsPlatform.Instagram -> instagram
+        }
+
+    /** The shared part: switched off, waiting for the delay, or outside every schedule. */
+    val isIdle: Boolean
+        get() =
+            youtube == BlockingState.Off || youtube == BlockingState.OutsideSchedule || youtube is BlockingState.Pending
+}

@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -57,7 +56,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.nakibul.hassan.reelsblocker.core.designsystem.component.ChoiceRow
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.IconBadge
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalBottomBarInset
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalReelsWindow
@@ -65,6 +63,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.ProgressRing
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsChip
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSegmented
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSizes
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSwitch
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.RollingText
@@ -176,7 +175,9 @@ private fun HomeContent(
                 Header()
                 HealthBanner(state.health, onFix = { onEvent(HomeEvent.FixProtection) })
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.lg)) {
-                    Column(Modifier.weight(1f)) { HeroCard(state, onEvent) }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.md)) {
+                        HeroCard(state, onEvent)
+                    }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.md)) {
                         SettingsColumn(state, onEvent)
                     }
@@ -200,10 +201,7 @@ private fun SettingsColumn(
     onEvent: (HomeEvent) -> Unit
 ) {
     SectionHeader(stringResource(R.string.feature_home_apps_label))
-    AppsCard(state.policy.platforms, onEvent)
-    SectionHeader(stringResource(R.string.feature_home_mode_label))
-    ModeCard(state.modeKind, onEvent)
-    ModeSettings(state.policy.mode, onEvent)
+    ShortsPlatform.entries.forEach { AppCard(it, state, onEvent) }
     PrivacyNote()
 }
 
@@ -310,7 +308,7 @@ private data class HeroVisual(
 @Composable
 private fun heroVisual(
     state: BlockingState,
-    platforms: Set<ShortsPlatform>
+    platform: ShortsPlatform?
 ): HeroVisual {
     val colors = MaterialTheme.colorScheme
     val semantic = ReelsTokens.semanticColors
@@ -355,10 +353,10 @@ private fun heroVisual(
                 null,
                 null,
                 stringResource(
-                    when (platforms) {
-                        setOf(ShortsPlatform.YouTube) -> R.string.feature_home_hero_all_youtube
-                        setOf(ShortsPlatform.Instagram) -> R.string.feature_home_hero_all_instagram
-                        else -> R.string.feature_home_hero_all
+                    when (platform) {
+                        ShortsPlatform.YouTube -> R.string.feature_home_hero_all_youtube
+                        ShortsPlatform.Instagram -> R.string.feature_home_hero_all_instagram
+                        null -> R.string.feature_home_hero_all_both
                     }
                 )
             )
@@ -457,9 +455,13 @@ private fun HeroCard(
                 stringResource(R.string.feature_home_hero_not_working)
             )
         } else {
-            heroVisual(state.state, state.policy.platforms)
+            heroVisual(state.state, state.heroApp)
         }
-    val status = if (notWorking) stringResource(R.string.feature_home_status_not_working) else statusText(state.state)
+    val status =
+        when {
+            notWorking -> stringResource(R.string.feature_home_status_not_working)
+            else -> heroStatus(state)
+        }
     val colors = MaterialTheme.colorScheme
     val spacing = ReelsTokens.spacing
     ReelsCard {
@@ -568,7 +570,34 @@ private fun delayLabel(minutes: Int): String =
     }
 
 @Composable
-private fun statusText(state: BlockingState): String =
+private fun heroStatus(state: HomeUiState): String {
+    val text = statusText(state.state, state.heroApp)
+    val perApp =
+        state.state is BlockingState.Active.Counting ||
+            state.state is BlockingState.Active.Allowance ||
+            state.state is BlockingState.LockedOut
+    // With both apps blocked, say which app the ring is about.
+    return if (perApp && state.policy.platforms.size > 1) {
+        stringResource(R.string.feature_home_status_app, appName(state.featured), text)
+    } else {
+        text
+    }
+}
+
+@Composable
+private fun appName(platform: ShortsPlatform): String =
+    stringResource(
+        when (platform) {
+            ShortsPlatform.YouTube -> R.string.feature_home_tab_youtube
+            ShortsPlatform.Instagram -> R.string.feature_home_tab_instagram
+        }
+    )
+
+@Composable
+private fun statusText(
+    state: BlockingState,
+    platform: ShortsPlatform?
+): String =
     when (state) {
         BlockingState.Off -> stringResource(R.string.feature_home_status_off)
 
@@ -577,7 +606,14 @@ private fun statusText(state: BlockingState): String =
 
         BlockingState.OutsideSchedule -> stringResource(R.string.feature_home_status_outside_schedule)
 
-        BlockingState.Active.AllShorts -> stringResource(R.string.feature_home_status_all)
+        BlockingState.Active.AllShorts ->
+            stringResource(
+                when (platform) {
+                    ShortsPlatform.YouTube -> R.string.feature_home_status_all_youtube
+                    ShortsPlatform.Instagram -> R.string.feature_home_status_all_instagram
+                    null -> R.string.feature_home_status_all_both
+                }
+            )
 
         is BlockingState.Active.Counting -> stringResource(
             R.string.feature_home_status_counting,
@@ -592,132 +628,127 @@ private fun statusText(state: BlockingState): String =
             stringResource(R.string.feature_home_status_locked, formatCountdown(rememberCountdown(state.remaining)))
     }
 
-/** Which apps are blocked (ADR-052). The last switched-on app can't be turned off here. */
+/**
+ * Everything about one app in one card (ADR-054): whether it is blocked, how strict, and its limit.
+ * The last switched-on app can't be turned off here: the main switch pauses blocking.
+ */
 @Composable
-private fun AppsCard(
-    platforms: Set<ShortsPlatform>,
+private fun AppCard(
+    platform: ShortsPlatform,
+    state: HomeUiState,
     onEvent: (HomeEvent) -> Unit
 ) {
-    val apps =
-        listOf(
-            Triple(ShortsPlatform.YouTube, R.string.feature_home_app_youtube, ReelsIcons.PlayVideo),
-            Triple(ShortsPlatform.Instagram, R.string.feature_home_app_instagram, ReelsIcons.Camera)
-        )
+    val spacing = ReelsTokens.spacing
+    val colors = MaterialTheme.colorScheme
+    val platforms = state.policy.platforms
+    val checked = platform in platforms
+    val last = checked && platforms.size == 1
+    val youtube = platform == ShortsPlatform.YouTube
+    val live = checked && state.policy.enabled && state.health.isHealthy
+    val subtitle =
+        when {
+            live -> statusText(state.states.of(platform), platform)
+            youtube -> stringResource(R.string.feature_home_app_youtube_desc)
+            else -> stringResource(R.string.feature_home_app_instagram_desc)
+        }
     ReelsCard {
-        apps.forEachIndexed { index, (platform, title, icon) ->
-            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = DIVIDER_ALPHA))
-            val checked = platform in platforms
-            val last = checked && platforms.size == 1
-            SwitchRow(
-                title = stringResource(title),
-                subtitle =
-                    stringResource(
-                        when {
-                            last -> R.string.feature_home_app_last
-                            platform == ShortsPlatform.YouTube -> R.string.feature_home_app_youtube_desc
-                            else -> R.string.feature_home_app_instagram_desc
-                        }
-                    ),
-                icon = icon,
-                checked = checked,
-                enabled = !last,
-                onCheckedChange = { onEvent(HomeEvent.SetPlatform(platform, it)) }
+        SwitchRow(
+            title = stringResource(
+                if (youtube) R.string.feature_home_app_youtube else R.string.feature_home_app_instagram
+            ),
+            subtitle = subtitle,
+            icon = if (youtube) ReelsIcons.PlayVideo else ReelsIcons.Camera,
+            checked = checked,
+            enabled = !last,
+            onCheckedChange = { onEvent(HomeEvent.SetPlatform(platform, it)) }
+        )
+        if (last) {
+            Text(
+                stringResource(R.string.feature_home_app_last),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(top = spacing.xs)
             )
         }
-    }
-}
-
-@Composable
-private fun ModeCard(
-    selected: ModeKind,
-    onEvent: (HomeEvent) -> Unit
-) {
-    val options =
-        listOf(
-            ModeOption(
-                ModeKind.AllShorts,
-                R.string.feature_home_mode_all,
-                R.string.feature_home_mode_all_desc,
-                ReelsIcons.Block
-            ),
-            ModeOption(
-                ModeKind.Limit,
-                R.string.feature_home_mode_limit,
-                R.string.feature_home_mode_limit_desc,
-                ReelsIcons.Counter
-            ),
-            ModeOption(
-                ModeKind.Allowance,
-                R.string.feature_home_mode_allowance,
-                R.string.feature_home_mode_allowance_desc,
-                ReelsIcons.Timer
-            )
-        )
-    ReelsCard {
-        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)) {
-            options.forEach { option ->
-                ChoiceRow(
-                    title = stringResource(option.title),
-                    description = stringResource(option.description),
-                    icon = option.icon,
-                    selected = selected == option.kind,
-                    onClick = { onEvent(HomeEvent.SelectMode(option.kind)) }
+        AnimatedVisibility(visible = checked) {
+            Column(
+                modifier = Modifier.padding(top = spacing.md),
+                verticalArrangement = Arrangement.spacedBy(spacing.sm)
+            ) {
+                HorizontalDivider(color = colors.onSurface.copy(alpha = DIVIDER_ALPHA))
+                Text(
+                    stringResource(R.string.feature_home_strict_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(top = spacing.xs)
                 )
+                ModePicker(state.policy.modeFor(platform), platform, onEvent)
             }
         }
     }
 }
 
-private data class ModeOption(val kind: ModeKind, val title: Int, val description: Int, @DrawableRes val icon: Int)
-
 @Composable
-private fun ModeSettings(
+private fun ModePicker(
     mode: BlockMode,
+    platform: ShortsPlatform,
     onEvent: (HomeEvent) -> Unit
 ) {
+    val kinds = ModeKind.entries
+    val kind = mode.kind()
+    ReelsSegmented(
+        options =
+            listOf(
+                stringResource(R.string.feature_home_mode_all_short),
+                stringResource(R.string.feature_home_mode_limit_short),
+                stringResource(R.string.feature_home_mode_allowance_short)
+            ),
+        selected = kinds.indexOf(kind),
+        onSelect = { onEvent(HomeEvent.SelectMode(kinds[it], platform)) }
+    )
+    Text(
+        stringResource(
+            when (kind) {
+                ModeKind.AllShorts -> R.string.feature_home_mode_all_desc
+                ModeKind.Limit -> R.string.feature_home_mode_limit_desc
+                ModeKind.Allowance -> R.string.feature_home_mode_allowance_desc
+            }
+        ),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
     when (mode) {
         is BlockMode.ShortsLimit -> {
-            SectionHeader(stringResource(R.string.feature_home_limit_label))
-            ReelsCard {
-                ValueStepper(
-                    value = pluralStringResource(R.plurals.feature_home_limit_shorts, mode.limit, mode.limit),
-                    decreaseLabel = stringResource(R.string.feature_home_decrease),
-                    increaseLabel = stringResource(R.string.feature_home_increase),
-                    onDecrease = { onEvent(HomeEvent.ChangeLimit(-1)) },
-                    onIncrease = { onEvent(HomeEvent.ChangeLimit(1)) }
+            ValueStepper(
+                value = pluralStringResource(R.plurals.feature_home_limit_shorts, mode.limit, mode.limit),
+                decreaseLabel = stringResource(R.string.feature_home_decrease),
+                increaseLabel = stringResource(R.string.feature_home_increase),
+                onDecrease = { onEvent(HomeEvent.ChangeLimit(-1, platform)) },
+                onIncrease = { onEvent(HomeEvent.ChangeLimit(1, platform)) }
+            )
+            // Instagram is never locked as a whole (Reels only), so only YouTube has this choice.
+            if (platform == ShortsPlatform.YouTube) {
+                SwitchRow(
+                    title = stringResource(R.string.feature_home_on_limit_lock_all),
+                    subtitle = stringResource(R.string.feature_home_on_limit_lock_all_desc),
+                    checked = mode.onLimit == LimitAction.LockAllYouTube,
+                    onCheckedChange = {
+                        val action = if (it) LimitAction.LockAllYouTube else LimitAction.BlockShortsOnly
+                        onEvent(HomeEvent.SetLimitAction(action))
+                    }
                 )
-            }
-            SectionHeader(stringResource(R.string.feature_home_on_limit_label))
-            ReelsCard {
-                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)) {
-                    ChoiceRow(
-                        title = stringResource(R.string.feature_home_on_limit_lock_all),
-                        description = stringResource(R.string.feature_home_on_limit_lock_all_desc),
-                        selected = mode.onLimit == LimitAction.LockAllYouTube,
-                        onClick = { onEvent(HomeEvent.SetLimitAction(LimitAction.LockAllYouTube)) }
-                    )
-                    ChoiceRow(
-                        title = stringResource(R.string.feature_home_on_limit_shorts_only),
-                        description = stringResource(R.string.feature_home_on_limit_shorts_only_desc),
-                        selected = mode.onLimit == LimitAction.BlockShortsOnly,
-                        onClick = { onEvent(HomeEvent.SetLimitAction(LimitAction.BlockShortsOnly)) }
-                    )
-                }
             }
         }
 
         is BlockMode.TimeAllowance -> {
-            SectionHeader(stringResource(R.string.feature_home_allowance_label))
-            ReelsCard {
-                val minutes = mode.allowance.toMinutes().toInt()
-                ValueStepper(
-                    value = pluralStringResource(R.plurals.feature_home_allowance_minutes, minutes, minutes),
-                    decreaseLabel = stringResource(R.string.feature_home_decrease),
-                    increaseLabel = stringResource(R.string.feature_home_increase),
-                    onDecrease = { onEvent(HomeEvent.ChangeAllowance(-ALLOWANCE_STEP)) },
-                    onIncrease = { onEvent(HomeEvent.ChangeAllowance(ALLOWANCE_STEP)) }
-                )
-            }
+            val minutes = mode.allowance.toMinutes().toInt()
+            ValueStepper(
+                value = pluralStringResource(R.plurals.feature_home_allowance_minutes, minutes, minutes),
+                decreaseLabel = stringResource(R.string.feature_home_decrease),
+                increaseLabel = stringResource(R.string.feature_home_increase),
+                onDecrease = { onEvent(HomeEvent.ChangeAllowance(-ALLOWANCE_STEP, platform)) },
+                onIncrease = { onEvent(HomeEvent.ChangeAllowance(ALLOWANCE_STEP, platform)) }
+            )
         }
 
         BlockMode.BlockAllShorts -> Unit

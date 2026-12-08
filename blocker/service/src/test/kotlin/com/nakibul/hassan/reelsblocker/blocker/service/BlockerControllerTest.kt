@@ -237,26 +237,42 @@ class BlockerControllerTest {
         }
 
     @Test
-    fun `shorts and reels share one limit and stats keep the instagram part`() =
+    fun `youtube and instagram count against their own limits`() =
         runTest {
             policies.update {
-                BlockingPolicy(enabled = true, mode = BlockMode.ShortsLimit(limit = 2, minWatch = Duration.ZERO))
+                BlockingPolicy(
+                    enabled = true,
+                    mode = BlockMode.ShortsLimit(limit = 2, minWatch = Duration.ZERO),
+                    instagramMode = BlockMode.ShortsLimit(limit = 1, minWatch = Duration.ZERO)
+                )
             }
             val controller = controller()
             controller.start(host)
             runCurrent()
-            listOf("m.youtube.com/shorts/a", "www.instagram.com/reel/b/", "www.instagram.com/reel/c/").forEach { url ->
+            val urls =
+                listOf(
+                    "m.youtube.com/shorts/a",
+                    "www.instagram.com/reel/b/",
+                    "www.instagram.com/reel/c/",
+                    "m.youtube.com/shorts/d"
+                )
+            urls.forEach { url ->
                 pass(1_000)
                 host.screens[chrome] = chromeUrl(url)
                 controller.windowChanged(chrome)
                 runCurrent()
             }
-            val day = stats.days.values.single()
-            assertEquals(2, day.shortsWatched)
-            assertEquals(1, day.instagram.watched)
-            // The third video, a Reel, hits the shared limit: it is closed, Instagram isn't locked.
+            // Instagram's limit of 1 is used up by "b": "c" is closed and Instagram's Reels are locked.
             assertEquals(BlockDecision(BlockAction.Back, BlockReason.LimitReached), host.performed.single())
-            assertTrue(controller.state is BlockingState.LockedOut)
+            assertTrue(controller.states.instagram is BlockingState.LockedOut)
+            // YouTube has its own limit of 2: "d" is still allowed.
+            val youtube = controller.states.youtube as BlockingState.Active.Counting
+            assertEquals(2, youtube.count)
+            val counter = assertNotNullAndGet(counters.counter.value)
+            assertEquals(1, counter.instagram.shortsCount)
+            val day = stats.days.values.single()
+            assertEquals(3, day.shortsWatched)
+            assertEquals(1, day.instagram.watched)
             controller.stop()
         }
 

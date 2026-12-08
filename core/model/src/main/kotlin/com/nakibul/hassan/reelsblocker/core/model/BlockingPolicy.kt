@@ -10,7 +10,10 @@ data class BlockingPolicy(
     val enabled: Boolean = false,
     /** When set, blocking starts once this deadline passes (activation delay, F2). */
     val activation: TrustedDeadline? = null,
+    /** YouTube's mode (F17). */
     val mode: BlockMode = BlockMode.BlockAllShorts,
+    /** Instagram's mode, set separately from YouTube's (ADR-053). */
+    val instagramMode: BlockMode = BlockMode.BlockAllShorts,
     /** Local time at which daily counters reset (F19, default midnight). */
     val dailyResetTime: LocalTime = LocalTime.MIDNIGHT,
     /** Blocking windows (F8). Empty means "always". */
@@ -22,6 +25,24 @@ data class BlockingPolicy(
     init {
         require(platforms.isNotEmpty()) { "at least one platform must be blocked" }
     }
+
+    fun modeFor(platform: ShortsPlatform): BlockMode =
+        when (platform) {
+            ShortsPlatform.YouTube -> mode
+            ShortsPlatform.Instagram -> instagramMode
+        }
+
+    fun withMode(
+        platform: ShortsPlatform,
+        mode: BlockMode
+    ): BlockingPolicy =
+        when (platform) {
+            ShortsPlatform.YouTube -> copy(mode = mode)
+            ShortsPlatform.Instagram -> copy(instagramMode = mode)
+        }
+
+    /** This policy as seen by one app: [mode] is that app's mode (ADR-053). */
+    fun forPlatform(platform: ShortsPlatform): BlockingPolicy = copy(mode = modeFor(platform))
 }
 
 /**

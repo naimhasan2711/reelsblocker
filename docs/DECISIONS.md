@@ -323,7 +323,7 @@ tab and a Reel opened from the feed or a DM. The home feed, Stories (internally 
 not used), DMs and profiles keep working. In browsers, `instagram.com/reel/ID` and `/reels/` are blocked;
 `/reelsfan` (a profile) is not, because a prefix ending in `/` matches its bare form but never a longer
 word.
-**One shared limit:** a Reel counts against the same daily count or time allowance as a Short. "Lock all of
+**One shared limit** (replaced by ADR-053)**:** a Reel counted against the same daily count or time allowance as a Short. "Lock all of
 YouTube" still locks only YouTube, and Instagram Reels stay blocked during that lock. Instagram as a whole
 is never locked, which keeps the "Reels only" promise.
 **Stats:** totals stay combined. A `PlatformShare` (watched, watch time, blocked) records Instagram's part,
@@ -346,5 +346,33 @@ as "block all". Switching an app **on** only strengthens protection, so it is al
 commitment lock. Switching one **off** while protection is on counts as relaxing, so it needs the PIN and is
 refused during a commitment lock (same rule as changing the mode). The engine treats a switched-off app's
 Short or Reel as an ordinary screen: not counted, not blocked, never locked. The service also stops
-watching that app's own package. Browsers stay watched because they serve both sites. The shared daily
-limit (ADR-051) counts only the apps that are switched on.
+watching that app's own package. Browsers stay watched because they serve both sites. A switched-off app's
+views never reach its counter.
+
+### ADR-053 — A mode, limit and lock per app
+Replaces ADR-051's shared limit. YouTube and Instagram each have their own mode (block all, daily count,
+or time allowance), their own count or watch time, and their own lock. Each app has its own card on Home
+(ADR-054).
+**Model:** `BlockingPolicy.instagramMode` sits next to `mode` (YouTube's). `UsageCounter.instagram` is a
+`PlatformUsage` (count, watch time, lock). `forPlatform` projects the policy and counter onto one app's
+view, so `UsageCounterReducer` and `BlockingStateCalculator` run unchanged per app, and `withPlatform`
+writes the result back. `ObserveBlockingStateUseCase.all()` yields `BlockingStates` (one per app); the
+engine picks the state of the platform each detection belongs to.
+**Shared, on purpose:** the master switch, activation delay, schedules, the daily/weekly period and its
+emergency-unlock budget. One emergency unlock clears every app that is locked and uses one unlock.
+**Instagram has no "lock the app" action:** when its limit runs out, only Reels are blocked (ADR-051's
+"Reels only" promise). "Lock all of YouTube" stays a YouTube-only option.
+**Storage:** new optional proto fields (policy 8, counter 8–10). Older stores have none, so Instagram
+starts with a copy of the YouTube mode and an empty counter. Onboarding sets the chosen mode for both
+apps. Stats "on track" judges each app's share against its own mode.
+
+### ADR-054 — One card per app on Home
+Many users are parents who are not technical. Home used to spread one app's settings over three places:
+the "Block on" switches, an app selector and the Mode section, which applied only to the selected app.
+Now each app has one card under "What to block". The card holds the app's on/off switch, then "How
+strict" (a Block all / Daily limit / Time limit picker with a one-line explanation), its limit stepper
+and, for YouTube on a daily limit, a "Pause all of YouTube at the limit" switch. A switched-off app's
+card folds down to its switch. While blocking runs, the card's subtitle shows that app's live status.
+The top card stays the summary: master switch, and a ring for the app that matters most right now (a
+locked app first, then one that is counting). With both apps on, its status names the app ("YouTube: 7 /
+10 watched"); when both block everything it says "Shorts & Reels are blocked".

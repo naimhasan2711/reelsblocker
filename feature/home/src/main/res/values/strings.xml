@@ -17,8 +17,7 @@
     <string name="feature_home_status_off">Shorts and Reels play normally</string>
     <string name="feature_home_status_pending">Blocking starts in %1$s</string>
     <string name="feature_home_status_outside_schedule">Paused outside your schedule</string>
-    <string name="feature_home_status_all">Every Short and Reel is blocked</string>
-    <string name="feature_home_status_counting">%1$d / %2$d Shorts</string>
+    <string name="feature_home_status_counting">%1$d / %2$d watched</string>
     <string name="feature_home_status_allowance">%1$s left today</string>
     <string name="feature_home_status_locked">Locked for %1$s</string>
 
@@ -27,7 +26,6 @@
     <string name="feature_home_hero_off">Blocking is off</string>
     <string name="feature_home_hero_pending">Starting soon</string>
     <string name="feature_home_hero_outside_schedule">Paused for now</string>
-    <string name="feature_home_hero_all">Shorts and Reels are blocked</string>
     <string name="feature_home_hero_all_youtube">YouTube Shorts are blocked</string>
     <string name="feature_home_hero_all_instagram">Instagram Reels are blocked</string>
     <plurals name="feature_home_hero_counting">
@@ -51,22 +49,20 @@
         <item quantity="other">%d hours</item>
     </plurals>
 
-    <string name="feature_home_mode_label">Mode</string>
-    <string name="feature_home_apps_label">Block on</string>
+    <string name="feature_home_tab_youtube">YouTube</string>
+    <string name="feature_home_tab_instagram">Instagram</string>
+    <string name="feature_home_status_all_youtube">Every Short is blocked</string>
+    <string name="feature_home_status_all_instagram">Every Reel is blocked</string>
+    <string name="feature_home_apps_label">What to block</string>
     <string name="feature_home_app_youtube">YouTube Shorts</string>
     <string name="feature_home_app_youtube_desc">In the YouTube app and browsers</string>
     <string name="feature_home_app_instagram">Instagram Reels</string>
     <string name="feature_home_app_instagram_desc">Feed, Stories and DMs keep working</string>
     <string name="feature_home_app_last">At least one stays on. Use the main switch to pause blocking.</string>
-    <string name="feature_home_mode_all">Block all Shorts &amp; Reels</string>
     <string name="feature_home_mode_all_desc">Every Short and Reel closes as soon as it opens</string>
-    <string name="feature_home_mode_limit">Daily limit</string>
     <string name="feature_home_mode_limit_desc">Watch a few each day, then take a break</string>
-    <string name="feature_home_mode_allowance">Time allowance</string>
     <string name="feature_home_mode_allowance_desc">Watch Shorts and Reels for a set time each day</string>
 
-    <string name="feature_home_limit_label">Daily limit</string>
-    <string name="feature_home_allowance_label">Daily allowance</string>
     <plurals name="feature_home_limit_shorts">
         <item quantity="one">%d Short</item>
         <item quantity="other">%d Shorts</item>
@@ -75,11 +71,8 @@
         <item quantity="one">%d minute a day</item>
         <item quantity="other">%d minutes a day</item>
     </plurals>
-    <string name="feature_home_on_limit_label">When the limit is reached</string>
-    <string name="feature_home_on_limit_lock_all">Lock all of YouTube</string>
-    <string name="feature_home_on_limit_lock_all_desc">The YouTube app is paused until the lock ends. Instagram Reels stay blocked.</string>
-    <string name="feature_home_on_limit_shorts_only">Block only Shorts &amp; Reels</string>
-    <string name="feature_home_on_limit_shorts_only_desc">Normal videos keep working</string>
+    <string name="feature_home_on_limit_lock_all">Pause all of YouTube at the limit</string>
+    <string name="feature_home_on_limit_lock_all_desc">When off, only Shorts are blocked and normal videos keep working</string>
     <string name="feature_home_decrease">Decrease</string>
     <string name="feature_home_increase">Increase</string>
 
@@ -99,4 +92,11 @@
     <string name="feature_home_emergency_confirm">Unlock</string>
     <string name="feature_home_emergency_done">Unlocked. Your count starts again from zero.</string>
     <string name="feature_home_emergency_none_left">No emergency unlocks left today</string>
+    <string name="feature_home_strict_label">How strict</string>
+    <string name="feature_home_mode_all_short">Block all</string>
+    <string name="feature_home_mode_limit_short">Daily limit</string>
+    <string name="feature_home_mode_allowance_short">Time limit</string>
+    <string name="feature_home_hero_all_both">Shorts &amp; Reels are blocked</string>
+    <string name="feature_home_status_all_both">Every Short and Reel is blocked</string>
+    <string name="feature_home_status_app">%1$s: %2$s</string>
 </resources>

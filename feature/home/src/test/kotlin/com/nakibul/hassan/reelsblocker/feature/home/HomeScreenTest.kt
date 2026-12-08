@@ -7,6 +7,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -22,6 +24,7 @@ import com.nakibul.hassan.reelsblocker.core.model.PinPromptState
 import com.nakibul.hassan.reelsblocker.core.model.ProtectionHealth
 import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import java.time.Duration
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -62,10 +65,10 @@ class HomeScreenTest {
         compose.onNodeWithText("Protection is running").assertIsDisplayed()
         compose.onNodeWithText("15 min").performClick()
         compose.onNodeWithText("2 hours").performClick()
-        compose.onNodeWithText("Daily limit").performScrollTo().performClick()
+        compose.onAllNodesWithText("Daily limit")[0].performScrollTo().performClick()
         assertTrue(HomeEvent.SelectDelay(15) in events)
         assertTrue(HomeEvent.SelectDelay(120) in events)
-        assertTrue(HomeEvent.SelectMode(ModeKind.Limit) in events)
+        assertTrue(HomeEvent.SelectMode(ModeKind.Limit, ShortsPlatform.YouTube) in events)
     }
 
     @Test
@@ -87,12 +90,14 @@ class HomeScreenTest {
                 health = ProtectionHealth(serviceEnabled = true, serviceRunning = true, detectionNeedsUpdate = true)
             )
         )
-        compose.onNodeWithText("7 / 10 Shorts").assertIsDisplayed()
+        // Both apps are blocked, so the hero says which app it counts.
+        compose.onNodeWithText("YouTube: 7 / 10 watched").assertIsDisplayed()
         compose.onNodeWithText("may have changed", substring = true).assertIsDisplayed()
         compose.onNodeWithText("3 left").assertIsDisplayed()
         compose.onNodeWithContentDescription("Increase").performScrollTo().performClick()
-        compose.onNodeWithText("Block only Shorts & Reels").performScrollTo().performClick()
-        assertTrue(HomeEvent.ChangeLimit(1) in events)
+        compose.onNodeWithText("Pause all of YouTube at the limit").performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        assertTrue(HomeEvent.ChangeLimit(1, ShortsPlatform.YouTube) in events)
         assertTrue(HomeEvent.SetLimitAction(LimitAction.BlockShortsOnly) in events)
     }
 
@@ -132,7 +137,7 @@ class HomeScreenTest {
             )
         compose.onNodeWithText("Watch time").assertIsDisplayed()
         compose.onNodeWithContentDescription("Decrease").performScrollTo().performClick()
-        assertTrue(HomeEvent.ChangeAllowance(-5) in events)
+        assertTrue(HomeEvent.ChangeAllowance(-5, ShortsPlatform.YouTube) in events)
         state =
             HomeUiState(
                 loading = false,
@@ -140,12 +145,38 @@ class HomeScreenTest {
                 policy = BlockingPolicy(enabled = true),
                 health = ProtectionHealth(serviceEnabled = true, serviceRunning = true)
             )
-        compose.onNodeWithText("Shorts and Reels are blocked").assertIsDisplayed()
+        // Both apps block everything: the hero speaks for both.
+        compose.onNodeWithText("Shorts & Reels are blocked").assertIsDisplayed()
         // Tapping the label does nothing: only the switch takes taps.
         compose.onNodeWithText("Block Shorts & Reels", useUnmergedTree = true).performClick()
         assertTrue(events.none { it is HomeEvent.SetEnabled })
         compose.onNodeWithText("Block Shorts & Reels").performSemanticsAction(SemanticsActions.OnClick)
         assertTrue(HomeEvent.SetEnabled(false) in events)
+    }
+
+    @Test
+    fun eachAppHasItsOwnCardWithItsOwnLimit() {
+        show(
+            HomeUiState(
+                loading = false,
+                state = BlockingState.Active.AllShorts,
+                policy =
+                    BlockingPolicy(
+                        enabled = true,
+                        mode = BlockMode.ShortsLimit(),
+                        instagramMode = BlockMode.ShortsLimit()
+                    ),
+                health = ProtectionHealth(serviceEnabled = true, serviceRunning = true)
+            )
+        )
+        // Each card has its own "How strict" picker and limit.
+        assertEquals(2, compose.onAllNodesWithText("How strict").fetchSemanticsNodes().size)
+        compose.onAllNodesWithContentDescription("Increase")[1].performScrollTo().performClick()
+        assertTrue(HomeEvent.ChangeLimit(1, ShortsPlatform.Instagram) in events)
+        compose.onAllNodesWithText("Block all")[1].performScrollTo().performClick()
+        assertTrue(HomeEvent.SelectMode(ModeKind.AllShorts, ShortsPlatform.Instagram) in events)
+        // Instagram is never locked as a whole: only YouTube's card offers it.
+        assertEquals(1, compose.onAllNodesWithText("Pause all of YouTube at the limit").fetchSemanticsNodes().size)
     }
 
     @Test

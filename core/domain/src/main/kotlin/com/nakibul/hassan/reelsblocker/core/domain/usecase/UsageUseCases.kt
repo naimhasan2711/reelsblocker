@@ -7,6 +7,7 @@ import com.nakibul.hassan.reelsblocker.core.domain.repository.PolicyRepository
 import com.nakibul.hassan.reelsblocker.core.domain.repository.UsageCounterRepository
 import com.nakibul.hassan.reelsblocker.core.domain.time.TrustedClock
 import com.nakibul.hassan.reelsblocker.core.domain.usage.UsageCounterReducer
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import com.nakibul.hassan.reelsblocker.core.model.UsageEffect
 import com.nakibul.hassan.reelsblocker.core.model.UsageEvent
 import javax.inject.Inject
@@ -20,11 +21,15 @@ constructor(
     private val counters: UsageCounterRepository,
     private val reducer: UsageCounterReducer
 ) {
-    suspend operator fun invoke(event: UsageEvent): List<UsageEffect> {
+    /** [platform] decides which app's mode and count the event applies to (ADR-053). */
+    suspend operator fun invoke(
+        event: UsageEvent,
+        platform: ShortsPlatform = ShortsPlatform.YouTube
+    ): List<UsageEffect> {
         val policy = policies.policy.first()
         var effects: List<UsageEffect> = emptyList()
         counters.update { stored ->
-            val reduction = reducer.reduce(stored ?: reducer.newCounter(policy), policy, event)
+            val reduction = reducer.reduce(stored ?: reducer.newCounter(policy), policy, event, platform)
             effects = reduction.effects
             reduction.counter
         }
@@ -85,6 +90,7 @@ constructor(
             val counter = checkNotNull(stored)
             counter.copy(
                 lock = counter.lock?.let(clock::checkpoint),
+                instagram = counter.instagram.copy(lock = counter.instagram.lock?.let(clock::checkpoint)),
                 periodEnds = counter.periodEnds?.let(clock::checkpoint)
             )
         }

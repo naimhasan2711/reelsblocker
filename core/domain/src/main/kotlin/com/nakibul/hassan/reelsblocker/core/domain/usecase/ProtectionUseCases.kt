@@ -49,7 +49,10 @@ constructor(
     }
 }
 
-/** Switches the blocking mode (F17). Changing it while protection is on counts as relaxing. */
+/**
+ * Switches an app's blocking mode (F17, ADR-053); null [platform] sets every app (onboarding). Changing
+ * it while protection is on counts as relaxing.
+ */
 class SetBlockModeUseCase
 @Inject
 constructor(
@@ -58,14 +61,17 @@ constructor(
 ) {
     suspend operator fun invoke(
         mode: BlockMode,
-        authenticated: Boolean
+        authenticated: Boolean,
+        platform: ShortsPlatform? = ShortsPlatform.YouTube
     ): Outcome<Unit, ProtectionDecision> {
         val policy = policies.policy.first()
         if (policy.enabled) {
             val decision = guard.canRelax(policy, authenticated)
             if (decision != ProtectionDecision.Allowed) return Outcome.Failure(decision)
         }
-        policies.update { it.copy(mode = mode) }
+        policies.update { current ->
+            if (platform == null) current.copy(mode = mode, instagramMode = mode) else current.withMode(platform, mode)
+        }
         return Outcome.Success(Unit)
     }
 }

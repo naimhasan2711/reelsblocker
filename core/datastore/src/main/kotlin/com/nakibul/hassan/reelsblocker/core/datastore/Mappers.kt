@@ -6,6 +6,7 @@ import com.nakibul.hassan.reelsblocker.core.model.LimitAction
 import com.nakibul.hassan.reelsblocker.core.model.LimitTrigger
 import com.nakibul.hassan.reelsblocker.core.model.LockDuration
 import com.nakibul.hassan.reelsblocker.core.model.LockSettings
+import com.nakibul.hassan.reelsblocker.core.model.PlatformUsage
 import com.nakibul.hassan.reelsblocker.core.model.Schedule
 import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import com.nakibul.hassan.reelsblocker.core.model.TrustedDeadline
@@ -118,6 +119,7 @@ internal fun BlockingPolicy.toStored() =
         enabled = enabled,
         activation = activation?.toStored(),
         mode = mode.toStored(),
+        instagramMode = instagramMode.toStored(),
         dailyResetMinute = dailyResetTime.hour * 60 + dailyResetTime.minute,
         schedules = schedules.map { it.toStored() },
         lock =
@@ -134,6 +136,7 @@ internal fun StoredPolicy.toModel() =
         enabled = enabled,
         activation = activation?.toModel(),
         mode = mode.toModel(),
+        instagramMode = (instagramMode ?: mode).toModel(),
         dailyResetTime = minuteToTime(dailyResetMinute),
         schedules = schedules.mapNotNull { it.toModelOrNull() },
         lock =
@@ -159,7 +162,10 @@ internal fun UsageCounter?.toStored(): StoredCounter =
             shortsCount = shortsCount,
             watchMillis = watchTime.toMillis(),
             lock = lock?.toStored(),
-            emergencyUnlocks = emergencyUnlocks
+            emergencyUnlocks = emergencyUnlocks,
+            instagramShortsCount = instagram.shortsCount,
+            instagramWatchMillis = instagram.watchTime.toMillis(),
+            instagramLock = instagram.lock?.toStored()
         )
     }
 
@@ -173,7 +179,13 @@ internal fun StoredCounter.toModel(): UsageCounter? =
             shortsCount = shortsCount.coerceAtLeast(0),
             watchTime = Duration.ofMillis(watchMillis.coerceAtLeast(0)),
             lock = lock?.toModel(),
-            emergencyUnlocks = emergencyUnlocks.coerceAtLeast(0)
+            emergencyUnlocks = emergencyUnlocks.coerceAtLeast(0),
+            instagram =
+                PlatformUsage(
+                    shortsCount = instagramShortsCount.coerceAtLeast(0),
+                    watchTime = Duration.ofMillis(instagramWatchMillis.coerceAtLeast(0)),
+                    lock = instagramLock?.toModel()
+                )
         )
     }
 

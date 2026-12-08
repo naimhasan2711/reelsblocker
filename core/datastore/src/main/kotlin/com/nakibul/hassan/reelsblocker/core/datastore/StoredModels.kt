@@ -70,7 +70,9 @@ data class StoredPolicy(
      * Platforms the user switched off, by enum name (ADR-052). Stored as exclusions so existing
      * users, and platforms added later, are blocked by default.
      */
-    @ProtoNumber(7) val excludedPlatforms: List<String> = emptyList()
+    @ProtoNumber(7) val excludedPlatforms: List<String> = emptyList(),
+    /** Instagram's mode (ADR-053); absent in older stores, which then use [mode] for both. */
+    @ProtoNumber(8) val instagramMode: StoredMode? = null
 )
 
 @OptIn(ExperimentalSerializationApi::class)
@@ -83,7 +85,11 @@ data class StoredCounter(
     @ProtoNumber(4) val shortsCount: Int = 0,
     @ProtoNumber(5) val watchMillis: Long = 0,
     @ProtoNumber(6) val lock: StoredDeadline? = null,
-    @ProtoNumber(7) val emergencyUnlocks: Int = 0
+    @ProtoNumber(7) val emergencyUnlocks: Int = 0,
+    /** Instagram's own usage (ADR-053). */
+    @ProtoNumber(8) val instagramShortsCount: Int = 0,
+    @ProtoNumber(9) val instagramWatchMillis: Long = 0,
+    @ProtoNumber(10) val instagramLock: StoredDeadline? = null
 )
 
 /** App preferences (`datastore/prefs.pb`, backed up). */

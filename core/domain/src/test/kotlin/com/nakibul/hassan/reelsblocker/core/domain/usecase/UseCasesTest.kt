@@ -21,6 +21,7 @@ import com.nakibul.hassan.reelsblocker.core.testing.FakeTimeChangeSignal
 import com.nakibul.hassan.reelsblocker.core.testing.FakeTimeSource
 import com.nakibul.hassan.reelsblocker.core.testing.FakeUsageCounterRepository
 import java.time.Duration
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
@@ -104,6 +105,40 @@ class UseCasesTest {
             assertTrue(policies.policy.value.enabled)
             assertEquals(Outcome.Success(Unit), turnOff(authenticated = true))
             assertEquals(false, policies.policy.value.enabled)
+        }
+
+    @Test
+    fun `each app has its own mode, count and lock, and one emergency unlock clears both`() =
+        runTest {
+            policies.update {
+                BlockingPolicy(
+                    enabled = true,
+                    mode = BlockMode.ShortsLimit(limit = 3, minWatch = Duration.ZERO),
+                    instagramMode = BlockMode.ShortsLimit(limit = 1, minWatch = Duration.ZERO)
+                )
+            }
+            record(UsageEvent.ShortViewed, ShortsPlatform.Instagram)
+            record(UsageEvent.UnseenShortAtLimit, ShortsPlatform.Instagram)
+            record(UsageEvent.ShortViewed, ShortsPlatform.YouTube)
+            val counter = checkNotNull(counters.counter.value)
+            assertEquals(1, counter.shortsCount)
+            assertEquals(1, counter.instagram.shortsCount)
+            assertNotNull(counter.instagram.lock)
+            assertNull(counter.lock)
+            val states = observe.all().first()
+            assertTrue(states.instagram is BlockingState.LockedOut)
+            assertTrue(states.youtube is BlockingState.Active.Counting)
+            assertEquals(Outcome.Success(Unit), emergency())
+            val unlocked = checkNotNull(counters.counter.value)
+            assertNull(unlocked.instagram.lock)
+            assertEquals(0, unlocked.instagram.shortsCount)
+            assertEquals(1, unlocked.shortsCount)
+            assertEquals(1, unlocked.emergencyUnlocks)
+            // Changing Instagram's mode leaves YouTube's alone.
+            setMode(BlockMode.BlockAllShorts, authenticated = true, platform = ShortsPlatform.Instagram)
+            val policy = policies.policy.value
+            assertEquals(BlockMode.ShortsLimit(limit = 3, minWatch = Duration.ZERO), policy.mode)
+            assertEquals(BlockMode.BlockAllShorts, policy.instagramMode)
         }
 
     @Test

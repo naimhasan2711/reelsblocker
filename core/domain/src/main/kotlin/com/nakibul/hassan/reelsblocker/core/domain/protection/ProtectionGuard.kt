@@ -4,6 +4,7 @@ import com.nakibul.hassan.reelsblocker.core.common.result.Outcome
 import com.nakibul.hassan.reelsblocker.core.domain.time.TrustedClock
 import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
 import com.nakibul.hassan.reelsblocker.core.model.LockSettings
+import com.nakibul.hassan.reelsblocker.core.model.PlatformUsage
 import com.nakibul.hassan.reelsblocker.core.model.TrustedDeadline
 import com.nakibul.hassan.reelsblocker.core.model.UsageCounter
 import java.time.Duration
@@ -53,24 +54,30 @@ constructor(private val clock: TrustedClock) {
         counter: UsageCounter
     ): Outcome<UsageCounter, EmergencyUnlockDenied> {
         val commitment = commitmentRemaining(policy)
-        val lock = counter.lock
+        val youtubeLocked = counter.lock?.let { !clock.isExpired(it) } == true
+        val instagramLocked = counter.instagram.lock?.let { !clock.isExpired(it) } == true
         return when {
             commitment != null -> Outcome.Failure(EmergencyUnlockDenied.CommitmentActive(commitment))
 
-            lock == null || clock.isExpired(lock) -> Outcome.Failure(EmergencyUnlockDenied.NotLocked)
+            !youtubeLocked && !instagramLocked -> Outcome.Failure(EmergencyUnlockDenied.NotLocked)
 
             counter.emergencyUnlocks >= policy.lock.emergencyUnlocksPerPeriod ->
                 Outcome.Failure(EmergencyUnlockDenied.PeriodLimitReached)
 
-            else ->
-                Outcome.Success(
+            // One unlock clears every app's lock (ADR-053) and resets the locked apps' counts.
+            else -> {
+                val youtube = if (youtubeLocked) {
                     counter.copy(
                         lock = null,
                         shortsCount = 0,
-                        watchTime = Duration.ZERO,
-                        emergencyUnlocks = counter.emergencyUnlocks + 1
+                        watchTime = Duration.ZERO
                     )
-                )
+                } else {
+                    counter
+                }
+                val unlocked = if (instagramLocked) youtube.copy(instagram = PlatformUsage()) else youtube
+                Outcome.Success(unlocked.copy(emergencyUnlocks = counter.emergencyUnlocks + 1))
+            }
         }
     }
 
