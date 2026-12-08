@@ -16,4 +16,8 @@
     <string name="blocker_alert_stopped">Your phone stopped Reels Blocker in the background. Tap to fix it.</string>
     <string name="blocker_alert_channel">Protection status</string>
     <string name="blocker_alert_channel_description">Tells you when blocking stops working, for example after a battery saver closes the app</string>
+    <string name="blocker_keep_alive_title">Reels Blocker is on</string>
+    <string name="blocker_keep_alive_text">Keeping Shorts and Reels blocked</string>
+    <string name="blocker_keep_alive_channel">Keep running</string>
+    <string name="blocker_keep_alive_channel_description">A quiet notification that helps stop the phone from closing Reels Blocker. You can turn it off in Reels Blocker\'s Settings.</string>
 </resources>

@@ -392,3 +392,20 @@ with the phone's app lock, use Google Family Link for full control.
 "Myself" is a relaxing change: it needs the PIN and is refused during a commitment.
 **Not included:** uninstall protection (device admin) was left out on purpose, and alerts still show only
 on the phone itself, because telling another phone would need an account or a server.
+
+### ADR-056 — Keeping the blocker alive on vivo, Xiaomi, OPPO and Huawei
+On these phones the maker's own battery manager force-stops apps it thinks are idle, and a
+force-stopped app also loses its accessibility switch, so users had to turn Reels Blocker on again
+and again. An app can't re-enable its own accessibility service (that needs `WRITE_SECURE_SETTINGS`
+over adb), so two things make it rarer:
+**Guide:** `PhoneBrand.of(Build.MANUFACTURER)` picks numbered steps for the brand (auto-start, the
+maker's battery setting, locking the app in Recents). "Open phone settings" tries the maker's own
+screens (for example vivo's `BgStartUpManagerActivity`, device-verified) and falls back to the app's
+settings page. The steps show on the onboarding battery page even when Android reports no
+restriction, in Settings → Reliability, and behind "Stop this from happening" on Home's "Protection
+is off" banner.
+**Keep-alive notification:** a silent, minimum-importance "Reels Blocker is on" notification makes the
+accessibility service a foreground service (`specialUse` type on Android 14+), which these battery
+managers are much less likely to close. It is a Settings switch, stored as phone default / on / off;
+the default is on for brands whose manager closes apps (not Samsung, whose sleeping apps are fixed in
+battery settings). If a phone refuses the foreground start, blocking carries on without it.

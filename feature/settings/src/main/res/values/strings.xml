@@ -20,6 +20,8 @@
     <string name="feature_settings_section_reliability">Reliability</string>
     <string name="feature_settings_alerts">Protection alerts</string>
     <string name="feature_settings_alerts_desc">Notify me if blocking stops</string>
+    <string name="feature_settings_keep_alive">Keep-alive notification</string>
+    <string name="feature_settings_keep_alive_desc">A quiet notification that helps stop your phone from closing Reels Blocker</string>
     <string name="feature_settings_allow_notifications">Allow notifications</string>
     <string name="feature_settings_notifications_off">Notifications are off for this app, so alerts can\'t be shown.</string>
     <string name="feature_settings_battery">Battery</string>

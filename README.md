@@ -34,6 +34,8 @@ detection rules, so blocking keeps working when YouTube or Instagram changes its
 - **PIN lock:** a PIN is required to turn blocking off or make it weaker.
 - **Commitment lock:** lock blocking on for 1 hour up to 30 days; nobody can undo it, not even with the PIN.
 - **Emergency unlocks:** a limited number per day, after a short wait.
+- **Stays on, even on vivo, Xiaomi, OPPO and Huawei:** step-by-step settings for your phone brand
+  and an optional quiet notification, so the phone's battery manager doesn't switch blocking off.
 - **For you or your child:** setup asks who the phone is for. On a child's phone, only the parent's PIN
   can unlock early, change settings or turn blocking off, and Lock & PIN lists steps that make blocking
   harder to get around (an app lock on Settings, Google Family Link).

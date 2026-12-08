@@ -1,6 +1,7 @@
 package com.nakibul.hassan.reelsblocker.feature.home
 
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
@@ -84,11 +85,14 @@ import com.nakibul.hassan.reelsblocker.core.model.BlockMode
 import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
 import com.nakibul.hassan.reelsblocker.core.model.LimitAction
+import com.nakibul.hassan.reelsblocker.core.model.PhoneBrand
 import com.nakibul.hassan.reelsblocker.core.model.ProtectionHealth
 import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
+import com.nakibul.hassan.reelsblocker.core.ui.KeepAliveDialog
 import com.nakibul.hassan.reelsblocker.core.ui.ObserveAsEffects
 import com.nakibul.hassan.reelsblocker.core.ui.PinPromptDialog
 import com.nakibul.hassan.reelsblocker.core.ui.R as UiR
+import com.nakibul.hassan.reelsblocker.core.ui.openKeepAliveSettings
 import com.nakibul.hassan.reelsblocker.core.ui.rememberCountdown
 import java.time.Duration
 import kotlinx.coroutines.delay
@@ -298,11 +302,37 @@ private fun HealthBanner(
                             top = ReelsTokens.spacing.sm
                         ).heightIn(min = ReelsTokens.spacing.minTouchTarget)
                     ) { Text(stringResource(R.string.feature_home_fix)) }
+                    KeepAliveLink()
                 }
             } else {
                 null
             }
     )
+}
+
+/**
+ * On phones whose battery manager closes apps (ADR-056), the usual cause of "protection is off":
+ * a link to the steps that stop it from happening again.
+ */
+@Composable
+private fun KeepAliveLink(manufacturer: String = Build.MANUFACTURER) {
+    val brand = PhoneBrand.of(manufacturer) ?: return
+    val context = LocalContext.current
+    var show by rememberSaveable { mutableStateOf(false) }
+    TextButton(
+        onClick = { show = true },
+        modifier = Modifier.heightIn(min = ReelsTokens.spacing.minTouchTarget)
+    ) { Text(stringResource(R.string.feature_home_keep_alive_link)) }
+    if (show) {
+        KeepAliveDialog(
+            brand = brand,
+            onOpenSettings = {
+                show = false
+                context.openKeepAliveSettings(manufacturer)
+            },
+            onDismiss = { show = false }
+        )
+    }
 }
 
 /** A child's phone without a PIN (ADR-055): until one is set, the child can change every setting. */

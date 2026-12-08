@@ -55,6 +55,9 @@ sealed interface OnboardingEvent {
 
     data object OpenBatterySettings : OnboardingEvent
 
+    /** The phone maker's own auto-start or battery screen (ADR-056). */
+    data object OpenKeepAliveSettings : OnboardingEvent
+
     data class SelectMode(val mode: StartMode) : OnboardingEvent
 
     data class SelectAudience(val audience: Audience) : OnboardingEvent
@@ -70,6 +73,8 @@ sealed interface OnboardingEffect {
     data object RequestNotifications : OnboardingEffect
 
     data object OpenBatterySettings : OnboardingEffect
+
+    data object OpenKeepAliveSettings : OnboardingEffect
 
     data object Finished : OnboardingEffect
 }
@@ -131,6 +136,8 @@ constructor(
             OnboardingEvent.RequestNotifications -> effectChannel.trySend(OnboardingEffect.RequestNotifications)
 
             OnboardingEvent.OpenBatterySettings -> effectChannel.trySend(OnboardingEffect.OpenBatterySettings)
+
+            OnboardingEvent.OpenKeepAliveSettings -> effectChannel.trySend(OnboardingEffect.OpenKeepAliveSettings)
 
             is OnboardingEvent.SelectMode -> local.update { it.copy(mode = event.mode) }
 

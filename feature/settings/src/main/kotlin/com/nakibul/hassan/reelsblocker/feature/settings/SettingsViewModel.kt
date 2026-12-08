@@ -50,6 +50,9 @@ data class SettingsUiState(
 sealed interface SettingsEvent {
     data class SetAlerts(val on: Boolean) : SettingsEvent
 
+    /** Keep-alive notification (ADR-056). */
+    data class SetKeepAlive(val on: Boolean) : SettingsEvent
+
     data class SetDynamicColor(val on: Boolean) : SettingsEvent
 
     data class SetReduceMotion(val on: Boolean) : SettingsEvent
@@ -125,6 +128,8 @@ constructor(
     fun onEvent(event: SettingsEvent) {
         when (event) {
             is SettingsEvent.SetAlerts -> updatePrefs { it.copy(protectionAlerts = event.on) }
+
+            is SettingsEvent.SetKeepAlive -> updatePrefs { it.copy(keepAliveNotification = event.on) }
 
             is SettingsEvent.SetDynamicColor -> updatePrefs { it.copy(dynamicColor = event.on) }
 

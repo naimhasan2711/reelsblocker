@@ -4,23 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import androidx.annotation.StringRes
-
-/**
- * Where the extra "keep running" switch lives on phones known to stop background services
- * (dontkillmyapp.com lists the same OEMs). Null for stock Android, where the system battery
- * exemption is enough. Menu names vary between OS versions, so the text says "usually".
- */
-@StringRes
-fun batteryAdviceFor(manufacturer: String): Int? =
-    when (manufacturer.lowercase()) {
-        "vivo", "iqoo" -> R.string.core_ui_battery_vivo
-        "xiaomi", "redmi", "poco" -> R.string.core_ui_battery_xiaomi
-        "oppo", "realme", "oneplus" -> R.string.core_ui_battery_oppo
-        "samsung" -> R.string.core_ui_battery_samsung
-        "huawei", "honor" -> R.string.core_ui_battery_huawei
-        else -> null
-    }
 
 /**
  * Opens the system list of battery-optimization exemptions. The direct "allow" dialog

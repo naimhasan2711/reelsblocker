@@ -52,16 +52,19 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.SwitchRow
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.readableWidth
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
+import com.nakibul.hassan.reelsblocker.core.model.PhoneBrand
 import com.nakibul.hassan.reelsblocker.core.model.ProtectionHealth
 import com.nakibul.hassan.reelsblocker.core.model.RulesCheckResult
 import com.nakibul.hassan.reelsblocker.core.model.RulesOrigin
 import com.nakibul.hassan.reelsblocker.core.model.RulesStatus
+import com.nakibul.hassan.reelsblocker.core.model.keepAliveOn
+import com.nakibul.hassan.reelsblocker.core.ui.KeepAliveSteps
 import com.nakibul.hassan.reelsblocker.core.ui.PinPromptDialog
 import com.nakibul.hassan.reelsblocker.core.ui.R as UiR
 import com.nakibul.hassan.reelsblocker.core.ui.TimePickerDialog
-import com.nakibul.hassan.reelsblocker.core.ui.batteryAdviceFor
 import com.nakibul.hassan.reelsblocker.core.ui.formatTime
 import com.nakibul.hassan.reelsblocker.core.ui.openBatterySettings
+import com.nakibul.hassan.reelsblocker.core.ui.openKeepAliveSettings
 import com.nakibul.hassan.reelsblocker.core.ui.openNotificationSettings
 import com.nakibul.hassan.reelsblocker.core.ui.readableDuration
 
@@ -97,6 +100,7 @@ fun SettingsRoute(
         onOpenSchedules = onOpenSchedules,
         onOpenLock = onOpenLock,
         onOpenBattery = { context.openBatterySettings() },
+        onOpenKeepAlive = { context.openKeepAliveSettings(Build.MANUFACTURER) },
         onOpenNotifications = { context.openNotificationSettings() },
         licenseText = {
             context.resources.openRawResource(DesignR.raw.license_plus_jakarta_sans).bufferedReader().use {
@@ -116,7 +120,8 @@ fun SettingsScreen(
     onOpenBattery: () -> Unit,
     onOpenNotifications: () -> Unit,
     licenseText: () -> String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenKeepAlive: () -> Unit = {}
 ) {
     val snackbar = remember { SnackbarHostState() }
     val commitmentText = stringResource(UiR.string.core_ui_commitment_active)
@@ -163,11 +168,11 @@ fun SettingsScreen(
             ProtectionSection(state, onEvent, onOpenSchedules, onOpenLock)
             ReliabilitySection(
                 state.preferences.protectionAlerts,
+                state.preferences.keepAliveOn(device.manufacturer),
                 state.health,
                 device,
                 onEvent,
-                onOpenBattery,
-                onOpenNotifications
+                ReliabilityActions(onOpenBattery, onOpenNotifications, onOpenKeepAlive)
             )
             RulesSection(state.rules, state.rulesChecking) { onEvent(SettingsEvent.CheckRules) }
             AppearanceSection(state, device, onEvent)
@@ -251,14 +256,21 @@ private fun ProtectionSection(
     }
 }
 
+/** Shortcuts out of the app from the Reliability section. */
+private class ReliabilityActions(
+    val onOpenBattery: () -> Unit,
+    val onOpenNotifications: () -> Unit,
+    val onOpenKeepAlive: () -> Unit
+)
+
 @Composable
 private fun ReliabilitySection(
     alertsOn: Boolean,
+    keepAliveOn: Boolean,
     health: ProtectionHealth,
     device: DeviceInfo,
     onEvent: (SettingsEvent) -> Unit,
-    onOpenBattery: () -> Unit,
-    onOpenNotifications: () -> Unit
+    actions: ReliabilityActions
 ) {
     Section(stringResource(R.string.feature_settings_section_reliability)) {
         SwitchRow(
@@ -275,7 +287,7 @@ private fun ReliabilitySection(
         )
         if (alertsOn && !device.notificationsEnabled) {
             TextButton(
-                onClick = onOpenNotifications,
+                onClick = actions.onOpenNotifications,
                 modifier = Modifier.heightIn(min = ReelsTokens.spacing.minTouchTarget)
             ) {
                 Text(stringResource(R.string.feature_settings_allow_notifications))
@@ -291,15 +303,27 @@ private fun ReliabilitySection(
                     stringResource(R.string.feature_settings_battery_ok)
                 },
             icon = ReelsIcons.Battery,
-            onClick = onOpenBattery
+            onClick = actions.onOpenBattery
         )
-        batteryAdviceFor(device.manufacturer)?.let { advice ->
-            Text(
-                text = stringResource(advice),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = ReelsTokens.spacing.xs, vertical = ReelsTokens.spacing.sm)
+        RowDivider()
+        SwitchRow(
+            title = stringResource(R.string.feature_settings_keep_alive),
+            subtitle = stringResource(R.string.feature_settings_keep_alive_desc),
+            checked = keepAliveOn,
+            onCheckedChange = { onEvent(SettingsEvent.SetKeepAlive(it)) },
+            icon = ReelsIcons.Shield
+        )
+        PhoneBrand.of(device.manufacturer)?.let { brand ->
+            KeepAliveSteps(
+                brand,
+                Modifier.padding(horizontal = ReelsTokens.spacing.xs, vertical = ReelsTokens.spacing.sm)
             )
+            TextButton(
+                onClick = actions.onOpenKeepAlive,
+                modifier = Modifier.heightIn(min = ReelsTokens.spacing.minTouchTarget)
+            ) {
+                Text(stringResource(UiR.string.core_ui_keep_open))
+            }
         }
         if (device.samsungBrowserInstalled) {
             RowDivider()

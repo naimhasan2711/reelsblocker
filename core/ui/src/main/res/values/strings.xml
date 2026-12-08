@@ -30,9 +30,22 @@
     </plurals>
     <string name="core_ui_duration_join">%1$s %2$s</string>
 
-    <string name="core_ui_battery_vivo">On vivo and iQOO this is usually Settings › Battery › Background power consumption management › Reels Blocker › Allow. Also lock the app in Recents.</string>
-    <string name="core_ui_battery_xiaomi">On Xiaomi, Redmi and POCO this is usually Settings › Apps › Reels Blocker › Battery saver › No restrictions. Turn on Autostart too.</string>
-    <string name="core_ui_battery_oppo">On OPPO, realme and OnePlus this is usually Settings › Battery › Reels Blocker › Allow background activity. Allow auto launch too.</string>
-    <string name="core_ui_battery_samsung">On Samsung this is usually Settings › Apps › Reels Blocker › Battery › Unrestricted. Make sure it isn\'t in Sleeping apps.</string>
-    <string name="core_ui_battery_huawei">On Huawei and Honor this is usually Settings › Battery › App launch › Reels Blocker › Manage manually, with every switch on.</string>
+    <string name="core_ui_keep_title">Stop your phone from closing Reels Blocker</string>
+    <string name="core_ui_keep_body">This phone\'s battery manager can close Reels Blocker, which also switches it off in Accessibility. These settings stop that:</string>
+    <string name="core_ui_keep_step">%1$d. %2$s</string>
+    <string name="core_ui_keep_open">Open phone settings</string>
+    <string name="core_ui_keep_done">Done</string>
+    <string name="core_ui_keep_vivo_1">Settings › Battery › Background power consumption management › Reels Blocker › Allow</string>
+    <string name="core_ui_keep_vivo_2">Settings › Apps › Auto-start (or i Manager › App manager › Auto-start): turn on Reels Blocker</string>
+    <string name="core_ui_keep_vivo_3">Open recent apps and swipe down on Reels Blocker (or tap its lock icon) so it stays locked</string>
+    <string name="core_ui_keep_xiaomi_1">Settings › Apps › Manage apps › Reels Blocker › Autostart: on</string>
+    <string name="core_ui_keep_xiaomi_2">On the same page: Battery saver › No restrictions</string>
+    <string name="core_ui_keep_xiaomi_3">Open recent apps, press and hold Reels Blocker and tap the lock</string>
+    <string name="core_ui_keep_oppo_1">Settings › Apps › App management › Reels Blocker › Allow auto launch</string>
+    <string name="core_ui_keep_oppo_2">On the same page: Battery usage › Allow background activity</string>
+    <string name="core_ui_keep_oppo_3">Open recent apps, tap the menu on Reels Blocker and choose Lock</string>
+    <string name="core_ui_keep_huawei_1">Settings › Battery › App launch › Reels Blocker › Manage manually, with every switch on</string>
+    <string name="core_ui_keep_huawei_2">Open recent apps and swipe down on Reels Blocker to lock it</string>
+    <string name="core_ui_keep_samsung_1">Settings › Apps › Reels Blocker › Battery › Unrestricted</string>
+    <string name="core_ui_keep_samsung_2">Settings › Battery › Background usage limits: make sure Reels Blocker isn\'t in Sleeping or Deep sleeping apps</string>
 </resources>

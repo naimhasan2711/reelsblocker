@@ -10,5 +10,10 @@ data class AppPreferences(
     /** Solid bars instead of frosted glass. */
     val reduceTransparency: Boolean = false,
     /** Post a notification when protection is on but the accessibility service stopped (F22). */
-    val protectionAlerts: Boolean = true
+    val protectionAlerts: Boolean = true,
+    /**
+     * Quiet notification that keeps the blocker in the foreground (ADR-056). Null: on for phones whose
+     * battery manager closes background apps, see [keepAliveOn].
+     */
+    val keepAliveNotification: Boolean? = null
 )

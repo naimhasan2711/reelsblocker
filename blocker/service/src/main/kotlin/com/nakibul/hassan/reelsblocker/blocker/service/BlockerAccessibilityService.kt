@@ -2,7 +2,9 @@ package com.nakibul.hassan.reelsblocker.blocker.service
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.media.AudioManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -10,12 +12,14 @@ import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
+import androidx.core.app.ServiceCompat
 import com.nakibul.hassan.reelsblocker.blocker.engine.action.BlockAction
 import com.nakibul.hassan.reelsblocker.blocker.engine.action.BlockDecision
 import com.nakibul.hassan.reelsblocker.blocker.engine.action.BlockReason
 import com.nakibul.hassan.reelsblocker.blocker.engine.screen.EventKind
 import com.nakibul.hassan.reelsblocker.blocker.engine.screen.ScrollInfo
 import com.nakibul.hassan.reelsblocker.blocker.service.alert.CheckProtectionAlert
+import com.nakibul.hassan.reelsblocker.blocker.service.alert.KeepAliveNotification
 import com.nakibul.hassan.reelsblocker.blocker.service.alert.ProtectionAlertNotifier
 import com.nakibul.hassan.reelsblocker.blocker.service.overlay.BlockedOverlay
 import com.nakibul.hassan.reelsblocker.blocker.service.overlay.LockInfo
@@ -23,11 +27,16 @@ import com.nakibul.hassan.reelsblocker.blocker.service.screen.AccessibilityScree
 import com.nakibul.hassan.reelsblocker.blocker.service.screen.AndroidNodeView
 import com.nakibul.hassan.reelsblocker.blocker.service.screen.ClosableScreenQuery
 import com.nakibul.hassan.reelsblocker.core.common.dispatchers.ApplicationScope
+import com.nakibul.hassan.reelsblocker.core.domain.repository.PreferencesRepository
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
 import com.nakibul.hassan.reelsblocker.core.model.LimitAction
+import com.nakibul.hassan.reelsblocker.core.model.keepAliveOn
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -45,17 +54,50 @@ class BlockerAccessibilityService :
 
     @Inject lateinit var checkAlert: CheckProtectionAlert
 
+    @Inject lateinit var keepAlive: KeepAliveNotification
+
+    @Inject lateinit var preferences: PreferencesRepository
+
     @Inject @ApplicationScope
     lateinit var appScope: CoroutineScope
 
     private val main = Handler(Looper.getMainLooper())
     private val overlay by lazy { BlockedOverlay(this) }
     private var lastToastAt = 0L
+    private var keepAliveJob: Job? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         controller.start(this)
         alerts.clear()
+        keepAliveJob?.cancel()
+        keepAliveJob =
+            appScope.launch {
+                preferences.preferences
+                    .map { it.keepAliveOn(Build.MANUFACTURER) }
+                    .distinctUntilChanged()
+                    .collect { on -> main.post { setKeepAlive(on) } }
+            }
+    }
+
+    /**
+     * Runs the service in the foreground with a quiet notification (ADR-056), so phone makers'
+     * battery managers are less likely to close it. Failures (a phone refusing it) are harmless.
+     */
+    private fun setKeepAlive(on: Boolean) {
+        runCatching {
+            if (on) {
+                val type =
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                    } else {
+                        0
+                    }
+                ServiceCompat.startForeground(this, KeepAliveNotification.NOTIFICATION_ID, keepAlive.build(), type)
+            } else {
+                ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            }
+        }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
@@ -81,6 +123,8 @@ class BlockerAccessibilityService :
     override fun onInterrupt() = Unit
 
     override fun onUnbind(intent: Intent?): Boolean {
+        keepAliveJob?.cancel()
+        setKeepAlive(false)
         controller.stop()
         // Unbound while protection is on (usually: switched off in Accessibility settings): tell the user.
         appScope.launch { checkAlert() }
@@ -88,6 +132,7 @@ class BlockerAccessibilityService :
     }
 
     override fun onDestroy() {
+        keepAliveJob?.cancel()
         if (overlay.isShowing) overlay.hide()
         controller.stop()
         super.onDestroy()

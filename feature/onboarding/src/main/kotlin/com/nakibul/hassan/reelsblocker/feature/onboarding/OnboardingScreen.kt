@@ -57,6 +57,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.PrimaryButton
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSizes
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.SecondaryButton
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.StatusPill
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.StatusTone
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.breathing
@@ -64,11 +65,14 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.readableWidth
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
 import com.nakibul.hassan.reelsblocker.core.model.Audience
+import com.nakibul.hassan.reelsblocker.core.model.PhoneBrand
 import com.nakibul.hassan.reelsblocker.core.model.ProtectionHealth
+import com.nakibul.hassan.reelsblocker.core.ui.KeepAliveSteps
 import com.nakibul.hassan.reelsblocker.core.ui.ObserveAsEffects
-import com.nakibul.hassan.reelsblocker.core.ui.batteryAdviceFor
+import com.nakibul.hassan.reelsblocker.core.ui.R as UiR
 import com.nakibul.hassan.reelsblocker.core.ui.openAccessibilitySettings
 import com.nakibul.hassan.reelsblocker.core.ui.openBatterySettings
+import com.nakibul.hassan.reelsblocker.core.ui.openKeepAliveSettings
 
 @Composable
 fun OnboardingRoute(
@@ -93,6 +97,8 @@ fun OnboardingRoute(
             OnboardingEffect.OpenAccessibilitySettings -> context.openAccessibilitySettings()
 
             OnboardingEffect.OpenBatterySettings -> context.openBatterySettings()
+
+            OnboardingEffect.OpenKeepAliveSettings -> context.openKeepAliveSettings(Build.MANUFACTURER)
 
             OnboardingEffect.RequestNotifications ->
                 if (needsNotificationPermission) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -340,7 +346,8 @@ private fun BatteryPage(
     manufacturer: String,
     onEvent: (OnboardingEvent) -> Unit
 ) {
-    val advice = batteryAdviceFor(manufacturer)
+    // Phone makers with their own battery manager need more than Android's exemption (ADR-056).
+    val brand = PhoneBrand.of(manufacturer)
     PageFrame(
         icon = ReelsIcons.Battery,
         title = stringResource(R.string.feature_onboarding_battery_title),
@@ -351,13 +358,14 @@ private fun BatteryPage(
             } else {
                 StatusPill(stringResource(R.string.feature_onboarding_battery_ok), StatusTone.Success)
             }
-            if (advice != null) {
+            if (brand != null) {
                 ReelsCard {
                     Text(
-                        stringResource(advice),
+                        stringResource(UiR.string.core_ui_keep_body),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    KeepAliveSteps(brand, Modifier.padding(top = ReelsTokens.spacing.md))
                 }
             }
         },
@@ -366,6 +374,13 @@ private fun BatteryPage(
                 PrimaryButton(stringResource(R.string.feature_onboarding_battery_cta), {
                     onEvent(OnboardingEvent.OpenBatterySettings)
                 })
+            }
+            if (brand != null) {
+                SecondaryButton(stringResource(UiR.string.core_ui_keep_open), {
+                    onEvent(OnboardingEvent.OpenKeepAliveSettings)
+                })
+            }
+            if (health.batteryRestricted) {
                 SkipButton(onEvent)
             } else {
                 PrimaryButton(stringResource(R.string.feature_onboarding_next), { onEvent(OnboardingEvent.Next) })

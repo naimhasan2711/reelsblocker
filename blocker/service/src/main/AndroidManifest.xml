@@ -7,6 +7,9 @@
     -->
     <!-- Only for the "protection stopped" alert (F22); asked during onboarding, optional. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Keep-alive notification (ADR-056): the blocker runs in the foreground on phones that close apps. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <queries>
         <package android:name="com.google.android.youtube" />
@@ -31,6 +34,7 @@
         <service
             android:name=".BlockerAccessibilityService"
             android:exported="true"
+            android:foregroundServiceType="specialUse"
             android:label="@string/blocker_service_label"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
@@ -39,6 +43,9 @@
             <meta-data
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_config" />
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the Shorts and Reels blocker running on phones whose battery manager closes background apps" />
         </service>
     </application>
 
