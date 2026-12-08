@@ -31,7 +31,11 @@ data class DailyStatsEntity(
     /** Facebook's part (ADR-058), added in schema version 3. */
     @ColumnInfo(defaultValue = "0") val facebookWatched: Int = 0,
     @ColumnInfo(defaultValue = "0") val facebookWatchTimeMillis: Long = 0,
-    @ColumnInfo(defaultValue = "0") val facebookBlocked: Int = 0
+    @ColumnInfo(defaultValue = "0") val facebookBlocked: Int = 0,
+    /** TikTok's part (ADR-059), added in schema version 4. */
+    @ColumnInfo(defaultValue = "0") val tiktokWatched: Int = 0,
+    @ColumnInfo(defaultValue = "0") val tiktokWatchTimeMillis: Long = 0,
+    @ColumnInfo(defaultValue = "0") val tiktokBlocked: Int = 0
 )
 
 @Dao
@@ -63,7 +67,10 @@ interface DailyStatsDao {
                 instagramBlocked = day.instagramBlocked + delta.instagramBlocked,
                 facebookWatched = day.facebookWatched + delta.facebookWatched,
                 facebookWatchTimeMillis = day.facebookWatchTimeMillis + delta.facebookWatchTimeMillis,
-                facebookBlocked = day.facebookBlocked + delta.facebookBlocked
+                facebookBlocked = day.facebookBlocked + delta.facebookBlocked,
+                tiktokWatched = day.tiktokWatched + delta.tiktokWatched,
+                tiktokWatchTimeMillis = day.tiktokWatchTimeMillis + delta.tiktokWatchTimeMillis,
+                tiktokBlocked = day.tiktokBlocked + delta.tiktokBlocked
             )
         )
     }
@@ -71,9 +78,9 @@ interface DailyStatsDao {
 
 @Database(
     entities = [DailyStatsEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)]
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)]
 )
 abstract class StatsDatabase : RoomDatabase() {
     abstract fun dailyStats(): DailyStatsDao

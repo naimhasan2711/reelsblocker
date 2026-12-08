@@ -71,7 +71,7 @@ constructor(
         }
         policies.update { current ->
             if (platform == null) {
-                current.copy(mode = mode, instagramMode = mode, facebookMode = mode)
+                current.copy(mode = mode, instagramMode = mode, facebookMode = mode, tiktokMode = mode)
             } else {
                 current.withMode(platform, mode)
             }

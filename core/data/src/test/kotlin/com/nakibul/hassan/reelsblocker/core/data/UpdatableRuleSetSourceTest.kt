@@ -61,36 +61,36 @@ class UpdatableRuleSetSourceTest {
     @Test
     fun newerSignedRulesAreAppliedStoredAndReloaded() =
         runTest {
-            served = signed(rules(5))
+            served = signed(rules(6))
             val source = source()
             assertEquals(RulesCheckResult.UPDATED, source.checkForUpdate())
-            assertEquals(5, source.rules.value.version)
+            assertEquals(6, source.rules.value.version)
             assertEquals(RulesOrigin.REMOTE, source.status.value.origin)
             assertEquals(time.now().toEpochMilli(), source.status.value.lastCheckedAt)
 
             served = null
             val restarted = source()
-            assertEquals(5, restarted.rules.value.version)
+            assertEquals(6, restarted.rules.value.version)
             assertEquals(RulesOrigin.REMOTE, restarted.status.value.origin)
         }
 
     @Test
     fun sameOrOlderVersionIsUpToDate() =
         runTest {
-            served = signed(rules(5))
+            served = signed(rules(6))
             val source = source()
             source.checkForUpdate()
-            served = signed(rules(4))
-            assertEquals(RulesCheckResult.UP_TO_DATE, source.checkForUpdate())
             served = signed(rules(5))
             assertEquals(RulesCheckResult.UP_TO_DATE, source.checkForUpdate())
-            assertEquals(5, source.rules.value.version)
+            served = signed(rules(6))
+            assertEquals(RulesCheckResult.UP_TO_DATE, source.checkForUpdate())
+            assertEquals(6, source.rules.value.version)
         }
 
     @Test
     fun badSignatureFailsAndKeepsTheActiveRules() =
         runTest {
-            served = signed(rules(5), privateKey = Ed25519Sign.KeyPair.newKeyPair().privateKey)
+            served = signed(rules(6), privateKey = Ed25519Sign.KeyPair.newKeyPair().privateKey)
             val source = source()
             assertEquals(RulesCheckResult.FAILED, source.checkForUpdate())
             assertEquals(RulesOrigin.BUNDLED, source.status.value.origin)
@@ -109,7 +109,7 @@ class UpdatableRuleSetSourceTest {
     @Test
     fun signedButUnsafeRulesAreRejected() =
         runTest {
-            served = signed(rules(5).replace("youtube-nocookie.com", "evil.example"))
+            served = signed(rules(6).replace("youtube-nocookie.com", "evil.example"))
             val source = source()
             assertEquals(RulesCheckResult.FAILED, source.checkForUpdate())
             assertEquals(RulesOrigin.BUNDLED, source.status.value.origin)
@@ -118,14 +118,14 @@ class UpdatableRuleSetSourceTest {
     @Test
     fun envelopeVersionMustMatchThePayload() =
         runTest {
-            served = signed(rules(5), envelopeVersion = 6)
+            served = signed(rules(6), envelopeVersion = 7)
             assertEquals(RulesCheckResult.FAILED, source().checkForUpdate())
         }
 
     @Test
     fun rulesForANewerAppAreSkipped() =
         runTest {
-            served = signed(rules(5, minApp = APP_VERSION + 1))
+            served = signed(rules(6, minApp = APP_VERSION + 1))
             val source = source()
             assertEquals(RulesCheckResult.UP_TO_DATE, source.checkForUpdate())
             assertEquals(RulesOrigin.BUNDLED, source.status.value.origin)
@@ -133,7 +133,7 @@ class UpdatableRuleSetSourceTest {
 
     @Test
     fun tamperedStoredFileIsIgnoredOnStart() {
-        store.envelope = signed(rules(5)).replace("\"version\":5", "\"version\":7")
+        store.envelope = signed(rules(6)).replace("\"version\":6", "\"version\":8")
         assertEquals(RulesOrigin.BUNDLED, source().status.value.origin)
         store.envelope = "garbage"
         assertEquals(RulesOrigin.BUNDLED, source().status.value.origin)
@@ -178,6 +178,6 @@ class UpdatableRuleSetSourceTest {
 
     private companion object {
         const val KEY_ID = "test-key"
-        const val APP_VERSION = 3_000
+        const val APP_VERSION = 4_000
     }
 }

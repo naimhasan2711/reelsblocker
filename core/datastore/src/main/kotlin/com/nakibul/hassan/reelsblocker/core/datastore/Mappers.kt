@@ -122,6 +122,7 @@ internal fun BlockingPolicy.toStored() =
         mode = mode.toStored(),
         instagramMode = instagramMode.toStored(),
         facebookMode = facebookMode.toStored(),
+        tiktokMode = tiktokMode.toStored(),
         dailyResetMinute = dailyResetTime.hour * 60 + dailyResetTime.minute,
         schedules = schedules.map { it.toStored() },
         lock =
@@ -141,6 +142,7 @@ internal fun StoredPolicy.toModel() =
         mode = mode.toModel(),
         instagramMode = (instagramMode ?: mode).toModel(),
         facebookMode = (facebookMode ?: mode).toModel(),
+        tiktokMode = (tiktokMode ?: mode).toModel(),
         dailyResetTime = minuteToTime(dailyResetMinute),
         schedules = schedules.mapNotNull { it.toModelOrNull() },
         lock =
@@ -173,7 +175,10 @@ internal fun UsageCounter?.toStored(): StoredCounter =
             instagramLock = instagram.lock?.toStored(),
             facebookShortsCount = facebook.shortsCount,
             facebookWatchMillis = facebook.watchTime.toMillis(),
-            facebookLock = facebook.lock?.toStored()
+            facebookLock = facebook.lock?.toStored(),
+            tiktokShortsCount = tiktok.shortsCount,
+            tiktokWatchMillis = tiktok.watchTime.toMillis(),
+            tiktokLock = tiktok.lock?.toStored()
         )
     }
 
@@ -199,6 +204,12 @@ internal fun StoredCounter.toModel(): UsageCounter? =
                     shortsCount = facebookShortsCount.coerceAtLeast(0),
                     watchTime = Duration.ofMillis(facebookWatchMillis.coerceAtLeast(0)),
                     lock = facebookLock?.toModel()
+                ),
+            tiktok =
+                PlatformUsage(
+                    shortsCount = tiktokShortsCount.coerceAtLeast(0),
+                    watchTime = Duration.ofMillis(tiktokWatchMillis.coerceAtLeast(0)),
+                    lock = tiktokLock?.toModel()
                 )
         )
     }

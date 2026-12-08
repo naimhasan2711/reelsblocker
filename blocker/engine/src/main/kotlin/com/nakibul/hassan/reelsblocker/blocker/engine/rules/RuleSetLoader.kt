@@ -83,6 +83,9 @@ object RuleSetValidator {
     /** Remote rules can never treat anything but these hosts as Facebook (ADR-058). */
     val ALLOWED_FACEBOOK_HOSTS = setOf("facebook.com")
 
+    /** Remote rules can never treat anything but these hosts as TikTok (ADR-059). */
+    val ALLOWED_TIKTOK_HOSTS = setOf("tiktok.com", "douyin.com")
+
     private const val MAX_TARGETS = 64
     private const val MAX_SIGNALS = 16
     private const val MAX_CONTAINS = 64
@@ -107,6 +110,11 @@ object RuleSetValidator {
             addAll(siteProblems("youtube", ruleSet.youtube, ALLOWED_YOUTUBE_HOSTS))
             ruleSet.instagram?.let { addAll(siteProblems("instagram", it, ALLOWED_INSTAGRAM_HOSTS)) }
             ruleSet.facebook?.let { addAll(siteProblems("facebook", it, ALLOWED_FACEBOOK_HOSTS)) }
+            ruleSet.tiktok?.let { addAll(siteProblems("tiktok", it, ALLOWED_TIKTOK_HOSTS)) }
+            // Only TikTok's own site may be blocked whole.
+            if (listOfNotNull(ruleSet.youtube, ruleSet.instagram, ruleSet.facebook).any { it.wholeSite }) {
+                add("only tiktok may set wholeSite")
+            }
             if (ruleSet.targets.isEmpty()) add("no targets")
             if (ruleSet.targets.size > MAX_TARGETS) add("too many targets")
             val duplicates = ruleSet.targets.groupBy { it.packageName }.filterValues { it.size > 1 }.keys
@@ -124,7 +132,7 @@ object RuleSetValidator {
             rule.hostSuffixes
                 .filterNot { it.lowercase() in allowedHosts }
                 .forEach { add("host '$it' is not an allowed $site host") }
-            if (rule.shortsPathPrefixes.isEmpty()) add("$site.shortsPathPrefixes is empty")
+            if (rule.shortsPathPrefixes.isEmpty() && !rule.wholeSite) add("$site.shortsPathPrefixes is empty")
             rule.shortsPathPrefixes
                 .filterNot { it.startsWith("/") && it.length > 1 }
                 .forEach { add("path prefix '$it' must start with '/'") }
@@ -144,9 +152,14 @@ object RuleSetValidator {
                     if (target.detector != APP_SCREEN_DETECTOR_ID) add("$pkg: unknown detector '${target.detector}'")
                     if (!youtubeClientPattern.containsMatchIn(pkg) &&
                         pkg !in INSTAGRAM_APP_PACKAGES &&
-                        pkg !in FACEBOOK_APP_PACKAGES
+                        pkg !in FACEBOOK_APP_PACKAGES &&
+                        pkg !in TIKTOK_APP_PACKAGES
                     ) {
-                        add("$pkg: APP targets must be YouTube, Instagram or Facebook clients")
+                        add("$pkg: APP targets must be YouTube, Instagram, Facebook or TikTok clients")
+                    }
+                    // Blocking a whole app is only allowed for TikTok, never for an arbitrary app.
+                    if (target.signals.any { it.kind == SignalKind.ANY_SCREEN } && pkg !in TIKTOK_APP_PACKAGES) {
+                        add("$pkg: ANY_SCREEN is only allowed for TikTok apps")
                     }
                     addAll(signalProblems(target))
                     target.feedViewIds.filterNot { validViewId(pkg, it) }.forEach { add("$pkg: invalid feed id '$it'") }
@@ -178,10 +191,18 @@ object RuleSetValidator {
             if (target.signals.size > MAX_SIGNALS) add("$pkg: too many signals")
             target.signals.forEach { signal ->
                 if (signal.weight <= 0.0 || signal.weight > 1.0) add("$pkg: weight must be in (0, 1]")
-                if (signal.kind == SignalKind.DESCRIPTION) {
-                    if (signal.value.isBlank() || signal.value.length > MAX_CONTAINS) add("$pkg: invalid description")
-                } else if (!validViewId(pkg, signal.value)) {
-                    add("$pkg: invalid view id '${signal.value}'")
+                when (signal.kind) {
+                    SignalKind.DESCRIPTION ->
+                        if (signal.value.isBlank() ||
+                            signal.value.length > MAX_CONTAINS
+                        ) {
+                            add("$pkg: invalid description")
+                        }
+
+                    SignalKind.ANY_SCREEN -> if (signal.value != "*") add("$pkg: ANY_SCREEN value must be '*'")
+
+                    SignalKind.VIEW_ID, SignalKind.CONTENT_DESC_CONTAINS ->
+                        if (!validViewId(pkg, signal.value)) add("$pkg: invalid view id '${signal.value}'")
                 }
                 if (signal.kind == SignalKind.CONTENT_DESC_CONTAINS) {
                     val needle = signal.contains

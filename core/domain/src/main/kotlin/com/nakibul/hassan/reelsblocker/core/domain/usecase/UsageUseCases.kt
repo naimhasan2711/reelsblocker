@@ -92,6 +92,7 @@ constructor(
                 lock = counter.lock?.let(clock::checkpoint),
                 instagram = counter.instagram.copy(lock = counter.instagram.lock?.let(clock::checkpoint)),
                 facebook = counter.facebook.copy(lock = counter.facebook.lock?.let(clock::checkpoint)),
+                tiktok = counter.tiktok.copy(lock = counter.tiktok.lock?.let(clock::checkpoint)),
                 periodEnds = counter.periodEnds?.let(clock::checkpoint)
             )
         }

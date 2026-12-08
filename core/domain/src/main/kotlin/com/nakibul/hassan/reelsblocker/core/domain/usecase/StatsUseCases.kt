@@ -83,6 +83,7 @@ constructor(
             totalLocks = days.sumOf { it.locks },
             instagram = days.fold(PlatformShare()) { sum, day -> sum + day.instagram },
             facebook = days.fold(PlatformShare()) { sum, day -> sum + day.facebook },
+            tiktok = days.fold(PlatformShare()) { sum, day -> sum + day.tiktok },
             streakDays =
                 if (firstTracked == null) {
                     0
@@ -103,15 +104,17 @@ constructor(
     ): Boolean {
         val instagram = day.instagram
         val facebook = day.facebook
+        val tiktok = day.tiktok
         val youtube =
             PlatformShare(
-                day.shortsWatched - instagram.watched - facebook.watched,
-                day.watchTime - instagram.watchTime - facebook.watchTime
+                day.shortsWatched - instagram.watched - facebook.watched - tiktok.watched,
+                day.watchTime - instagram.watchTime - facebook.watchTime - tiktok.watchTime
             )
         return day.locks == 0 &&
             withinGoal(youtube, policy.modeFor(ShortsPlatform.YouTube)) &&
             withinGoal(instagram, policy.modeFor(ShortsPlatform.Instagram)) &&
-            withinGoal(facebook, policy.modeFor(ShortsPlatform.Facebook))
+            withinGoal(facebook, policy.modeFor(ShortsPlatform.Facebook)) &&
+            withinGoal(tiktok, policy.modeFor(ShortsPlatform.TikTok))
     }
 
     private fun withinGoal(

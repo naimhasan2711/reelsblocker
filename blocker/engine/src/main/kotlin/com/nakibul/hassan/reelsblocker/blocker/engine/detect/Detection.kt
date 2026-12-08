@@ -25,7 +25,9 @@ data class Detection(
     val fingerprintExpected: Boolean = false,
     val matchedSignals: Long = 0L,
     /** Which platform the screen belongs to (stats split, ADR-051); null when no known site is on screen. */
-    val platform: ShortsPlatform? = null
+    val platform: ShortsPlatform? = null,
+    /** The app's feed has no fingerprint: each swipe is the next Short (TikTok, ADR-059). */
+    val eachSwipeIsAShort: Boolean = false
 )
 
 class DetectionContext(val sites: SiteMatchers, val fingerprinter: ShortFingerprinter)

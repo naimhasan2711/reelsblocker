@@ -200,10 +200,12 @@ private fun StreakCard(days: Int) {
 private fun Totals(summary: StatsSummary) {
     val instagram = summary.instagram
     val facebook = summary.facebook
+    val tiktok = summary.tiktok
     // Only once Instagram or Facebook shows up: a YouTube-only user sees no split.
     val showInstagram = instagram.seen
     val showFacebook = facebook.seen
-    val split = showInstagram || showFacebook
+    val showTikTok = tiktok.seen
+    val split = showInstagram || showFacebook || showTikTok
 
     @Composable
     fun <T> splitOf(
@@ -215,9 +217,11 @@ private fun Totals(summary: StatsSummary) {
         if (!split) return null
         val lines =
             buildList {
-                add(R.string.feature_stats_app_youtube to minus(minus(total, part(instagram)), part(facebook)))
+                val others = listOf(instagram, facebook, tiktok).fold(total) { rest, share -> minus(rest, part(share)) }
+                add(R.string.feature_stats_app_youtube to others)
                 if (showInstagram) add(R.string.feature_stats_app_instagram to part(instagram))
                 if (showFacebook) add(R.string.feature_stats_app_facebook to part(facebook))
+                if (showTikTok) add(R.string.feature_stats_app_tiktok to part(tiktok))
             }
         return lines
             .map { (app, value) -> stringResource(R.string.feature_stats_split_line, stringResource(app), text(value)) }

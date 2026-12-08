@@ -16,7 +16,9 @@ data class DailyStats(
     /** The Instagram part of [shortsWatched], [watchTime] and [shortsBlocked] (ADR-051); the rest is YouTube. */
     val instagram: PlatformShare = PlatformShare(),
     /** The Facebook part (ADR-058). */
-    val facebook: PlatformShare = PlatformShare()
+    val facebook: PlatformShare = PlatformShare(),
+    /** The TikTok part (ADR-059). */
+    val tiktok: PlatformShare = PlatformShare()
 )
 
 /** One platform's share of a period's totals. Numbers only. */
@@ -34,7 +36,9 @@ data class StatsDelta(
     /** The Instagram part of this increment. */
     val instagram: PlatformShare = PlatformShare(),
     /** The Facebook part of this increment. */
-    val facebook: PlatformShare = PlatformShare()
+    val facebook: PlatformShare = PlatformShare(),
+    /** The TikTok part of this increment. */
+    val tiktok: PlatformShare = PlatformShare()
 )
 
 /** Aggregated view for the Stats screen. [days] is oldest first and has no gaps. */
@@ -49,7 +53,9 @@ data class StatsSummary(
     /** The Instagram part of the totals; YouTube is the rest. */
     val instagram: PlatformShare = PlatformShare(),
     /** The Facebook part of the totals. */
-    val facebook: PlatformShare = PlatformShare()
+    val facebook: PlatformShare = PlatformShare(),
+    /** The TikTok part of the totals. */
+    val tiktok: PlatformShare = PlatformShare()
 )
 
 /** Wrong-PIN bookkeeping, kept next to the PIN hash and never backed up. */

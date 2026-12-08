@@ -76,7 +76,9 @@ data class StoredPolicy(
     /** Instagram's mode (ADR-053); absent in older stores, which then use [mode] for both. */
     @ProtoNumber(8) val instagramMode: StoredMode? = null,
     /** Facebook's mode (ADR-058); absent in older stores, which then use [mode]. */
-    @ProtoNumber(9) val facebookMode: StoredMode? = null
+    @ProtoNumber(9) val facebookMode: StoredMode? = null,
+    /** TikTok's mode (ADR-059); absent in older stores, which then use [mode]. */
+    @ProtoNumber(10) val tiktokMode: StoredMode? = null
 )
 
 @OptIn(ExperimentalSerializationApi::class)
@@ -97,7 +99,11 @@ data class StoredCounter(
     /** Facebook's own usage (ADR-058). */
     @ProtoNumber(11) val facebookShortsCount: Int = 0,
     @ProtoNumber(12) val facebookWatchMillis: Long = 0,
-    @ProtoNumber(13) val facebookLock: StoredDeadline? = null
+    @ProtoNumber(13) val facebookLock: StoredDeadline? = null,
+    /** TikTok's own usage (ADR-059). */
+    @ProtoNumber(14) val tiktokShortsCount: Int = 0,
+    @ProtoNumber(15) val tiktokWatchMillis: Long = 0,
+    @ProtoNumber(16) val tiktokLock: StoredDeadline? = null
 )
 
 /** App preferences (`datastore/prefs.pb`, backed up). */

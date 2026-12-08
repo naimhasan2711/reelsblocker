@@ -419,6 +419,7 @@ private fun heroVisual(
                         ShortsPlatform.YouTube -> R.string.feature_home_hero_all_youtube
                         ShortsPlatform.Instagram -> R.string.feature_home_hero_all_instagram
                         ShortsPlatform.Facebook -> R.string.feature_home_hero_all_facebook
+                        ShortsPlatform.TikTok -> R.string.feature_home_hero_all_tiktok
                         null -> R.string.feature_home_hero_all_both
                     }
                 )
@@ -662,6 +663,7 @@ private fun appName(platform: ShortsPlatform): String =
             ShortsPlatform.YouTube -> R.string.feature_home_tab_youtube
             ShortsPlatform.Instagram -> R.string.feature_home_tab_instagram
             ShortsPlatform.Facebook -> R.string.feature_home_tab_facebook
+            ShortsPlatform.TikTok -> R.string.feature_home_tab_tiktok
         }
     )
 
@@ -684,6 +686,7 @@ private fun statusText(
                     ShortsPlatform.YouTube -> R.string.feature_home_status_all_youtube
                     ShortsPlatform.Instagram -> R.string.feature_home_status_all_instagram
                     ShortsPlatform.Facebook -> R.string.feature_home_status_all_facebook
+                    ShortsPlatform.TikTok -> R.string.feature_home_status_all_tiktok
                     null -> R.string.feature_home_status_all_both
                 }
             )
@@ -727,6 +730,9 @@ private fun AppCard(
 
             ShortsPlatform.Facebook ->
                 Triple(R.string.feature_home_app_facebook, R.string.feature_home_app_facebook_desc, ReelsIcons.Movie)
+
+            ShortsPlatform.TikTok ->
+                Triple(R.string.feature_home_app_tiktok, R.string.feature_home_app_tiktok_desc, ReelsIcons.Music)
         }
     val subtitle = if (live) statusText(state.states.of(platform), platform) else stringResource(description)
     ReelsCard {
@@ -802,7 +808,8 @@ private fun ModePicker(
                 onDecrease = { onEvent(HomeEvent.ChangeLimit(-1, platform)) },
                 onIncrease = { onEvent(HomeEvent.ChangeLimit(1, platform)) }
             )
-            // Instagram and Facebook are never locked as a whole (Reels only), so only YouTube has this choice.
+            // Only YouTube has this choice: Instagram and Facebook block Reels only, and TikTok is
+            // closed as a whole anyway.
             if (platform == ShortsPlatform.YouTube) {
                 SwitchRow(
                     title = stringResource(R.string.feature_home_on_limit_lock_all),

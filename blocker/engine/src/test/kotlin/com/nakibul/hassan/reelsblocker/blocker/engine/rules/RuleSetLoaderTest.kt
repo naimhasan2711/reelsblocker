@@ -16,10 +16,11 @@ class RuleSetLoaderTest {
     private val chrome = bundled.targets.filterIsInstance<BrowserTarget>().first()
 
     @Test
-    fun `bundled rules are valid and cover YouTube, Instagram, Facebook and thirteen browsers`() {
-        assertEquals(4, bundled.version)
-        assertEquals(3_000, bundled.minAppVersion)
-        assertEquals(16, bundled.packages.size)
+    fun `bundled rules are valid and cover YouTube, Instagram, Facebook, TikTok and thirteen browsers`() {
+        assertEquals(5, bundled.version)
+        assertEquals(4_000, bundled.minAppVersion)
+        assertEquals(21, bundled.packages.size)
+        assertEquals(true, bundled.tiktok?.wholeSite)
         assertEquals(listOf("instagram.com"), bundled.instagram?.hostSuffixes)
         assertEquals(listOf("facebook.com"), bundled.facebook?.hostSuffixes)
         assertTrue("com.google.android.youtube" in bundled.packages)
@@ -29,7 +30,7 @@ class RuleSetLoaderTest {
 
     @Test
     fun `round trip through JSON keeps the rule set`() {
-        val parsed = RuleSetLoader.parse(RuleSetLoader.encode(bundled), appVersionCode = 3_000)
+        val parsed = RuleSetLoader.parse(RuleSetLoader.encode(bundled), appVersionCode = 4_000)
         assertEquals(Outcome.Success(bundled), parsed)
     }
 
@@ -46,7 +47,7 @@ class RuleSetLoaderTest {
     @Test
     fun `unknown fields are ignored for forward compatibility`() {
         val extended = BundledRules.text().replaceFirst("{", """{"futureField": true,""")
-        assertTrue(RuleSetLoader.parse(extended, 3_000) is Outcome.Success)
+        assertTrue(RuleSetLoader.parse(extended, 4_000) is Outcome.Success)
     }
 
     @Test
@@ -64,10 +65,10 @@ class RuleSetLoaderTest {
 
     @Test
     fun `rollback and replay are refused`() {
-        val newer = bundled.copy(version = 5)
+        val newer = bundled.copy(version = 6)
         assertEquals(Outcome.Success(newer), RuleSetLoader.accept(newer, bundled))
-        assertEquals(Outcome.Failure(RuleSetError.NotNewer(5, 4)), RuleSetLoader.accept(bundled, newer))
-        assertEquals(Outcome.Failure(RuleSetError.NotNewer(4, 4)), RuleSetLoader.accept(bundled, bundled))
+        assertEquals(Outcome.Failure(RuleSetError.NotNewer(6, 5)), RuleSetLoader.accept(bundled, newer))
+        assertEquals(Outcome.Failure(RuleSetError.NotNewer(5, 5)), RuleSetLoader.accept(bundled, bundled))
         assertEquals(Outcome.Success(bundled), RuleSetLoader.accept(bundled, null))
     }
 
@@ -95,11 +96,11 @@ class RuleSetLoaderTest {
     }
 
     @Test
-    fun `APP targets must be YouTube, Instagram or Facebook clients`() {
+    fun `APP targets must be YouTube, Instagram, Facebook or TikTok clients`() {
         val bank = youtubeApp.copy(packageName = "com.example.bank")
         assertTrue(
             problemsOf(bundled.copy(targets = listOf(bank))).any {
-                "must be YouTube, Instagram or Facebook clients" in it
+                "must be YouTube, Instagram, Facebook or TikTok clients" in it
             }
         )
         val lookAlike = instagramApp.copy(packageName = "com.instagram.android.fake")
@@ -110,6 +111,13 @@ class RuleSetLoaderTest {
         assertTrue(
             problemsOf(bundled.copy(targets = listOf(youtubeApp.copy(packageName = "com.facebook.orca")))).isNotEmpty()
         )
+        // Closing a whole app is only allowed for TikTok, never for another app.
+        val tiktok = bundled.targetFor("com.zhiliaoapp.musically") as AppTarget
+        assertEquals(emptyList<String>(), problemsOf(bundled.copy(targets = listOf(tiktok))))
+        val wholeYouTube = tiktok.copy(packageName = "com.google.android.youtube")
+        assertTrue(problemsOf(bundled.copy(targets = listOf(wholeYouTube))).any { "ANY_SCREEN" in it })
+        val wholeInstagramSite = bundled.copy(instagram = bundled.instagram?.copy(wholeSite = true))
+        assertTrue(problemsOf(wholeInstagramSite).any { "wholeSite" in it })
         val revanced = youtubeApp.copy(packageName = "app.revanced.android.youtube")
         assertEquals(emptyList<String>(), problemsOf(bundled.copy(targets = listOf(revanced))))
     }

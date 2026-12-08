@@ -50,7 +50,7 @@ data class HomeUiState(
     /** The app the hero ring is about: a locked app first, then one that is counting. */
     val featured: ShortsPlatform = ShortsPlatform.YouTube,
     /** Each app's own state, shown on its card (ADR-053). */
-    val states: BlockingStates = BlockingStates(state, state, state),
+    val states: BlockingStates = BlockingStates(state, state, state, state),
     val policy: BlockingPolicy = BlockingPolicy(),
     val health: ProtectionHealth = ProtectionHealth(),
     val delayMinutes: Int = 0,

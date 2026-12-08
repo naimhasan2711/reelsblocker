@@ -34,6 +34,9 @@ class ShortsUrlMatcher(rule: SiteUrlRule, val platform: ShortsPlatform = ShortsP
     /** Shorts-only HTML element ids, for browsers whose address bar shows only the host. */
     val webShortsIds: Set<String> = rule.webShortsIds.toSet()
 
+    /** Every page of the site is short video (TikTok, ADR-059). */
+    val wholeSite: Boolean = rule.wholeSite
+
     fun match(raw: String?): UrlMatch {
         val parts = parse(raw) ?: return UrlMatch.NONE
         val isSite = hostSuffixes.any { parts.host == it || parts.host.endsWith(".$it") }
@@ -44,7 +47,9 @@ class ShortsUrlMatcher(rule: SiteUrlRule, val platform: ShortsPlatform = ShortsP
                 lowerPath.startsWith(it) || (it.endsWith('/') && lowerPath == it.dropLast(1))
             }
         val byPattern = prefix == null && patterns.any { SafeRegex.containsMatch(it, parts.normalized) }
-        if (prefix == null && !byPattern) return UrlMatch(isSite = true, isShort = false, shortId = null, platform)
+        if (prefix == null && !byPattern) {
+            return UrlMatch(isSite = true, isShort = wholeSite, shortId = null, platform)
+        }
         val id =
             prefix
                 ?.let { parts.path.drop(it.length) }

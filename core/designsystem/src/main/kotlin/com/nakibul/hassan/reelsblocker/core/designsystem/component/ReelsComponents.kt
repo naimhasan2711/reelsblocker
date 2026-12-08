@@ -115,6 +115,9 @@ object ReelsIcons {
 
     /** Generic film glyph for Facebook Reels (no brand logos). */
     @DrawableRes val Movie = R.drawable.ic_reels_movie
+
+    /** Generic music-note glyph for TikTok (no brand logos). */
+    @DrawableRes val Music = R.drawable.ic_reels_music
 }
 
 /** Fixed component sizes, so every screen uses the same proportions. */

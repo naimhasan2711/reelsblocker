@@ -9,5 +9,11 @@ enum class ShortsPlatform {
     Instagram,
 
     /** Facebook Reels: the Facebook app's Reels viewer or facebook.com/reel(s) in a browser (ADR-058). */
-    Facebook
+    Facebook,
+
+    /**
+     * TikTok, TikTok Lite and Douyin: the whole app is short videos, so every screen of it counts
+     * (ADR-059); tiktok.com in a browser.
+     */
+    TikTok
 }

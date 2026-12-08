@@ -279,4 +279,34 @@ class DetectorsTest {
         assertFalse(detect("facebook.com/watch/?v=1").isShort)
         assertNull(detect("facebook.com.evil.example/reel/1").platform)
     }
+
+    @Test
+    fun `every tiktok and douyin screen is a short, and tiktok sites are blocked whole`() {
+        val rules = BundledRules.load()
+        listOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill", "com.ss.android.ugc.aweme.lite").forEach { pkg ->
+            val target = checkNotNull(rules.targetFor(pkg))
+            val detection = checkNotNull(AppScreenDetector.detect(target, FakeScreenQuery(), context))
+            assertTrue(detection.isShort, pkg)
+            assertFalse(detection.isYouTubeSurface)
+            assertEquals(ShortsPlatform.TikTok, detection.platform)
+        }
+        val browser = BrowserTarget("com.android.chrome", listOf("url_bar"))
+        fun detect(url: String) =
+            checkNotNull(
+                BrowserUrlDetector.detect(
+                    browser,
+                    FakeScreenQuery(texts = mapOf("com.android.chrome:id/url_bar" to url)),
+                    context
+                )
+            )
+        val video = detect("https://www.tiktok.com/@someone/video/7312345678901234567")
+        assertTrue(video.isShort)
+        assertEquals(ShortsPlatform.TikTok, video.platform)
+        assertTrue(detect("tiktok.com/").isShort)
+        assertTrue(detect("m.tiktok.com/foryou").isShort)
+        assertTrue(detect("www.douyin.com/").isShort)
+        assertNull(detect("tiktok.com.evil.example/").platform)
+        // Edge and Samsung Browser show only the host.
+        assertTrue(detect("www.tiktok.com").isShort)
+    }
 }

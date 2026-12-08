@@ -311,6 +311,7 @@ constructor(
         return when (platform) {
             ShortsPlatform.Instagram -> delta.copy(instagram = share)
             ShortsPlatform.Facebook -> delta.copy(facebook = share)
+            ShortsPlatform.TikTok -> delta.copy(tiktok = share)
             ShortsPlatform.YouTube, null -> delta
         }
     }

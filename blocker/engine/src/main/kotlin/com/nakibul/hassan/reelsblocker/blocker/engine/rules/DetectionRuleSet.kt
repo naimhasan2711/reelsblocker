@@ -18,6 +18,8 @@ data class DetectionRuleSet(
     val instagram: SiteUrlRule? = null,
     /** Facebook Reels URLs (ADR-058). Optional so older rule files stay readable. */
     val facebook: SiteUrlRule? = null,
+    /** TikTok and Douyin: every page of the site (ADR-059). Optional so older rule files stay readable. */
+    val tiktok: SiteUrlRule? = null,
     val targets: List<TargetRule>,
     /** Kill switch: detector ids to disable in the field (e.g. "app-screen", "browser-url"). */
     val disabledDetectors: Set<String> = emptySet()
@@ -65,7 +67,12 @@ data class SiteUrlRule(
      * HTML element ids that exist only on YouTube's mobile Shorts page (device-verified in Edge,
      * 2026-12-02). Checked when a browser's address bar shows only the host (ADR-046).
      */
-    val webShortsIds: List<String> = emptyList()
+    val webShortsIds: List<String> = emptyList(),
+    /**
+     * Every page of the site is short video (TikTok, ADR-059): [shortsPathPrefixes] then only pick
+     * out a video id to tell videos apart.
+     */
+    val wholeSite: Boolean = false
 )
 
 @Serializable
@@ -90,6 +97,8 @@ data class AppTarget(
      * Short, e.g. Facebook's vertical `RecyclerView` (its tab `ViewPager` is not one).
      */
     val feedScrollClasses: List<String> = emptyList(),
+    /** Each swipe of the feed is the next Short, for apps with no fingerprint (TikTok, ADR-059). */
+    val eachSwipeIsAShort: Boolean = false,
     override val enabled: Boolean = true,
     override val detector: String = APP_SCREEN_DETECTOR_ID
 ) : TargetRule
@@ -131,7 +140,13 @@ enum class SignalKind {
      * A visible node's accessibility description is exactly [Signal.value]. For apps that strip
      * their view ids, such as Facebook (ADR-058). Descriptions are in the phone's language.
      */
-    DESCRIPTION
+    DESCRIPTION,
+
+    /**
+     * Any screen of the app (TikTok, ADR-059): the whole app is short video. [Signal.value] must be
+     * "*".
+     */
+    ANY_SCREEN
 }
 
 /**
@@ -175,11 +190,22 @@ val INSTAGRAM_APP_PACKAGES: Set<String> = setOf("com.instagram.android")
 /** Facebook's Android app that APP targets may name (ADR-058). */
 val FACEBOOK_APP_PACKAGES: Set<String> = setOf("com.facebook.katana")
 
+/** TikTok, TikTok Lite and Douyin (Lite), the only apps an ANY_SCREEN signal may block (ADR-059). */
+val TIKTOK_APP_PACKAGES: Set<String> =
+    setOf(
+        "com.zhiliaoapp.musically",
+        "com.ss.android.ugc.trill",
+        "com.zhiliaoapp.musically.go",
+        "com.ss.android.ugc.aweme",
+        "com.ss.android.ugc.aweme.lite"
+    )
+
 /** The platform an APP target belongs to: Instagram's or Facebook's own app, otherwise a YouTube client. */
 fun appPlatform(packageName: String): ShortsPlatform =
     when (packageName) {
         in INSTAGRAM_APP_PACKAGES -> ShortsPlatform.Instagram
         in FACEBOOK_APP_PACKAGES -> ShortsPlatform.Facebook
+        in TIKTOK_APP_PACKAGES -> ShortsPlatform.TikTok
         else -> ShortsPlatform.YouTube
     }
 

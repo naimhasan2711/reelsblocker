@@ -448,3 +448,25 @@ Room schema 3 (auto-migration adds three `facebook*` columns, default 0). Existi
 Facebook switched on after the update, as `excludedPlatforms` lists only what they turned off.
 **Rules:** bundled rules v4 need app 0.3.0 (`minAppVersion` 3000), since older apps don't know
 `DESCRIPTION`. The signed remote rules stay at v3 until they are re-signed.
+
+### ADR-059 — TikTok (and Douyin), the whole app
+TikTok is a fourth app with its own card on Home, mode, count, watch time, lock and Stats line. Unlike
+the others it is **blocked as a whole**: TikTok is almost entirely a short-video feed, and it was not
+installed on the test phone, so no screen could be captured to pick out "only the feed". The card
+covers TikTok (`com.zhiliaoapp.musically`, `com.ss.android.ugc.trill`), TikTok Lite
+(`com.zhiliaoapp.musically.go`) and Douyin / Douyin Lite (`com.ss.android.ugc.aweme(.lite)`; Douyin
+Lite 41.4 is on the vivo).
+**Detection:** a new signal kind `ANY_SCREEN` (value `*`) matches every screen of the app. The
+validator allows it only for `TIKTOK_APP_PACKAGES`, so remote rules can never use it to shut down an
+arbitrary app. In browsers, `SiteUrlRule.wholeSite` makes every page of `tiktok.com` and `douyin.com`
+a short (only the tiktok rule may set it); `/video/ID` gives a strong fingerprint, and a bare host in
+Edge or Samsung Browser is enough.
+**Limits:** "Block all" closes TikTok whenever it opens. A time limit counts time anywhere in TikTok. A
+daily video count needs swipes: `eachSwipeIsAShort` makes every forwarded swipe the next video, since
+TikTok screens offer no fingerprint. Which view scrolls on a swipe was not captured (two recording
+attempts on Douyin Lite saw no Douyin events), so `feedScrollClasses` is empty and, until a rules
+update names it, a daily count counts about one video per visit. A time limit is the better mode
+for TikTok for now.
+**Storage:** policy proto field 10, counter fields 14–16, Room schema 4 (adds `tiktok*` columns).
+Existing users have TikTok switched on after the update. Bundled rules v5 need app 0.4.0
+(`minAppVersion` 4000), since older apps don't know `ANY_SCREEN` or `wholeSite`.

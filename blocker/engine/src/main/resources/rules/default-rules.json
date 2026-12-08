@@ -1,6 +1,6 @@
 {
-  "version": 4,
-  "minAppVersion": 3000,
+  "version": 5,
+  "minAppVersion": 4000,
   "youtube": {
     "hostSuffixes": ["youtube.com", "youtube-nocookie.com"],
     "shortsPathPrefixes": ["/shorts/", "/shorts"],
@@ -13,6 +13,11 @@
   "facebook": {
     "hostSuffixes": ["facebook.com"],
     "shortsPathPrefixes": ["/reel/", "/reels/"]
+  },
+  "tiktok": {
+    "hostSuffixes": ["tiktok.com", "douyin.com"],
+    "shortsPathPrefixes": ["/video/"],
+    "wholeSite": true
   },
   "targets": [
     {
@@ -66,6 +71,41 @@
         "strength": "WEAK"
       },
       "feedScrollClasses": ["androidx.recyclerview.widget.RecyclerView"]
+    },
+    {
+      "type": "APP",
+      "package": "com.zhiliaoapp.musically",
+      "signals": [{ "kind": "ANY_SCREEN", "value": "*", "weight": 1.0 }],
+      "threshold": 1.0,
+      "eachSwipeIsAShort": true
+    },
+    {
+      "type": "APP",
+      "package": "com.ss.android.ugc.trill",
+      "signals": [{ "kind": "ANY_SCREEN", "value": "*", "weight": 1.0 }],
+      "threshold": 1.0,
+      "eachSwipeIsAShort": true
+    },
+    {
+      "type": "APP",
+      "package": "com.zhiliaoapp.musically.go",
+      "signals": [{ "kind": "ANY_SCREEN", "value": "*", "weight": 1.0 }],
+      "threshold": 1.0,
+      "eachSwipeIsAShort": true
+    },
+    {
+      "type": "APP",
+      "package": "com.ss.android.ugc.aweme",
+      "signals": [{ "kind": "ANY_SCREEN", "value": "*", "weight": 1.0 }],
+      "threshold": 1.0,
+      "eachSwipeIsAShort": true
+    },
+    {
+      "type": "APP",
+      "package": "com.ss.android.ugc.aweme.lite",
+      "signals": [{ "kind": "ANY_SCREEN", "value": "*", "weight": 1.0 }],
+      "threshold": 1.0,
+      "eachSwipeIsAShort": true
     },
     { "type": "BROWSER", "package": "com.android.chrome", "urlBarIds": ["url_bar"] },
     { "type": "BROWSER", "package": "com.brave.browser", "urlBarIds": ["url_bar"] },

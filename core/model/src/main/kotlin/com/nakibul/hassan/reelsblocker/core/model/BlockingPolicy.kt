@@ -16,6 +16,8 @@ data class BlockingPolicy(
     val instagramMode: BlockMode = BlockMode.BlockAllShorts,
     /** Facebook's mode (ADR-058). */
     val facebookMode: BlockMode = BlockMode.BlockAllShorts,
+    /** TikTok's mode (ADR-059). */
+    val tiktokMode: BlockMode = BlockMode.BlockAllShorts,
     /** Local time at which daily counters reset (F19, default midnight). */
     val dailyResetTime: LocalTime = LocalTime.MIDNIGHT,
     /** Blocking windows (F8). Empty means "always". */
@@ -33,6 +35,7 @@ data class BlockingPolicy(
             ShortsPlatform.YouTube -> mode
             ShortsPlatform.Instagram -> instagramMode
             ShortsPlatform.Facebook -> facebookMode
+            ShortsPlatform.TikTok -> tiktokMode
         }
 
     fun withMode(
@@ -43,6 +46,7 @@ data class BlockingPolicy(
             ShortsPlatform.YouTube -> copy(mode = mode)
             ShortsPlatform.Instagram -> copy(instagramMode = mode)
             ShortsPlatform.Facebook -> copy(facebookMode = mode)
+            ShortsPlatform.TikTok -> copy(tiktokMode = mode)
         }
 
     /** This policy as seen by one app: [mode] is that app's mode (ADR-053). */

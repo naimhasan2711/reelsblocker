@@ -21,6 +21,7 @@
     <string name="feature_stats_app_youtube">YouTube</string>
     <string name="feature_stats_app_instagram">Instagram</string>
     <string name="feature_stats_app_facebook">Facebook</string>
+    <string name="feature_stats_app_tiktok">TikTok</string>
 
     <string name="feature_stats_chart_title">Shorts &amp; Reels watched per day</string>
     <string name="feature_stats_chart_hint">Tap a day to see its number</string>

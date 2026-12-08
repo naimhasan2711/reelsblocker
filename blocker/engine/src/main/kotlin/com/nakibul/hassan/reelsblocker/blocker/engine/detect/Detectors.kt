@@ -43,6 +43,8 @@ object AppScreenDetector : ShortsDetector {
 
                     SignalKind.DESCRIPTION -> query.hasDescription(signal.value)
 
+                    SignalKind.ANY_SCREEN -> true
+
                     SignalKind.CONTENT_DESC_CONTAINS ->
                         query
                             .readText(viewId, TextSource.CONTENT_DESC)
@@ -64,7 +66,8 @@ object AppScreenDetector : ShortsDetector {
             score = score,
             fingerprint = fingerprint,
             fingerprintExpected = isShort && target.fingerprint != null,
-            matchedSignals = mask
+            matchedSignals = mask,
+            eachSwipeIsAShort = target.eachSwipeIsAShort
         )
     }
 
@@ -139,7 +142,9 @@ object BrowserUrlDetector : ShortsDetector {
 internal fun looksLikeShortsSite(text: String): Boolean =
     text.contains("youtu", ignoreCase = true) ||
         text.contains("instagram", ignoreCase = true) ||
-        text.contains("facebook", ignoreCase = true)
+        text.contains("facebook", ignoreCase = true) ||
+        text.contains("tiktok", ignoreCase = true) ||
+        text.contains("douyin", ignoreCase = true)
 
 /**
  * The URL part of an address-bar text. Chrome 158 appends status text to the field's accessible
@@ -161,7 +166,8 @@ private fun bareHostDetection(
 ): Detection {
     val site = context.sites.siteFor(address)
     val ids = site?.webShortsIds.orEmpty()
-    val isShort = ids.isNotEmpty() && query.hasWebElementId(ids)
+    // TikTok's whole site is short video, so its bare host is enough (ADR-059).
+    val isShort = site?.wholeSite == true || (ids.isNotEmpty() && query.hasWebElementId(ids))
     return Detection(
         isShort = isShort,
         isYouTubeSurface = site?.platform == ShortsPlatform.YouTube,

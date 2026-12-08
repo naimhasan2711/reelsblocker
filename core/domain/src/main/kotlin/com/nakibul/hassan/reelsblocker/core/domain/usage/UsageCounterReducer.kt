@@ -44,9 +44,11 @@ constructor(private val clock: TrustedClock) {
         } ?: withPeriod
         val instagramExpired = youtube.instagram.lock?.let(clock::isExpired) == true
         val facebookExpired = youtube.facebook.lock?.let(clock::isExpired) == true
+        val tiktokExpired = youtube.tiktok.lock?.let(clock::isExpired) == true
         return youtube.copy(
             instagram = if (instagramExpired) PlatformUsage() else youtube.instagram,
-            facebook = if (facebookExpired) PlatformUsage() else youtube.facebook
+            facebook = if (facebookExpired) PlatformUsage() else youtube.facebook,
+            tiktok = if (tiktokExpired) PlatformUsage() else youtube.tiktok
         )
     }
 
@@ -150,7 +152,8 @@ constructor(private val clock: TrustedClock) {
             // An active lock survives the rollover; it still ends only by its own trusted deadline.
             lock = counter.lock,
             instagram = PlatformUsage(lock = counter.instagram.lock),
-            facebook = PlatformUsage(lock = counter.facebook.lock)
+            facebook = PlatformUsage(lock = counter.facebook.lock),
+            tiktok = PlatformUsage(lock = counter.tiktok.lock)
         )
     }
 

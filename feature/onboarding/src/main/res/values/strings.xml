@@ -5,7 +5,7 @@
     <string name="feature_onboarding_skip">Skip for now</string>
 
     <string name="feature_onboarding_welcome_title">Less scrolling, more time</string>
-    <string name="feature_onboarding_welcome_body">Reels Blocker closes YouTube Shorts and Instagram and Facebook Reels in their apps and in the browser, on your phone or your child\'s. Or allow a few each day, then it stops.</string>
+    <string name="feature_onboarding_welcome_body">Reels Blocker closes YouTube Shorts, Instagram and Facebook Reels, and TikTok in their apps and in the browser, on your phone or your child\'s. Or allow a few each day, then it stops.</string>
     <string name="feature_onboarding_audience_title">Who is this phone for?</string>
     <string name="feature_onboarding_audience_body">You can change this later in Lock &amp; PIN.</string>
     <string name="feature_onboarding_audience_self">Myself</string>
@@ -15,10 +15,10 @@
     <string name="feature_onboarding_welcome_cta">Get started</string>
 
     <string name="feature_onboarding_disclosure_title">How it works</string>
-    <string name="feature_onboarding_point_sees">Sees which YouTube, Instagram or Facebook screen is open, using their internal screen IDs or labels and the browser address bar</string>
+    <string name="feature_onboarding_point_sees">Sees which YouTube, Instagram or Facebook screen is open and whether TikTok is open, using internal screen IDs or labels and the browser address bar</string>
     <string name="feature_onboarding_point_acts">Presses Back or Home for you when a Short or Reel opens</string>
     <string name="feature_onboarding_point_private">Everything stays on your phone. Nothing you see or type is stored or sent</string>
-    <string name="feature_onboarding_disclosure_body">To do this, Reels Blocker uses Android\'s Accessibility Service. It only reacts to YouTube, Instagram, Facebook and supported browsers.</string>
+    <string name="feature_onboarding_disclosure_body">To do this, Reels Blocker uses Android\'s Accessibility Service. It only reacts to YouTube, Instagram, Facebook, TikTok and supported browsers.</string>
     <string name="feature_onboarding_disclosure_agree">Agree &amp; continue</string>
     <string name="feature_onboarding_disclosure_decline">Not now</string>
 

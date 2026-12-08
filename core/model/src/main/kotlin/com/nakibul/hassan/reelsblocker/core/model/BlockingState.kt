@@ -52,13 +52,15 @@ sealed interface BlockingState {
 data class BlockingStates(
     val youtube: BlockingState = BlockingState.Off,
     val instagram: BlockingState = BlockingState.Off,
-    val facebook: BlockingState = BlockingState.Off
+    val facebook: BlockingState = BlockingState.Off,
+    val tiktok: BlockingState = BlockingState.Off
 ) {
     fun of(platform: ShortsPlatform): BlockingState =
         when (platform) {
             ShortsPlatform.YouTube -> youtube
             ShortsPlatform.Instagram -> instagram
             ShortsPlatform.Facebook -> facebook
+            ShortsPlatform.TikTok -> tiktok
         }
 
     /** The shared part: switched off, waiting for the delay, or outside every schedule. */

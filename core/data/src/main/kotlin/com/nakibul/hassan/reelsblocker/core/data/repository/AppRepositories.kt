@@ -55,7 +55,10 @@ constructor(private val dao: DailyStatsDao) : StatsRepository {
             instagramBlocked = delta.instagram.blocked,
             facebookWatched = delta.facebook.watched,
             facebookWatchTimeMillis = delta.facebook.watchTime.toMillis(),
-            facebookBlocked = delta.facebook.blocked
+            facebookBlocked = delta.facebook.blocked,
+            tiktokWatched = delta.tiktok.watched,
+            tiktokWatchTimeMillis = delta.tiktok.watchTime.toMillis(),
+            tiktokBlocked = delta.tiktok.blocked
         )
     )
 
@@ -72,7 +75,8 @@ constructor(private val dao: DailyStatsDao) : StatsRepository {
                 locks = locks,
                 instagram =
                     PlatformShare(instagramWatched, Duration.ofMillis(instagramWatchTimeMillis), instagramBlocked),
-                facebook = PlatformShare(facebookWatched, Duration.ofMillis(facebookWatchTimeMillis), facebookBlocked)
+                facebook = PlatformShare(facebookWatched, Duration.ofMillis(facebookWatchTimeMillis), facebookBlocked),
+                tiktok = PlatformShare(tiktokWatched, Duration.ofMillis(tiktokWatchTimeMillis), tiktokBlocked)
             )
         }
 }

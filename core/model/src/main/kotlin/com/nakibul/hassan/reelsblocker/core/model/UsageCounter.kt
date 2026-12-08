@@ -26,25 +26,33 @@ data class UsageCounter(
      */
     val instagram: PlatformUsage = PlatformUsage(),
     /** Facebook's own count, time and lock (ADR-058). */
-    val facebook: PlatformUsage = PlatformUsage()
+    val facebook: PlatformUsage = PlatformUsage(),
+    /** TikTok's own count, time and lock (ADR-059). */
+    val tiktok: PlatformUsage = PlatformUsage()
 ) {
-    /** Instagram's or Facebook's usage; YouTube's lives in the top-level fields. */
+    /** Another app's usage; YouTube's lives in the top-level fields. */
     private fun usageOf(platform: ShortsPlatform): PlatformUsage =
-        if (platform == ShortsPlatform.Facebook) facebook else instagram
+        when (platform) {
+            ShortsPlatform.YouTube, ShortsPlatform.Instagram -> instagram
+            ShortsPlatform.Facebook -> facebook
+            ShortsPlatform.TikTok -> tiktok
+        }
 
     /** One app's view: count, time and lock are that app's, the rest is shared. */
     fun forPlatform(platform: ShortsPlatform): UsageCounter =
         when (platform) {
-            ShortsPlatform.YouTube -> copy(instagram = PlatformUsage(), facebook = PlatformUsage())
+            ShortsPlatform.YouTube ->
+                copy(instagram = PlatformUsage(), facebook = PlatformUsage(), tiktok = PlatformUsage())
 
-            ShortsPlatform.Instagram, ShortsPlatform.Facebook -> {
+            ShortsPlatform.Instagram, ShortsPlatform.Facebook, ShortsPlatform.TikTok -> {
                 val usage = usageOf(platform)
                 copy(
                     shortsCount = usage.shortsCount,
                     watchTime = usage.watchTime,
                     lock = usage.lock,
                     instagram = PlatformUsage(),
-                    facebook = PlatformUsage()
+                    facebook = PlatformUsage(),
+                    tiktok = PlatformUsage()
                 )
             }
         }
@@ -55,16 +63,17 @@ data class UsageCounter(
         view: UsageCounter
     ): UsageCounter =
         when (platform) {
-            ShortsPlatform.YouTube -> view.copy(instagram = instagram, facebook = facebook)
+            ShortsPlatform.YouTube -> view.copy(instagram = instagram, facebook = facebook, tiktok = tiktok)
 
-            ShortsPlatform.Instagram, ShortsPlatform.Facebook -> {
+            ShortsPlatform.Instagram, ShortsPlatform.Facebook, ShortsPlatform.TikTok -> {
                 val usage = PlatformUsage(view.shortsCount, view.watchTime, view.lock)
                 copy(
                     period = view.period,
                     periodEnds = view.periodEnds,
                     emergencyUnlocks = view.emergencyUnlocks,
                     instagram = if (platform == ShortsPlatform.Instagram) usage else instagram,
-                    facebook = if (platform == ShortsPlatform.Facebook) usage else facebook
+                    facebook = if (platform == ShortsPlatform.Facebook) usage else facebook,
+                    tiktok = if (platform == ShortsPlatform.TikTok) usage else tiktok
                 )
             }
         }

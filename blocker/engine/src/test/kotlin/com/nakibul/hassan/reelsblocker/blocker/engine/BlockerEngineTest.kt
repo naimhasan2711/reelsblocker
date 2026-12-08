@@ -260,4 +260,30 @@ class BlockerEngineTest {
         assertTrue(UsageEvent.UnseenShortAtLimit in atLimit.usageEvents)
         assertEquals(BlockDecision(BlockAction.Back, BlockReason.LimitReached), atLimit.decision)
     }
+
+    @Test
+    fun `tiktok counts one video per feed swipe and closes the app at the limit`() {
+        val tiktok = "com.zhiliaoapp.musically"
+        val screen = FakeScreenQuery()
+        var count = 0
+        fun step(kind: EventKind): EngineOutput {
+            now = now.plusSeconds(3)
+            val scroll =
+                if (kind == EventKind.VIEW_SCROLLED) {
+                    com.nakibul.hassan.reelsblocker.blocker.engine.screen.ScrollInfo(-1, -1, -1)
+                } else {
+                    null
+                }
+            val output = engine.onEvent(ScreenEvent(tiktok, kind, now, scroll), screen, counting(count, limit = 2))
+            count += output.usageEvents.count { it == UsageEvent.ShortViewed }
+            return output
+        }
+        assertNull(step(EventKind.WINDOW_STATE_CHANGED).decision)
+        assertNull(step(EventKind.WINDOW_CONTENT_CHANGED).decision)
+        assertEquals(1, count)
+        assertNull(step(EventKind.VIEW_SCROLLED).decision)
+        assertEquals(2, count)
+        val atLimit = step(EventKind.VIEW_SCROLLED)
+        assertEquals(BlockDecision(BlockAction.Back, BlockReason.LimitReached), atLimit.decision)
+    }
 }

@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="feature_home_title">Reels Blocker</string>
-    <string name="feature_home_tagline">Focus mode for YouTube, Instagram and Facebook</string>
+    <string name="feature_home_tagline">Focus mode for YouTube, Instagram, Facebook and TikTok</string>
 
     <string name="feature_home_health_disabled_title">Protection is off</string>
     <string name="feature_home_health_disabled">Turn on Reels Blocker in Accessibility settings so it can close Shorts and Reels for you.</string>
     <string name="feature_home_health_not_running_title">Protection is not running</string>
     <string name="feature_home_health_not_running">The service is enabled but stopped. Turning it off and on again in Accessibility settings usually helps.</string>
     <string name="feature_home_health_needs_update_title">Detection may need an update</string>
-    <string name="feature_home_health_needs_update">YouTube, Instagram or Facebook may have changed, so some Shorts or Reels could slip through until the rules are updated.</string>
+    <string name="feature_home_health_needs_update">YouTube, Instagram, Facebook or TikTok may have changed, so some Shorts or Reels could slip through until the rules are updated.</string>
     <string name="feature_home_health_ok">Protection is running</string>
     <string name="feature_home_fix">Fix</string>
 
@@ -29,6 +29,7 @@
     <string name="feature_home_hero_all_youtube">YouTube Shorts are blocked</string>
     <string name="feature_home_hero_all_instagram">Instagram Reels are blocked</string>
     <string name="feature_home_hero_all_facebook">Facebook Reels are blocked</string>
+    <string name="feature_home_hero_all_tiktok">TikTok is blocked</string>
     <plurals name="feature_home_hero_counting">
         <item quantity="one">%d left</item>
         <item quantity="other">%d left</item>
@@ -53,9 +54,11 @@
     <string name="feature_home_tab_youtube">YouTube</string>
     <string name="feature_home_tab_instagram">Instagram</string>
     <string name="feature_home_tab_facebook">Facebook</string>
+    <string name="feature_home_tab_tiktok">TikTok</string>
     <string name="feature_home_status_all_youtube">Every Short is blocked</string>
     <string name="feature_home_status_all_instagram">Every Reel is blocked</string>
     <string name="feature_home_status_all_facebook">Every Reel is blocked</string>
+    <string name="feature_home_status_all_tiktok">TikTok is closed whenever it opens</string>
     <string name="feature_home_apps_label">What to block</string>
     <string name="feature_home_app_youtube">YouTube Shorts</string>
     <string name="feature_home_app_youtube_desc">In the YouTube app and browsers</string>
@@ -63,6 +66,8 @@
     <string name="feature_home_app_instagram_desc">Feed, Stories and DMs keep working</string>
     <string name="feature_home_app_facebook">Facebook Reels</string>
     <string name="feature_home_app_facebook_desc">Feed, Stories and Messenger keep working</string>
+    <string name="feature_home_app_tiktok">TikTok</string>
+    <string name="feature_home_app_tiktok_desc">The whole app, including TikTok Lite and Douyin</string>
     <string name="feature_home_app_last">At least one stays on. Use the main switch to pause blocking.</string>
     <string name="feature_home_mode_all_desc">Every Short and Reel closes as soon as it opens</string>
     <string name="feature_home_mode_limit_desc">Watch a few each day, then take a break</string>
@@ -85,7 +90,7 @@
 
 
     <string name="feature_home_disclosure_title">How Reels Blocker works</string>
-    <string name="feature_home_disclosure_body">Reels Blocker uses Android\'s Accessibility Service to see which screen the YouTube, Instagram and Facebook apps show (by their internal screen IDs, or for Facebook its screen labels) and the address bar of supported browsers. That is how it tells a Short or Reel apart from a normal video or post, and then presses Back or Home for you.\n\nEverything happens on your phone. Reels Blocker never stores or sends what you see or type.\n\nOn the next screen, open \"Reels Blocker\" and turn it on.</string>
+    <string name="feature_home_disclosure_body">Reels Blocker uses Android\'s Accessibility Service to see which screen the YouTube, Instagram and Facebook apps show (by their internal screen IDs, or for Facebook its screen labels), whether TikTok is open, and the address bar of supported browsers. That is how it tells a Short or Reel apart from a normal video or post, and then presses Back or Home for you.\n\nEverything happens on your phone. Reels Blocker never stores or sends what you see or type.\n\nOn the next screen, open \"Reels Blocker\" and turn it on.</string>
     <string name="feature_home_disclosure_agree">Agree &amp; continue</string>
     <string name="feature_home_disclosure_not_now">Not now</string>
 

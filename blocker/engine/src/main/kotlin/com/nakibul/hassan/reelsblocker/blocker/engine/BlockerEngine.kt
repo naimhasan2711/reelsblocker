@@ -60,7 +60,7 @@ class BlockerEngine(
         query: ScreenQuery,
         state: BlockingState,
         platforms: Set<ShortsPlatform> = ALL_PLATFORMS
-    ): EngineOutput = onEvent(event, query, BlockingStates(state, state, state), platforms)
+    ): EngineOutput = onEvent(event, query, BlockingStates(state, state, state, state), platforms)
 
     /**
      * @param states each app's state (ADR-053); the detected screen's platform picks which one applies.

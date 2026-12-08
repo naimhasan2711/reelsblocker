@@ -170,7 +170,7 @@ class HomeScreenTest {
             )
         )
         // Each card has its own "How strict" picker and limit.
-        assertEquals(3, compose.onAllNodesWithText("How strict").fetchSemanticsNodes().size)
+        assertEquals(4, compose.onAllNodesWithText("How strict").fetchSemanticsNodes().size)
         compose.onAllNodesWithContentDescription("Increase")[1].performScrollTo().performClick()
         assertTrue(HomeEvent.ChangeLimit(1, ShortsPlatform.Instagram) in events)
         compose.onAllNodesWithText("Block all")[1].performScrollTo().performClick()

@@ -33,6 +33,8 @@ sealed interface TrackerEvent {
  *    weak fingerprints. A fingerprint change that follows a swipe moves one step: back when it equals
  *    the previous item, forward-revisit when it equals the next item, otherwise a new Short.
  *    Fingerprint changes without a recent swipe are ignored (time-bar flicker).
+ * 4. Swipe only (TikTok, ADR-059): apps whose screens offer no fingerprint at all count each swipe
+ *    of their feed as the next Short. Swiping back counts again; nothing better is available.
  */
 class ShortsSessionTracker(
     private val lruCapacity: Int = DEFAULT_LRU_CAPACITY,
@@ -89,7 +91,8 @@ class ShortsSessionTracker(
         // A swipe produces a burst of scroll events; ignore the tail of the burst after a move.
         val sinceMove = lastMoveAt?.let { now.minus(it) }
         if (scroll != null && (sinceMove == null || sinceMove > SWIPE_DEBOUNCE)) lastSwipeAt = now
-        updateCurrent(detection, scroll?.takeIf { it.isSettled }?.fromIndex, now, events)
+        val swiped = lastSwipeAt == now
+        updateCurrent(detection, scroll?.takeIf { it.isSettled }?.fromIndex, now, events, swiped)
         checkDwell(now, minWatch, events)
         return events
     }
@@ -98,7 +101,8 @@ class ShortsSessionTracker(
         detection: Detection,
         settled: Int?,
         now: Duration,
-        events: MutableList<TrackerEvent>
+        events: MutableList<TrackerEvent>,
+        swiped: Boolean
     ) {
         val strong = detection.fingerprint?.takeIf { it.strength == FingerprintStrength.STRONG }?.hash
         val weak = detection.fingerprint?.takeIf { it.strength == FingerprintStrength.WEAK }?.hash
@@ -114,6 +118,10 @@ class ShortsSessionTracker(
                 }
 
             settled != null || visitUsesIndex -> followIndex(previous, settled, weak, now, events)
+
+            // No fingerprint is defined for this app: every swipe is the next Short (ADR-059).
+            detection.eachSwipeIsAShort ->
+                if (swiped) followSwipe(now, events)
 
             else -> followWeak(previous, weak, now, events)
         }
@@ -191,6 +199,17 @@ class ShortsSessionTracker(
             }
         }
         show(null, null, weak, feedPosition in countedPositions, now, events)
+    }
+
+    private fun followSwipe(
+        now: Duration,
+        events: MutableList<TrackerEvent>
+    ) {
+        lastSwipeAt = null
+        lastMoveAt = now
+        visitFeed += null
+        feedPosition = visitFeed.lastIndex
+        show(null, null, null, seen = false, now, events)
     }
 
     // One call site per identity path; the arguments are exactly what a Short on screen is made of.
