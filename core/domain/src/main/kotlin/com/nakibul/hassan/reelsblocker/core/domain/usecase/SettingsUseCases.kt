@@ -7,6 +7,7 @@ import com.nakibul.hassan.reelsblocker.core.domain.protection.ProtectionDecision
 import com.nakibul.hassan.reelsblocker.core.domain.protection.ProtectionGuard
 import com.nakibul.hassan.reelsblocker.core.domain.repository.PolicyRepository
 import com.nakibul.hassan.reelsblocker.core.domain.time.TrustedClock
+import com.nakibul.hassan.reelsblocker.core.model.Audience
 import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
 import com.nakibul.hassan.reelsblocker.core.model.LockSettings
 import com.nakibul.hassan.reelsblocker.core.model.Schedule
@@ -99,5 +100,26 @@ constructor(
             )
         }
         return Outcome.Success(Unit)
+    }
+}
+
+/**
+ * Who uses the phone (ADR-055). Making it a child's phone only adds protection, so it is always
+ * allowed; going back to "myself" relaxes the unlock rules, so it is guarded like any relaxing change.
+ */
+class SetAudienceUseCase
+@Inject
+constructor(
+    private val policies: PolicyRepository,
+    private val update: GuardedPolicyUpdate
+) {
+    suspend operator fun invoke(audience: Audience): Outcome<Unit, ProtectionDecision> {
+        val transform = { policy: BlockingPolicy -> policy.copy(lock = policy.lock.copy(audience = audience)) }
+        return if (audience == Audience.Child) {
+            policies.update(transform)
+            Outcome.Success(Unit)
+        } else {
+            update(transform)
+        }
     }
 }

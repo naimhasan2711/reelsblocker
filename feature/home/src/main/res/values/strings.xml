@@ -92,6 +92,11 @@
     <string name="feature_home_emergency_confirm">Unlock</string>
     <string name="feature_home_emergency_done">Unlocked. Your count starts again from zero.</string>
     <string name="feature_home_emergency_none_left">No emergency unlocks left today</string>
+    <string name="feature_home_emergency_parent">Unlock with parent PIN</string>
+    <string name="feature_home_tagline_child">Shorts &amp; Reels limits for your child</string>
+    <string name="feature_home_parent_pin_title">Set a parent PIN</string>
+    <string name="feature_home_parent_pin_body">Without a PIN, your child can change these settings or turn blocking off.</string>
+    <string name="feature_home_parent_pin_cta">Set PIN</string>
     <string name="feature_home_strict_label">How strict</string>
     <string name="feature_home_mode_all_short">Block all</string>
     <string name="feature_home_mode_limit_short">Daily limit</string>

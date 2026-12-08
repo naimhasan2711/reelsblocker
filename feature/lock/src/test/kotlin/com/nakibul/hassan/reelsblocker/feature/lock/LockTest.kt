@@ -14,6 +14,7 @@ import com.nakibul.hassan.reelsblocker.core.domain.time.TrustedClock
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.GuardedPolicyUpdate
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObservePolicyUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.RemovePinUseCase
+import com.nakibul.hassan.reelsblocker.core.domain.usecase.SetAudienceUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.SetEmergencyUnlocksUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.SetPinUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.StartCommitmentUseCase
@@ -65,6 +66,7 @@ class LockTest {
             RemovePinUseCase(pins, policies, guard, session),
             StartCommitmentUseCase(policies, guard, clock),
             SetEmergencyUnlocksUseCase(policies, GuardedPolicyUpdate(policies, guard, session)),
+            SetAudienceUseCase(policies, GuardedPolicyUpdate(policies, guard, session)),
             PinGate(VerifyPinUseCase(pins, clock, session))
         )
     }

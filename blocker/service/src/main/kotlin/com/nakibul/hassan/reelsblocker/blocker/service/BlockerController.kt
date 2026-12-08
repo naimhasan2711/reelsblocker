@@ -27,6 +27,7 @@ import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObserveBlockingStateU
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObservePolicyUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.RecordStatsUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.RecordUsageEventUseCase
+import com.nakibul.hassan.reelsblocker.core.model.Audience
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
 import com.nakibul.hassan.reelsblocker.core.model.BlockingStates
 import com.nakibul.hassan.reelsblocker.core.model.PlatformShare
@@ -110,6 +111,11 @@ constructor(
     @Volatile
     private var ruleSet: DetectionRuleSet = rules.rules.value
 
+    /** A child's phone (ADR-055), cached from the policy for the blocked screen's wording. */
+    @Volatile
+    var forChild: Boolean = false
+        private set
+
     /** Apps the user blocks (ADR-052), cached from the policy. */
     @Volatile
     private var platforms: Set<ShortsPlatform> = ShortsPlatform.entries.toSet()
@@ -136,6 +142,9 @@ constructor(
         scope = newScope
         engine = BlockerEngine(rules.rules.value)
         newScope.launch { observeState.all().collect { states = it } }
+        newScope.launch {
+            observePolicy().map { it.lock.audience == Audience.Child }.distinctUntilChanged().collect { forChild = it }
+        }
         newScope.launch {
             var applied: DetectionRuleSet? = null
             combine(rules.rules, observePolicy().map { it.platforms }.distinctUntilChanged(), ::Pair)

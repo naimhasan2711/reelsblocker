@@ -15,6 +15,7 @@ import com.nakibul.hassan.reelsblocker.core.domain.usecase.SetBlockModeUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.SetPlatformBlockedUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.TurnProtectionOffUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.TurnProtectionOnUseCase
+import com.nakibul.hassan.reelsblocker.core.model.Audience
 import com.nakibul.hassan.reelsblocker.core.model.BlockMode
 import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
@@ -62,6 +63,12 @@ data class HomeUiState(
     val emergencyAvailable: Boolean
         get() = state is BlockingState.LockedOut && policy.lock.commitment == null &&
             policy.lock.emergencyUnlocksPerPeriod > 0
+
+    /** A child's phone (ADR-055). */
+    val forChild: Boolean get() = policy.lock.audience == Audience.Child
+
+    /** A child's phone without a PIN: the child could change everything, so Home asks for one. */
+    val needsParentPin: Boolean get() = forChild && !policy.lock.authRequired
 
     /** Null when both apps block everything: the hero then speaks for both. */
     val heroApp: ShortsPlatform?
@@ -114,6 +121,9 @@ sealed interface HomeEvent {
 
     data object FixProtection : HomeEvent
 
+    /** Open "Lock & PIN", e.g. to set a parent PIN. */
+    data object OpenLock : HomeEvent
+
     data object DisclosureAccepted : HomeEvent
 
     data object DisclosureDismissed : HomeEvent
@@ -133,6 +143,8 @@ sealed interface HomeEvent {
 
 sealed interface HomeEffect {
     data object OpenAccessibilitySettings : HomeEffect
+
+    data object OpenLock : HomeEffect
 }
 
 /** Home screen state holder (UDF: [uiState] + [onEvent] + one-off [effects]). */
@@ -212,6 +224,8 @@ constructor(
 
             HomeEvent.FixProtection -> local.update { it.copy(showDisclosure = true) }
 
+            HomeEvent.OpenLock -> effectChannel.trySend(HomeEffect.OpenLock)
+
             HomeEvent.DisclosureAccepted -> {
                 local.update { it.copy(showDisclosure = false) }
                 effectChannel.trySend(HomeEffect.OpenAccessibilitySettings)
@@ -227,7 +241,13 @@ constructor(
 
             HomeEvent.DismissPin -> gate.dismiss()
 
-            is HomeEvent.ShowEmergency -> local.update { it.copy(showEmergency = event.show) }
+            // On a child's phone with a PIN, the parent's PIN replaces the typed phrase (ADR-055).
+            is HomeEvent.ShowEmergency ->
+                if (event.show && uiState.value.policy.lock.unlockNeedsPin) {
+                    unlock()
+                } else {
+                    local.update { it.copy(showEmergency = event.show) }
+                }
 
             HomeEvent.ConfirmEmergency -> unlock()
         }
@@ -288,19 +308,30 @@ constructor(
     private fun unlock() {
         local.update { it.copy(showEmergency = false) }
         viewModelScope.launch {
-            val message =
-                when (val outcome = emergencyUnlock()) {
-                    is Outcome.Success -> HomeMessage.EmergencyUnlocked
+            // Through the gate: "needs PIN" shows the PIN prompt and retries after a correct PIN.
+            gate.run {
+                when (val outcome = emergencyUnlock(session.isAuthenticated())) {
+                    is Outcome.Success -> {
+                        local.update { it.copy(message = HomeMessage.EmergencyUnlocked) }
+                        Outcome.Success(Unit)
+                    }
 
-                    is Outcome.Failure ->
-                        when (outcome.error) {
-                            is EmergencyUnlockDenied.CommitmentActive -> HomeMessage.CommitmentActive
-                            EmergencyUnlockDenied.PeriodLimitReached -> HomeMessage.NoUnlocksLeft
-                            EmergencyUnlockDenied.NotLocked -> null
-                        }
+                    is Outcome.Failure -> unlockFailed(outcome.error)
                 }
-            local.update { it.copy(message = message) }
+            }
         }
+    }
+
+    private fun unlockFailed(error: EmergencyUnlockDenied): Outcome<Unit, ProtectionDecision> {
+        val message =
+            when (error) {
+                EmergencyUnlockDenied.NeedsPin -> return Outcome.Failure(ProtectionDecision.NeedsAuthentication)
+                is EmergencyUnlockDenied.CommitmentActive -> HomeMessage.CommitmentActive
+                EmergencyUnlockDenied.PeriodLimitReached -> HomeMessage.NoUnlocksLeft
+                EmergencyUnlockDenied.NotLocked -> null
+            }
+        local.update { it.copy(message = message) }
+        return Outcome.Success(Unit)
     }
 
     private fun defaultFor(

@@ -158,7 +158,8 @@ class BlockerAccessibilityService :
         (controller.state as? BlockingState.LockedOut)?.let {
             LockInfo(
                 it.remaining,
-                it.action == LimitAction.LockAllYouTube
+                it.action == LimitAction.LockAllYouTube,
+                forChild = controller.forChild
             )
         }
 

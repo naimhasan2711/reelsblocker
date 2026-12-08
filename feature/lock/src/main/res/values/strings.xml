@@ -35,4 +35,15 @@
     <string name="feature_lock_msg_pin_saved">PIN saved</string>
     <string name="feature_lock_msg_pin_removed">PIN removed</string>
     <string name="feature_lock_msg_commitment">Commitment started</string>
+    <string name="feature_lock_audience_title">Who uses this phone?</string>
+    <string name="feature_lock_audience_body">Blocking works the same way. A child\'s phone gets stricter unlocks.</string>
+    <string name="feature_lock_audience_self">Myself</string>
+    <string name="feature_lock_audience_self_desc">Unlock early by waiting and typing a sentence</string>
+    <string name="feature_lock_audience_child">My child</string>
+    <string name="feature_lock_audience_child_desc">Only your PIN can unlock early, change settings or turn blocking off</string>
+    <string name="feature_lock_tips_title">Make it harder to get around</string>
+    <string name="feature_lock_tips_body">Reels Blocker can\'t stop someone from changing the phone\'s own settings. These steps help:</string>
+    <string name="feature_lock_tip_pin">1. Set a PIN below that your child doesn\'t know.</string>
+    <string name="feature_lock_tip_app_lock">2. If the phone has an app lock, use it to lock Settings, so blocking can\'t be switched off there.</string>
+    <string name="feature_lock_tip_family_link">3. For full control, use Google Family Link as well.</string>
 </resources>

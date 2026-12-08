@@ -25,6 +25,9 @@ sealed interface EmergencyUnlockDenied {
     data class CommitmentActive(val remaining: Duration) : EmergencyUnlockDenied
 
     data object PeriodLimitReached : EmergencyUnlockDenied
+
+    /** A child's phone with a PIN: the parent must enter it (ADR-055). */
+    data object NeedsPin : EmergencyUnlockDenied
 }
 
 data object InvalidCommitmentDuration
@@ -51,7 +54,8 @@ constructor(private val clock: TrustedClock) {
      */
     fun emergencyUnlock(
         policy: BlockingPolicy,
-        counter: UsageCounter
+        counter: UsageCounter,
+        authenticated: Boolean = true
     ): Outcome<UsageCounter, EmergencyUnlockDenied> {
         val commitment = commitmentRemaining(policy)
         val youtubeLocked = counter.lock?.let { !clock.isExpired(it) } == true
@@ -63,6 +67,8 @@ constructor(private val clock: TrustedClock) {
 
             counter.emergencyUnlocks >= policy.lock.emergencyUnlocksPerPeriod ->
                 Outcome.Failure(EmergencyUnlockDenied.PeriodLimitReached)
+
+            policy.lock.unlockNeedsPin && !authenticated -> Outcome.Failure(EmergencyUnlockDenied.NeedsPin)
 
             // One unlock clears every app's lock (ADR-053) and resets the locked apps' counts.
             else -> {

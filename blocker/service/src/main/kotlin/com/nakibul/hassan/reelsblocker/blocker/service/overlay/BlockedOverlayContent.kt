@@ -112,7 +112,14 @@ private fun BlockedOverlayLayout(
                     )
                 }
                 Text(
-                    text = stringResource(R.string.blocker_blocked_title),
+                    text =
+                        stringResource(
+                            if (snapshot?.forChild == true) {
+                                R.string.blocker_blocked_title_child
+                            } else {
+                                R.string.blocker_blocked_title
+                            }
+                        ),
                     style = MaterialTheme.typography.headlineSmall,
                     color = colors.onBackground,
                     textAlign = TextAlign.Center,

@@ -54,7 +54,9 @@ data class StoredSchedule(
 data class StoredLock(
     @ProtoNumber(1) val authRequired: Boolean = false,
     @ProtoNumber(2) val commitment: StoredDeadline? = null,
-    @ProtoNumber(3) val emergencyUnlocksPerPeriod: Int = 2
+    @ProtoNumber(3) val emergencyUnlocksPerPeriod: Int = 2,
+    /** [Audience] by name (ADR-055); absent or unknown means the phone's owner. */
+    @ProtoNumber(4) val audience: String = ""
 )
 
 @OptIn(ExperimentalSerializationApi::class)

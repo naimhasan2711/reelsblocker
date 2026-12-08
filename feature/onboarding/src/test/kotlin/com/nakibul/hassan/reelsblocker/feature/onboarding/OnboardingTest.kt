@@ -9,13 +9,18 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
+import com.nakibul.hassan.reelsblocker.core.domain.auth.AuthSession
 import com.nakibul.hassan.reelsblocker.core.domain.protection.ProtectionGuard
 import com.nakibul.hassan.reelsblocker.core.domain.time.TrustedClock
+import com.nakibul.hassan.reelsblocker.core.domain.usecase.GuardedPolicyUpdate
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObserveProtectionHealthUseCase
+import com.nakibul.hassan.reelsblocker.core.domain.usecase.SetAudienceUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.SetBlockModeUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.TurnProtectionOnUseCase
+import com.nakibul.hassan.reelsblocker.core.model.Audience
 import com.nakibul.hassan.reelsblocker.core.model.BlockMode
 import com.nakibul.hassan.reelsblocker.core.model.ProtectionHealth
+import com.nakibul.hassan.reelsblocker.core.testing.FakePinRepository
 import com.nakibul.hassan.reelsblocker.core.testing.FakePolicyRepository
 import com.nakibul.hassan.reelsblocker.core.testing.FakePreferencesRepository
 import com.nakibul.hassan.reelsblocker.core.testing.FakeProtectionHealthRepository
@@ -56,6 +61,10 @@ class OnboardingTest {
             prefs,
             ObserveProtectionHealthUseCase(health),
             SetBlockModeUseCase(policies, ProtectionGuard(clock)),
+            SetAudienceUseCase(
+                policies,
+                GuardedPolicyUpdate(policies, ProtectionGuard(clock), AuthSession(FakePinRepository(), time))
+            ),
             TurnProtectionOnUseCase(policies, clock)
         )
     }
@@ -70,6 +79,9 @@ class OnboardingTest {
             subscribe()
             viewModel.configure(notificationPermissionNeeded = false)
             assertFalse(OnboardingPage.Alerts in viewModel.uiState.value.pages)
+            viewModel.onEvent(OnboardingEvent.Next)
+            assertEquals(OnboardingPage.Audience, viewModel.uiState.value.current)
+            viewModel.onEvent(OnboardingEvent.SelectAudience(Audience.Child))
             viewModel.onEvent(OnboardingEvent.Next)
             assertEquals(OnboardingPage.Disclosure, viewModel.uiState.value.current)
             viewModel.onEvent(OnboardingEvent.DeclineDisclosure)
@@ -86,6 +98,7 @@ class OnboardingTest {
             assertTrue(policies.policy.value.enabled)
             assertTrue(policies.policy.value.mode is BlockMode.ShortsLimit)
             assertTrue(prefs.preferences.value.onboardingCompleted)
+            assertEquals(Audience.Child, policies.policy.value.lock.audience)
         }
 
     @Test
@@ -111,6 +124,7 @@ class OnboardingTest {
         compose.onNodeWithText("Get started").performClick()
         val checks =
             listOf(
+                OnboardingPage.Audience to "Continue",
                 OnboardingPage.Disclosure to "Agree & continue",
                 OnboardingPage.Service to "Open Accessibility settings",
                 OnboardingPage.Alerts to "Allow notifications",
@@ -122,15 +136,19 @@ class OnboardingTest {
             compose.onNodeWithText(button).performClick()
         }
         compose.onNodeWithText("Daily limit").performClick()
+        state = state.copy(page = state.pages.indexOf(OnboardingPage.Audience))
+        compose.onNodeWithText("My child").performClick()
         assertEquals(
             listOf(
+                OnboardingEvent.Next,
                 OnboardingEvent.Next,
                 OnboardingEvent.Next,
                 OnboardingEvent.OpenAccessibilitySettings,
                 OnboardingEvent.RequestNotifications,
                 OnboardingEvent.OpenBatterySettings,
                 OnboardingEvent.Finish,
-                OnboardingEvent.SelectMode(StartMode.Limit)
+                OnboardingEvent.SelectMode(StartMode.Limit),
+                OnboardingEvent.SelectAudience(Audience.Child)
             ),
             events
         )
@@ -140,7 +158,17 @@ class OnboardingTest {
     fun enabledServiceAndExemptBatteryShowSuccess() {
         val ok = ProtectionHealth(serviceEnabled = true, serviceRunning = true, batteryRestricted = false)
         compose.setContent {
-            ReelsTheme { OnboardingScreen(OnboardingUiState(page = 2, health = ok), {}, manufacturer = "google") }
+            ReelsTheme {
+                OnboardingScreen(
+                    OnboardingUiState(
+                        page = OnboardingPage.entries.indexOf(OnboardingPage.Service),
+                        health = ok
+                    ),
+                    {
+                    },
+                    manufacturer = "google"
+                )
+            }
         }
         compose.onNodeWithText("Reels Blocker is on").assertIsDisplayed()
     }

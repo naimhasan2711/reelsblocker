@@ -2,12 +2,14 @@ package com.nakibul.hassan.reelsblocker.core.domain.usecase
 
 import app.cash.turbine.test
 import com.nakibul.hassan.reelsblocker.core.common.result.Outcome
+import com.nakibul.hassan.reelsblocker.core.domain.auth.AuthSession
 import com.nakibul.hassan.reelsblocker.core.domain.protection.EmergencyUnlockDenied
 import com.nakibul.hassan.reelsblocker.core.domain.protection.ProtectionDecision
 import com.nakibul.hassan.reelsblocker.core.domain.protection.ProtectionGuard
 import com.nakibul.hassan.reelsblocker.core.domain.state.BlockingStateCalculator
 import com.nakibul.hassan.reelsblocker.core.domain.time.TrustedClock
 import com.nakibul.hassan.reelsblocker.core.domain.usage.UsageCounterReducer
+import com.nakibul.hassan.reelsblocker.core.model.Audience
 import com.nakibul.hassan.reelsblocker.core.model.BlockMode
 import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
@@ -16,6 +18,7 @@ import com.nakibul.hassan.reelsblocker.core.model.LockSettings
 import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import com.nakibul.hassan.reelsblocker.core.model.UsageEffect
 import com.nakibul.hassan.reelsblocker.core.model.UsageEvent
+import com.nakibul.hassan.reelsblocker.core.testing.FakePinRepository
 import com.nakibul.hassan.reelsblocker.core.testing.FakePolicyRepository
 import com.nakibul.hassan.reelsblocker.core.testing.FakeTimeChangeSignal
 import com.nakibul.hassan.reelsblocker.core.testing.FakeTimeSource
@@ -48,6 +51,8 @@ class UseCasesTest {
     private val setPlatform = SetPlatformBlockedUseCase(policies, guard)
     private val record = RecordUsageEventUseCase(policies, counters, reducer)
     private val emergency = EmergencyUnlockUseCase(policies, counters, reducer, guard)
+    private val setAudience =
+        SetAudienceUseCase(policies, GuardedPolicyUpdate(policies, guard, AuthSession(FakePinRepository("1234"), time)))
     private val checkpoint = CheckpointDeadlinesUseCase(policies, counters, clock)
 
     /** Keeps the fake wall/elapsed clocks in step with the coroutine test scheduler. */
@@ -105,6 +110,26 @@ class UseCasesTest {
             assertTrue(policies.policy.value.enabled)
             assertEquals(Outcome.Success(Unit), turnOff(authenticated = true))
             assertEquals(false, policies.policy.value.enabled)
+        }
+
+    @Test
+    fun `on a child's phone with a PIN, emergency unlock needs the PIN and going back to myself is guarded`() =
+        runTest {
+            policies.update {
+                BlockingPolicy(
+                    enabled = true,
+                    mode = BlockMode.ShortsLimit(limit = 1, minWatch = Duration.ZERO),
+                    lock = LockSettings(authRequired = true, audience = Audience.Child)
+                )
+            }
+            record(UsageEvent.ShortViewed, ShortsPlatform.YouTube)
+            record(UsageEvent.UnseenShortAtLimit, ShortsPlatform.YouTube)
+            assertEquals(Outcome.Failure(EmergencyUnlockDenied.NeedsPin), emergency(false))
+            assertEquals(Outcome.Success(Unit), emergency(true))
+            assertEquals(Outcome.Failure(ProtectionDecision.NeedsAuthentication), setAudience(Audience.Self))
+            policies.update { it.copy(lock = it.lock.copy(audience = Audience.Self)) }
+            // Making it a child's phone only adds protection: never guarded.
+            assertEquals(Outcome.Success(Unit), setAudience(Audience.Child))
         }
 
     @Test

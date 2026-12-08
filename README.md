@@ -34,6 +34,9 @@ detection rules, so blocking keeps working when YouTube or Instagram changes its
 - **PIN lock:** a PIN is required to turn blocking off or make it weaker.
 - **Commitment lock:** lock blocking on for 1 hour up to 30 days; nobody can undo it, not even with the PIN.
 - **Emergency unlocks:** a limited number per day, after a short wait.
+- **For you or your child:** setup asks who the phone is for. On a child's phone, only the parent's PIN
+  can unlock early, change settings or turn blocking off, and Lock & PIN lists steps that make blocking
+  harder to get around (an app lock on Settings, Google Family Link).
 - **Progress stats:** Shorts and Reels watched and blocked (with a YouTube / Instagram split), watch time,
   limits reached, streaks, 7 and 30 day charts.
 - **Protection alerts:** a notification if blocking stops (for example, the system killed the service).

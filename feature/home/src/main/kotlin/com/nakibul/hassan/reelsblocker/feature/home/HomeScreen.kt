@@ -97,7 +97,10 @@ private val DELAY_PRESETS = listOf(0, 5, 15, 30, 60, 120)
 
 /** Home screen (F1, F2, F6, F17): health, status hero with the master switch, and mode settings. */
 @Composable
-fun HomeScreenRoute(viewModel: HomeViewModel = hiltViewModel()) {
+fun HomeScreenRoute(
+    onOpenLock: () -> Unit = {},
+    viewModel: HomeViewModel = hiltViewModel()
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LifecycleResumeEffect(Unit) {
@@ -110,6 +113,8 @@ fun HomeScreenRoute(viewModel: HomeViewModel = hiltViewModel()) {
                 context.startActivity(
                     Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 )
+
+            HomeEffect.OpenLock -> onOpenLock()
         }
     }
     HomeScreen(state = state, onEvent = viewModel::onEvent)
@@ -172,8 +177,9 @@ private fun HomeContent(
                 Modifier.widthIn(max = TWO_PANE_MAX_WIDTH.dp),
                 verticalArrangement = Arrangement.spacedBy(spacing.md)
             ) {
-                Header()
+                Header(state.forChild)
                 HealthBanner(state.health, onFix = { onEvent(HomeEvent.FixProtection) })
+                ParentPinBanner(state.needsParentPin, onEvent)
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.lg)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.md)) {
                         HeroCard(state, onEvent)
@@ -185,8 +191,9 @@ private fun HomeContent(
             }
         } else {
             Column(Modifier.readableWidth(), verticalArrangement = Arrangement.spacedBy(spacing.md)) {
-                Header()
+                Header(state.forChild)
                 HealthBanner(state.health, onFix = { onEvent(HomeEvent.FixProtection) })
+                ParentPinBanner(state.needsParentPin, onEvent)
                 HeroCard(state, onEvent)
                 SettingsColumn(state, onEvent)
             }
@@ -214,7 +221,7 @@ private fun messageText(message: HomeMessage): String =
     }
 
 @Composable
-private fun Header() {
+private fun Header(forChild: Boolean) {
     val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = ReelsTokens.spacing.sm),
@@ -230,7 +237,10 @@ private fun Header() {
                 modifier = Modifier.semantics { heading() }
             )
             Text(
-                text = stringResource(R.string.feature_home_tagline),
+                text =
+                    stringResource(
+                        if (forChild) R.string.feature_home_tagline_child else R.string.feature_home_tagline
+                    ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant
             )
@@ -292,6 +302,28 @@ private fun HealthBanner(
             } else {
                 null
             }
+    )
+}
+
+/** A child's phone without a PIN (ADR-055): until one is set, the child can change every setting. */
+@Composable
+private fun ParentPinBanner(
+    show: Boolean,
+    onEvent: (HomeEvent) -> Unit
+) {
+    if (!show) return
+    StatusBanner(
+        title = stringResource(R.string.feature_home_parent_pin_title),
+        body = stringResource(R.string.feature_home_parent_pin_body),
+        tone = StatusTone.Warning,
+        action = {
+            Button(
+                onClick = { onEvent(HomeEvent.OpenLock) },
+                modifier = Modifier.padding(
+                    top = ReelsTokens.spacing.sm
+                ).heightIn(min = ReelsTokens.spacing.minTouchTarget)
+            ) { Text(stringResource(R.string.feature_home_parent_pin_cta)) }
+        }
     )
 }
 
@@ -495,7 +527,15 @@ private fun HeroCard(
                 StatusPill(stringResource(R.string.feature_home_health_ok), StatusTone.Success)
                 if (state.emergencyAvailable) {
                     TextButton(onClick = { onEvent(HomeEvent.ShowEmergency(true)) }) {
-                        Text(stringResource(R.string.feature_home_emergency))
+                        Text(
+                            stringResource(
+                                if (state.policy.lock.unlockNeedsPin) {
+                                    R.string.feature_home_emergency_parent
+                                } else {
+                                    R.string.feature_home_emergency
+                                }
+                            )
+                        )
                     }
                 }
             }

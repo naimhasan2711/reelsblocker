@@ -63,6 +63,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.breathing
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.readableWidth
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
+import com.nakibul.hassan.reelsblocker.core.model.Audience
 import com.nakibul.hassan.reelsblocker.core.model.ProtectionHealth
 import com.nakibul.hassan.reelsblocker.core.ui.ObserveAsEffects
 import com.nakibul.hassan.reelsblocker.core.ui.batteryAdviceFor
@@ -168,6 +169,8 @@ private fun Page(
                     })
                 }
             )
+
+        OnboardingPage.Audience -> AudiencePage(state, onEvent)
 
         OnboardingPage.Disclosure -> DisclosurePage(onEvent)
 
@@ -367,6 +370,40 @@ private fun BatteryPage(
             } else {
                 PrimaryButton(stringResource(R.string.feature_onboarding_next), { onEvent(OnboardingEvent.Next) })
             }
+        }
+    )
+}
+
+/** "Who is this for?" (ADR-055): the same blocking, with stricter unlocks on a child's phone. */
+@Composable
+private fun AudiencePage(
+    state: OnboardingUiState,
+    onEvent: (OnboardingEvent) -> Unit
+) {
+    PageFrame(
+        icon = ReelsIcons.Shield,
+        title = stringResource(R.string.feature_onboarding_audience_title),
+        body = stringResource(R.string.feature_onboarding_audience_body),
+        content = {
+            ReelsCard {
+                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)) {
+                    ChoiceRow(
+                        title = stringResource(R.string.feature_onboarding_audience_self),
+                        description = stringResource(R.string.feature_onboarding_audience_self_desc),
+                        selected = state.audience == Audience.Self,
+                        onClick = { onEvent(OnboardingEvent.SelectAudience(Audience.Self)) }
+                    )
+                    ChoiceRow(
+                        title = stringResource(R.string.feature_onboarding_audience_child),
+                        description = stringResource(R.string.feature_onboarding_audience_child_desc),
+                        selected = state.audience == Audience.Child,
+                        onClick = { onEvent(OnboardingEvent.SelectAudience(Audience.Child)) }
+                    )
+                }
+            }
+        },
+        actions = {
+            PrimaryButton(stringResource(R.string.feature_onboarding_next), { onEvent(OnboardingEvent.Next) })
         }
     )
 }

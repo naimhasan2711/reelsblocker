@@ -6,6 +6,7 @@
     <string name="blocker_shorts_blocked_toast">Blocked — stay focused</string>
     <string name="blocker_locked_toast">YouTube is locked for now</string>
     <string name="blocker_blocked_title">Nice! You\'ve used your Shorts for now</string>
+    <string name="blocker_blocked_title_child">Time for a break</string>
     <string name="blocker_blocked_body_all">YouTube is paused until your lock ends. A good moment for something you enjoy.</string>
     <string name="blocker_blocked_body_shorts">Shorts and Reels are paused until your lock ends. The rest of YouTube and Instagram still works.</string>
     <string name="blocker_blocked_unlocks_label">Unlocks in</string>

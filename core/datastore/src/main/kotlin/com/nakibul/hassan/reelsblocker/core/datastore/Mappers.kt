@@ -1,5 +1,6 @@
 package com.nakibul.hassan.reelsblocker.core.datastore
 
+import com.nakibul.hassan.reelsblocker.core.model.Audience
 import com.nakibul.hassan.reelsblocker.core.model.BlockMode
 import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
 import com.nakibul.hassan.reelsblocker.core.model.LimitAction
@@ -126,7 +127,8 @@ internal fun BlockingPolicy.toStored() =
             StoredLock(
                 authRequired = lock.authRequired,
                 commitment = lock.commitment?.toStored(),
-                emergencyUnlocksPerPeriod = lock.emergencyUnlocksPerPeriod
+                emergencyUnlocksPerPeriod = lock.emergencyUnlocksPerPeriod,
+                audience = lock.audience.name
             ),
         excludedPlatforms = (ShortsPlatform.entries - platforms).map { it.name }
     )
@@ -142,7 +144,8 @@ internal fun StoredPolicy.toModel() =
         lock =
             runCatching {
                 LockSettings(lock.authRequired, lock.commitment?.toModel(), lock.emergencyUnlocksPerPeriod)
-            }.getOrElse { LockSettings(authRequired = lock.authRequired, commitment = lock.commitment?.toModel()) },
+            }.getOrElse { LockSettings(authRequired = lock.authRequired, commitment = lock.commitment?.toModel()) }
+                .copy(audience = Audience.entries.firstOrNull { it.name == lock.audience } ?: Audience.Self),
         // Unknown names are ignored; a tampered "everything excluded" falls back to blocking all.
         platforms =
             (ShortsPlatform.entries.toSet() - excludedPlatforms.mapNotNull(::platformOrNull).toSet())

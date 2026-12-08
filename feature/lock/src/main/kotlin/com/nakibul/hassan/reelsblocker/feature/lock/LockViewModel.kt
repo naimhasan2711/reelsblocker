@@ -11,9 +11,11 @@ import com.nakibul.hassan.reelsblocker.core.domain.repository.PinRepository
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObservePolicyUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.PinChangeError
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.RemovePinUseCase
+import com.nakibul.hassan.reelsblocker.core.domain.usecase.SetAudienceUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.SetEmergencyUnlocksUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.SetPinUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.StartCommitmentUseCase
+import com.nakibul.hassan.reelsblocker.core.model.Audience
 import com.nakibul.hassan.reelsblocker.core.model.LockSettings
 import com.nakibul.hassan.reelsblocker.core.model.PinPromptState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -38,6 +40,8 @@ enum class LockMessage { PinSaved, PinRemoved, CommitmentStarted, CommitmentActi
 
 data class LockUiState(
     val pinSet: Boolean = false,
+    /** Who uses the phone (ADR-055). */
+    val audience: Audience = Audience.Self,
     val commitmentRemaining: Duration? = null,
     val emergencyUnlocks: Int = LockSettings.DEFAULT_EMERGENCY_UNLOCKS,
     val commitmentChoice: Duration = COMMITMENT_CHOICES[2],
@@ -60,6 +64,8 @@ val COMMITMENT_CHOICES: List<Duration> =
 
 sealed interface LockEvent {
     data object StartPinSetup : LockEvent
+
+    data class SetAudience(val audience: Audience) : LockEvent
 
     data class PinEntered(val pin: String) : LockEvent
 
@@ -95,6 +101,7 @@ constructor(
     private val removePin: RemovePinUseCase,
     private val startCommitment: StartCommitmentUseCase,
     private val setEmergencyUnlocks: SetEmergencyUnlocksUseCase,
+    private val setAudience: SetAudienceUseCase,
     private val gate: PinGate
 ) : ViewModel() {
     private data class Local(
@@ -118,6 +125,7 @@ constructor(
         combine(observePolicy(), pins.isSet, local, gate.state, ticker) { policy, pinSet, local, prompt, _ ->
             LockUiState(
                 pinSet = pinSet,
+                audience = policy.lock.audience,
                 commitmentRemaining = guard.commitmentRemaining(policy),
                 emergencyUnlocks = policy.lock.emergencyUnlocksPerPeriod,
                 commitmentChoice = local.choice,
@@ -131,6 +139,8 @@ constructor(
     fun onEvent(event: LockEvent) {
         when (event) {
             LockEvent.StartPinSetup -> startSetup()
+
+            is LockEvent.SetAudience -> guarded { setAudience(event.audience) }
 
             is LockEvent.PinEntered -> pinEntered(event.pin)
 

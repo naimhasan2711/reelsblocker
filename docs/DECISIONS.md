@@ -376,3 +376,19 @@ card folds down to its switch. While blocking runs, the card's subtitle shows th
 The top card stays the summary: master switch, and a ring for the app that matters most right now (a
 locked app first, then one that is counting). With both apps on, its status names the app ("YouTube: 7 /
 10 watched"); when both block everything it says "Shorts & Reels are blocked".
+
+### ADR-055 — For yourself or for your child
+Many users are parents. Setup now asks "Who is this phone for?" (Myself / My child), and Lock & PIN can
+change it later. `LockSettings.audience` stores the choice (proto field 4 of the lock, by enum name;
+absent or unknown reads as "Myself"). Blocking works the same either way; a child's phone differs in:
+**Unlocks:** with a PIN set, emergency unlock asks for the PIN instead of the wait-and-type sentence
+(`EmergencyUnlockDenied.NeedsPin`, handled through the same `PinGate` prompt). Turning blocking off and
+relaxing settings already need the PIN.
+**Parent PIN banner:** until a PIN exists, Home shows "Set a parent PIN" with a button to Lock & PIN.
+**Wording:** Home's tagline speaks to the parent, and the blocked screen says "Time for a break".
+**Tips:** Lock & PIN lists what the app can't do alone: set a PIN the child doesn't know, lock Settings
+with the phone's app lock, use Google Family Link for full control.
+**Switching:** making it a child's phone only adds protection, so it is always allowed. Going back to
+"Myself" is a relaxing change: it needs the PIN and is refused during a commitment.
+**Not included:** uninstall protection (device admin) was left out on purpose, and alerts still show only
+on the phone itself, because telling another phone would need an account or a server.

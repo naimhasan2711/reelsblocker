@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -35,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ChoiceRow
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.GLASS_ACCENT_ALPHA
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.IconBadge
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.PrimaryButton
@@ -49,6 +51,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.ValueStepper
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.readableWidth
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
+import com.nakibul.hassan.reelsblocker.core.model.Audience
 import com.nakibul.hassan.reelsblocker.core.ui.PinEntry
 import com.nakibul.hassan.reelsblocker.core.ui.PinPromptDialog
 import com.nakibul.hassan.reelsblocker.core.ui.R as UiR
@@ -106,8 +109,10 @@ fun LockScreen(
                     .readableWidth(),
             verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)
         ) {
-            CommitmentCard(state, onEvent)
+            AudienceCard(state.audience, onEvent)
+            if (state.audience == Audience.Child) ChildTipsCard()
             PinCard(state, onEvent)
+            CommitmentCard(state, onEvent)
             EmergencyCard(state, onEvent)
         }
     }
@@ -138,6 +143,66 @@ private fun CardHeader(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.xxs)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
             Text(body, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        }
+    }
+}
+
+/** Who uses the phone (ADR-055). Going back to "Myself" is relaxing, so it asks for the PIN. */
+@Composable
+private fun AudienceCard(
+    audience: Audience,
+    onEvent: (LockEvent) -> Unit
+) {
+    ReelsCard {
+        CardHeader(
+            ReelsIcons.Shield,
+            stringResource(R.string.feature_lock_audience_title),
+            stringResource(R.string.feature_lock_audience_body)
+        )
+        Column(
+            Modifier.padding(top = ReelsTokens.spacing.md).selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)
+        ) {
+            ChoiceRow(
+                title = stringResource(R.string.feature_lock_audience_self),
+                description = stringResource(R.string.feature_lock_audience_self_desc),
+                selected = audience == Audience.Self,
+                onClick = { onEvent(LockEvent.SetAudience(Audience.Self)) }
+            )
+            ChoiceRow(
+                title = stringResource(R.string.feature_lock_audience_child),
+                description = stringResource(R.string.feature_lock_audience_child_desc),
+                selected = audience == Audience.Child,
+                onClick = { onEvent(LockEvent.SetAudience(Audience.Child)) }
+            )
+        }
+    }
+}
+
+/** What Reels Blocker can't do alone on a child's phone, in plain steps. */
+@Composable
+private fun ChildTipsCard() {
+    ReelsCard {
+        CardHeader(
+            ReelsIcons.Info,
+            stringResource(R.string.feature_lock_tips_title),
+            stringResource(R.string.feature_lock_tips_body)
+        )
+        Column(
+            Modifier.padding(top = ReelsTokens.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)
+        ) {
+            listOf(
+                R.string.feature_lock_tip_pin,
+                R.string.feature_lock_tip_app_lock,
+                R.string.feature_lock_tip_family_link
+            ).forEach { tip ->
+                Text(
+                    stringResource(tip),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
         }
     }
 }

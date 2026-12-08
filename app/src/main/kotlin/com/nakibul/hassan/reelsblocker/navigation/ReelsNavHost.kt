@@ -281,7 +281,7 @@ fun ReelsNavHost(
                 navController.navigate(HomeRoute) { popUpTo<OnboardingRoute> { inclusive = true } }
             }
         )
-        homeScreen()
+        homeScreen(onOpenLock = { navController.navigate(LockRoute) })
         statsScreen()
         settingsScreen(
             onOpenSchedules = { navController.navigate(ScheduleRoute) },

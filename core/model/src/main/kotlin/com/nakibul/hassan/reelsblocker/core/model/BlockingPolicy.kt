@@ -58,6 +58,9 @@ data class Schedule(val days: Set<DayOfWeek>, val start: LocalTime, val end: Loc
     val isAllDay: Boolean get() = end == start
 }
 
+/** Who uses the phone (ADR-055): the same blocking, with stricter unlocks and parent wording for a child. */
+enum class Audience { Self, Child }
+
 /** Lock / strict-mode settings (F10, F23). */
 data class LockSettings(
     /** Turning protection off or relaxing settings needs PIN or biometric. */
@@ -65,8 +68,13 @@ data class LockSettings(
     /** Commitment lock: protection can't be turned off until this deadline passes. */
     val commitment: TrustedDeadline? = null,
     /** Emergency unlocks allowed per period (F23). */
-    val emergencyUnlocksPerPeriod: Int = DEFAULT_EMERGENCY_UNLOCKS
+    val emergencyUnlocksPerPeriod: Int = DEFAULT_EMERGENCY_UNLOCKS,
+    /** A child's phone: with a PIN set, emergency unlocks need the parent's PIN, not a typed phrase. */
+    val audience: Audience = Audience.Self
 ) {
+    /** Emergency unlock needs the PIN: a child's phone that has one. */
+    val unlockNeedsPin: Boolean get() = audience == Audience.Child && authRequired
+
     init {
         require(emergencyUnlocksPerPeriod in 0..MAX_EMERGENCY_UNLOCKS) { "emergency unlocks out of range" }
     }

@@ -46,12 +46,12 @@ constructor(
     private val reducer: UsageCounterReducer,
     private val guard: ProtectionGuard
 ) {
-    suspend operator fun invoke(): Outcome<Unit, EmergencyUnlockDenied> {
+    suspend operator fun invoke(authenticated: Boolean = true): Outcome<Unit, EmergencyUnlockDenied> {
         val policy = policies.policy.first()
         var result: Outcome<Unit, EmergencyUnlockDenied> = Outcome.Failure(EmergencyUnlockDenied.NotLocked)
         counters.update { stored ->
             val current = reducer.normalize(stored ?: reducer.newCounter(policy), policy)
-            when (val outcome = guard.emergencyUnlock(policy, current)) {
+            when (val outcome = guard.emergencyUnlock(policy, current, authenticated)) {
                 is Outcome.Success -> {
                     result = Outcome.Success(Unit)
                     outcome.value

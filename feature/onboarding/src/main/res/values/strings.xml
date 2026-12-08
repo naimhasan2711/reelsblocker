@@ -4,8 +4,14 @@
     <string name="feature_onboarding_next">Continue</string>
     <string name="feature_onboarding_skip">Skip for now</string>
 
-    <string name="feature_onboarding_welcome_title">Take back your time</string>
-    <string name="feature_onboarding_welcome_body">Reels Blocker closes YouTube Shorts and Instagram Reels in their apps and in your browser. Or let yourself watch a few, then it stops you.</string>
+    <string name="feature_onboarding_welcome_title">Less scrolling, more time</string>
+    <string name="feature_onboarding_welcome_body">Reels Blocker closes YouTube Shorts and Instagram Reels in their apps and in the browser, on your phone or your child\'s. Or allow a few each day, then it stops.</string>
+    <string name="feature_onboarding_audience_title">Who is this phone for?</string>
+    <string name="feature_onboarding_audience_body">You can change this later in Lock &amp; PIN.</string>
+    <string name="feature_onboarding_audience_self">Myself</string>
+    <string name="feature_onboarding_audience_self_desc">I want to cut down on Shorts and Reels</string>
+    <string name="feature_onboarding_audience_child">My child</string>
+    <string name="feature_onboarding_audience_child_desc">Only your PIN can unlock early, change settings or turn blocking off. Home will then ask you to set a PIN.</string>
     <string name="feature_onboarding_welcome_cta">Get started</string>
 
     <string name="feature_onboarding_disclosure_title">How it works</string>
