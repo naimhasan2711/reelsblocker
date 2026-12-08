@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -51,6 +50,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.readableWidth
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
 import com.nakibul.hassan.reelsblocker.core.model.Audience
+import com.nakibul.hassan.reelsblocker.core.ui.GlassAlertDialog
 import com.nakibul.hassan.reelsblocker.core.ui.PinEntry
 import com.nakibul.hassan.reelsblocker.core.ui.PinGlassCard
 import com.nakibul.hassan.reelsblocker.core.ui.PinPromptDialog
@@ -343,7 +343,7 @@ private fun ConfirmCommitmentDialog(
     duration: Duration,
     onEvent: (LockEvent) -> Unit
 ) {
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = { onEvent(LockEvent.ConfirmCommitment(false)) },
         icon = {
             IconBadge(

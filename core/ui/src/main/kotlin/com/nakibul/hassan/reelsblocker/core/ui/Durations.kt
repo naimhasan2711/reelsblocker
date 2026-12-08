@@ -1,6 +1,5 @@
 package com.nakibul.hassan.reelsblocker.core.ui
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,7 +51,7 @@ fun TimePickerDialog(
 ) {
     val is24h = android.text.format.DateFormat.is24HourFormat(LocalContext.current)
     val state = rememberTimePickerState(initial.hour, initial.minute, is24h)
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { TimePicker(state = state) },

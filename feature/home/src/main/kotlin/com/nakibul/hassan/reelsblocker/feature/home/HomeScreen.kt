@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -89,6 +88,7 @@ import com.nakibul.hassan.reelsblocker.core.model.LimitAction
 import com.nakibul.hassan.reelsblocker.core.model.PhoneBrand
 import com.nakibul.hassan.reelsblocker.core.model.ProtectionHealth
 import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
+import com.nakibul.hassan.reelsblocker.core.ui.GlassAlertDialog
 import com.nakibul.hassan.reelsblocker.core.ui.KeepAliveDialog
 import com.nakibul.hassan.reelsblocker.core.ui.ObserveAsEffects
 import com.nakibul.hassan.reelsblocker.core.ui.PinPromptDialog
@@ -874,7 +874,7 @@ internal fun EmergencyUnlockDialog(
         }
     }
     val matches = typed.trim().equals(phrase, ignoreCase = true)
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = { onEvent(HomeEvent.ShowEmergency(false)) },
         icon = {
             IconBadge(
@@ -918,7 +918,7 @@ internal fun EmergencyUnlockDialog(
 @Composable
 private fun DisclosureDialog(onEvent: (HomeEvent) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = { onEvent(HomeEvent.DisclosureDismissed) },
         icon = {
             IconBadge(

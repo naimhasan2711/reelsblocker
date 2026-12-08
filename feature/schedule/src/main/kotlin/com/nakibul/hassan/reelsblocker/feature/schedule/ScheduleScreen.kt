@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +45,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.readableWidth
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
 import com.nakibul.hassan.reelsblocker.core.model.Schedule
+import com.nakibul.hassan.reelsblocker.core.ui.GlassAlertDialog
 import com.nakibul.hassan.reelsblocker.core.ui.PinPromptDialog
 import com.nakibul.hassan.reelsblocker.core.ui.R as UiR
 import com.nakibul.hassan.reelsblocker.core.ui.TimePickerDialog
@@ -246,7 +246,7 @@ private fun DraftDialog(
     onEvent: (ScheduleEvent) -> Unit
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = { onEvent(ScheduleEvent.CancelDraft) },
         title = {
             Text(

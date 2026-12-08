@@ -81,10 +81,7 @@ const val MAX_PIN_LENGTH = 8
 const val MIN_PIN_LENGTH = 4
 
 /**
- * PIN entry driven by [PinPromptState], as liquid glass like the navigation dock (ADR-060). A dialog
- * opens in its own window, which glass can't sample, so the prompt copies the screen underneath
- * (PixelCopy) and refracts that: the app's own cards and text bend through the card's edges. Until the
- * copy is ready, or if it fails, the ember backdrop shows instead. "Reduce transparency" draws solid.
+ * PIN entry driven by [PinPromptState], as a liquid glass card in a [GlassDialog] (ADR-060).
  * Typed digits stay in this composable only and are cleared after every attempt; a wrong PIN gives
  * haptic feedback and a spoken message.
  */
@@ -103,51 +100,16 @@ fun PinPromptDialog(
         pin = ""
         if (state.error != null) haptics.performHapticFeedback(HapticFeedbackType.Reject)
     }
-    val screen = rememberScreenCopy()
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
-        ProvideGlassAccessibility {
-            val cardGlass = rememberGlassState()
-            val keyGlass = rememberGlassState()
-            Box(Modifier.fillMaxSize()) {
-                ScreenBackdrop(screen, cardGlass, keyGlass)
-                CompositionLocalProvider(
-                    LocalBackdropGlass provides keyGlass,
-                    LocalContentColor provides MaterialTheme.colorScheme.onBackground
-                ) {
-                    // The card settles in: a short fade and lift, so the glass reads as a layer over the light.
-                    val appear = remember { MutableTransitionState(false) }.apply { targetState = true }
-                    AnimatedVisibility(
-                        visibleState = appear,
-                        enter =
-                            fadeIn(tween(CARD_IN_MILLIS)) +
-                                scaleIn(tween(CARD_IN_MILLIS), initialScale = CARD_START_SCALE),
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .windowInsetsPadding(WindowInsets.safeDrawing)
-                                .verticalScroll(rememberScrollState())
-                    ) {
-                        Box(
-                            Modifier.fillMaxSize().padding(ReelsTokens.spacing.lg),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            PinGlassCard(title = title, glass = cardGlass) {
-                                PinEntry(
-                                    pin = pin,
-                                    error = state.error,
-                                    body = body,
-                                    onChange = { pin = it },
-                                    onConfirm = { onSubmit(pin) }
-                                )
-                                TextButton(onClick = onDismiss) { Text(stringResource(R.string.core_ui_cancel)) }
-                            }
-                        }
-                    }
-                }
-            }
+    GlassDialog(onDismissRequest = onDismiss, scrollable = true) { cardGlass ->
+        PinGlassCard(title = title, glass = cardGlass) {
+            PinEntry(
+                pin = pin,
+                error = state.error,
+                body = body,
+                onChange = { pin = it },
+                onConfirm = { onSubmit(pin) }
+            )
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.core_ui_cancel)) }
         }
     }
 }
@@ -194,74 +156,6 @@ fun PinGlassCard(
         content()
     }
 }
-
-private const val CARD_RADIUS = 32
-private const val CARD_MAX_WIDTH = 420
-private const val CARD_IN_MILLIS = 260
-private const val CARD_START_SCALE = 0.94f
-
-/** Same light frost as the dock, so the screen underneath still bends visibly through the card. */
-private const val CARD_FROST = 18
-private const val SCRIM_ALPHA = 0.28f
-
-/**
- * What the glass refracts. The card ([cardGlass]) bends the copied screen, faded in over the ember
- * backdrop, under a light scrim. The keypad keys ([keyGlass]) bend only the ember glow, so app text
- * doesn't show through the digits and the keypad stays calm.
- */
-@Composable
-private fun ScreenBackdrop(
-    screen: ImageBitmap?,
-    cardGlass: GlassState,
-    keyGlass: GlassState
-) {
-    val scrim = MaterialTheme.colorScheme.scrim.copy(alpha = SCRIM_ALPHA)
-    Box(Modifier.fillMaxSize().glassSource(cardGlass)) {
-        Box(Modifier.fillMaxSize().glassSource(keyGlass)) {
-            GlassBackdrop(Modifier.fillMaxSize()) {}
-            Box(Modifier.fillMaxSize().background(scrim))
-        }
-        Crossfade(targetState = screen, animationSpec = tween(CARD_IN_MILLIS), label = "screen") { shot ->
-            if (shot != null) {
-                Image(shot, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-            }
-        }
-        Box(Modifier.fillMaxSize().background(scrim))
-    }
-}
-
-/** A copy of the activity window as it is now; null until ready, outside an activity, or on failure. */
-@Composable
-private fun rememberScreenCopy(): ImageBitmap? {
-    val view = LocalView.current
-    var copy by remember { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(view) {
-        val window = view.context.findActivity()?.window ?: return@LaunchedEffect
-        val root = window.decorView
-        if (root.width <= 0 || root.height <= 0) return@LaunchedEffect
-        val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
-        val ok =
-            runCatching {
-                suspendCancellableCoroutine { cont ->
-                    PixelCopy.request(
-                        window,
-                        bitmap,
-                        { result -> cont.resume(result == PixelCopy.SUCCESS) },
-                        Handler(Looper.getMainLooper())
-                    )
-                }
-            }.getOrDefault(false)
-        if (ok) copy = bitmap.asImageBitmap() else bitmap.recycle()
-    }
-    return copy
-}
-
-private tailrec fun Context.findActivity(): Activity? =
-    when (this) {
-        is Activity -> this
-        is ContextWrapper -> baseContext.findActivity()
-        else -> null
-    }
 
 /** Dots, message and keypad. Reused by the PIN setup screen. */
 @Composable

@@ -481,3 +481,12 @@ bend through the card like content through the dock. The keypad keys bend only t
 frost (18 dp), has 32 dp corners, is at most 420 dp wide, and fades and scales in over 260 ms. Until
 the copy is ready, or if it fails, the ember backdrop shows. With "Reduce transparency" on, the glass
 draws solid. Back and Cancel still dismiss it. PIN setup reuses `PinEntry` unchanged.
+
+### ADR-061 — Every dialog is liquid glass
+All dialogs now look like the PIN prompt (ADR-060). `GlassDialog` in core/ui holds the shared part:
+a full-screen dialog window that copies the screen underneath and refracts it through the card, with
+the ember backdrop as fallback, a fade-and-scale entrance, and glass elements on the card refracting
+only the ember glow. Tapping outside the card or Back dismisses it. `GlassAlertDialog` is a drop-in
+for Material's `AlertDialog`, with the same slots and layout (icon, title, text, buttons at the end) on
+a 28 dp glass card. It replaces the time picker, keep-alive guide, emergency unlock, disclosure,
+commitment confirmation, schedule editor and licences dialogs. "Reduce transparency" still draws solid.

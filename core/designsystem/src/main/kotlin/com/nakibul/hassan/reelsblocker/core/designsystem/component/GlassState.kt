@@ -43,8 +43,9 @@ import dev.chrisbanes.haze.rememberHazeState
  * - The navigation dock samples the scrolling content as well ([Modifier.glassSurface]).
  *
  * Full optics need Android 13+ (runtime shaders); older versions get blur and tint; "Reduce
- * transparency" draws every glass element solid. Dialogs stay solid: they open in their own window,
- * which glass can't sample. Screens never use Haze directly.
+ * transparency" draws every glass element solid. Dialogs open in their own window, which glass can't
+ * sample, so core/ui's GlassDialog refracts a copy of the screen instead (ADR-061). Screens never use
+ * Haze directly.
  */
 @Stable
 class GlassState internal constructor(internal val haze: HazeState)

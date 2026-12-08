@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -58,6 +57,7 @@ import com.nakibul.hassan.reelsblocker.core.model.RulesCheckResult
 import com.nakibul.hassan.reelsblocker.core.model.RulesOrigin
 import com.nakibul.hassan.reelsblocker.core.model.RulesStatus
 import com.nakibul.hassan.reelsblocker.core.model.keepAliveOn
+import com.nakibul.hassan.reelsblocker.core.ui.GlassAlertDialog
 import com.nakibul.hassan.reelsblocker.core.ui.KeepAliveSteps
 import com.nakibul.hassan.reelsblocker.core.ui.PinPromptDialog
 import com.nakibul.hassan.reelsblocker.core.ui.R as UiR
@@ -441,7 +441,7 @@ private fun LicensesDialog(
     onDismiss: () -> Unit
 ) {
     val license = remember { text() }
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.feature_settings_licenses)) },
         text = {
