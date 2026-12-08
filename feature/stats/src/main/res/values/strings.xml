@@ -32,4 +32,12 @@
     <string name="feature_stats_minutes">%1$d min</string>
     <string name="feature_stats_hours">%1$d h %2$d min</string>
     <string name="feature_stats_chart_none">No Shorts or Reels watched in this period. Nice.</string>
+    <string name="feature_stats_chart_none_blocked">Nothing was blocked in this period.</string>
+    <string name="feature_stats_chart_title_blocked">Shorts &amp; Reels blocked per day</string>
+    <string name="feature_stats_metric_watched">Watched</string>
+    <string name="feature_stats_metric_blocked">Blocked</string>
+    <plurals name="feature_stats_chart_value_blocked">
+        <item quantity="one">%d blocked</item>
+        <item quantity="other">%d blocked</item>
+    </plurals>
 </resources>

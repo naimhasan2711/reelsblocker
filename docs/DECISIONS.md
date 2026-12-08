@@ -409,3 +409,11 @@ accessibility service a foreground service (`specialUse` type on Android 14+), w
 managers are much less likely to close. It is a Settings switch, stored as phone default / on / off;
 the default is on for brands whose manager closes apps (not Samsung, whose sleeping apps are fixed in
 battery settings). If a phone refuses the foreground start, blocking carries on without it.
+
+### ADR-057 — Stats chart: watched or blocked, with readable dates
+The daily chart plotted only Shorts and Reels *watched*. With blocking on, almost all history is
+*blocked*, so the 7- and 30-day charts looked empty except for one day (or said "nothing watched"),
+and users thought past days were lost. The card now has a Watched | Blocked switch; until the user
+picks one it shows Blocked when nothing was watched in the range. The selected-bar header shows the
+full date (30-day bars mostly have no axis label), and axis labels may spill over their empty
+neighbours instead of being clipped to one character.

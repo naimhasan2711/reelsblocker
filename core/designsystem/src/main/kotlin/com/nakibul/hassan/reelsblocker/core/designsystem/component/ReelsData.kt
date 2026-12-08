@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -114,7 +115,8 @@ fun BarChart(
         verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)
     ) {
         Text(
-            text = focus?.let { "${it.label}: ${it.valueText}" } ?: summary,
+            // The full date: 30-day bars mostly have no axis label of their own.
+            text = focus?.description ?: summary,
             style = MaterialTheme.typography.labelLarge.tabularFigures(),
             color = colors.onSurfaceVariant
         )
@@ -167,7 +169,9 @@ fun BarChart(
                     color = if (selected == index) colors.onSurface else colors.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
-                    modifier = Modifier.weight(1f).clickable { onSelect(index) }
+                    softWrap = false,
+                    // A 30-day slot is narrower than "28": let the label spill over its empty neighbours.
+                    modifier = Modifier.weight(1f).clickable { onSelect(index) }.wrapContentWidth(unbounded = true)
                 )
             }
         }

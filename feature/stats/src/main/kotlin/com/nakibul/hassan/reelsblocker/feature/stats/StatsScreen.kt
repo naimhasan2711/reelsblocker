@@ -107,17 +107,33 @@ fun StatsScreen(
                 } else {
                     StreakCard(summary.streakDays)
                     Totals(summary)
-                    SectionHeader(stringResource(R.string.feature_stats_chart_title))
+                    val blocked = state.metric == ChartMetric.Blocked
+                    val title =
+                        if (blocked) R.string.feature_stats_chart_title_blocked else R.string.feature_stats_chart_title
+                    val none =
+                        if (blocked) R.string.feature_stats_chart_none_blocked else R.string.feature_stats_chart_none
+                    SectionHeader(stringResource(title))
                     ReelsCard {
-                        if (summary.totalWatched == 0) {
+                        ReelsSegmented(
+                            options =
+                                listOf(
+                                    stringResource(R.string.feature_stats_metric_watched),
+                                    stringResource(R.string.feature_stats_metric_blocked)
+                                ),
+                            selected = ChartMetric.entries.indexOf(state.metric),
+                            onSelect = { onEvent(StatsEvent.SelectMetric(ChartMetric.entries[it])) },
+                            modifier = Modifier.padding(bottom = ReelsTokens.spacing.md)
+                        )
+                        val total = if (blocked) summary.totalBlocked else summary.totalWatched
+                        if (total == 0) {
                             // An all-zero chart is an empty box; say what it means instead.
                             Text(
-                                stringResource(R.string.feature_stats_chart_none),
+                                stringResource(none),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         } else {
-                            DailyChart(summary.days, state.selected, onEvent)
+                            DailyChart(summary.days, state.metric, state.selected, onEvent)
                         }
                     }
                 }
@@ -267,6 +283,7 @@ private fun watchTimeText(duration: Duration): String {
 @Composable
 private fun DailyChart(
     days: List<DailyStats>,
+    metric: ChartMetric,
     selected: Int?,
     onEvent: (StatsEvent) -> Unit
 ) {
@@ -275,9 +292,13 @@ private fun DailyChart(
     val weekly = days.size <= WEEK
     val bars =
         days.mapIndexed { index, day ->
-            val count = pluralStringResource(R.plurals.feature_stats_chart_value, day.shortsWatched, day.shortsWatched)
+            val value = if (metric == ChartMetric.Blocked) day.shortsBlocked else day.shortsWatched
+            val blocked = metric == ChartMetric.Blocked
+            val plural =
+                if (blocked) R.plurals.feature_stats_chart_value_blocked else R.plurals.feature_stats_chart_value
+            val count = pluralStringResource(plural, value, value)
             BarDatum(
-                value = day.shortsWatched.toFloat(),
+                value = value.toFloat(),
                 label =
                     when {
                         weekly -> day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)

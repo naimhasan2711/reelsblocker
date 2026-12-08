@@ -79,7 +79,8 @@ class StatsTest {
         }
         compose.onNodeWithText("3-day streak").assertIsDisplayed()
         compose.onNodeWithText("1 h 35 min").assertIsDisplayed()
-        compose.onNodeWithText("Mon: 1 watched").assertIsDisplayed()
+        // The selected bar is named by its full date, not the (often empty) axis label.
+        compose.onNodeWithText(": 1 watched", substring = true).assertIsDisplayed()
         // YouTube-only history: no per-app split.
         compose.onNodeWithText("YouTube", substring = true).assertDoesNotExist()
         compose.onNodeWithText("30 days").performClick()
@@ -136,6 +137,8 @@ class StatsTest {
                 StatsScreen(StatsUiState(false, summary = StatsSummary(week, 0, Duration.ZERO, 7, 0, 7)), onEvent = {})
             }
         }
-        compose.onNodeWithText("No Shorts or Reels watched in this period. Nice.").assertIsDisplayed()
+        // Nothing watched: the chart shows what was blocked instead of an empty box.
+        compose.onNodeWithText("Shorts & Reels blocked per day").assertIsDisplayed()
+        compose.onNodeWithText("No Shorts or Reels watched in this period. Nice.").assertDoesNotExist()
     }
 }
