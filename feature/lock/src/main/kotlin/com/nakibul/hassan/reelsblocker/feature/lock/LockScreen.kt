@@ -3,7 +3,6 @@ package com.nakibul.hassan.reelsblocker.feature.lock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,7 +41,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.IconBadge
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.PrimaryButton
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ProgressRing
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
-import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsChip
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsChipGrid
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSizes
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsTopBar
@@ -253,16 +252,13 @@ private fun CommitmentCard(
             stringResource(R.string.feature_lock_commit_title),
             stringResource(R.string.feature_lock_commit_body)
         )
-        FlowRow(
-            modifier = Modifier.padding(vertical = ReelsTokens.spacing.md),
-            horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)
-        ) {
-            COMMITMENT_CHOICES.forEach { choice ->
-                ReelsChip(label = readableDuration(choice), selected = state.commitmentChoice == choice, onClick = {
-                    onEvent(LockEvent.ChooseCommitment(choice))
-                })
-            }
-        }
+        ReelsChipGrid(
+            options = COMMITMENT_CHOICES,
+            selected = state.commitmentChoice,
+            label = { readableDuration(it) },
+            onSelect = { onEvent(LockEvent.ChooseCommitment(it)) },
+            modifier = Modifier.padding(vertical = ReelsTokens.spacing.md)
+        )
         PrimaryButton(
             text = stringResource(R.string.feature_lock_commit_start, readableDuration(state.commitmentChoice)),
             onClick = { onEvent(LockEvent.ConfirmCommitment(true)) }

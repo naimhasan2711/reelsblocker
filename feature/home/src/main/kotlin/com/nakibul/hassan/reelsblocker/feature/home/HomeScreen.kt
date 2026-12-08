@@ -63,6 +63,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalReelsWin
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ProgressRing
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsChip
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsChipGrid
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSegmented
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSizes
@@ -98,7 +99,6 @@ import java.time.Duration
 import kotlinx.coroutines.delay
 
 private val DELAY_PRESETS = listOf(0, 5, 15, 30, 60, 120)
-private const val DELAY_COLUMNS = 3
 
 /** Home screen (F1, F2, F6, F17): health, status hero with the master switch, and mode settings. */
 @Composable
@@ -620,24 +620,7 @@ private fun DelayPicker(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        // An even grid (three per row, equal widths, a gap between rows) instead of a ragged wrap.
-        Column(
-            modifier = Modifier.selectableGroup(),
-            verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)
-        ) {
-            DELAY_PRESETS.chunked(DELAY_COLUMNS).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)) {
-                    row.forEach { minutes ->
-                        ReelsChip(
-                            label = delayLabel(minutes),
-                            selected = selected == minutes,
-                            onClick = { onSelect(minutes) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-        }
+        ReelsChipGrid(options = DELAY_PRESETS, selected = selected, label = { delayLabel(it) }, onSelect = onSelect)
     }
 }
 

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -167,6 +168,40 @@ fun ReelsChip(
             style = MaterialTheme.typography.labelLarge,
             color = if (selected) colors.onPrimary else colors.onSurface
         )
+    }
+}
+
+/**
+ * Choice chips in an even grid: [columns] per row, equal widths, the same gap across and down. Use it
+ * instead of a wrapping row, which leaves rows ragged and touching.
+ */
+@Composable
+fun <T> ReelsChipGrid(
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    columns: Int = CHIP_GRID_COLUMNS
+) {
+    Column(
+        modifier = modifier.fillMaxWidth().selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)
+    ) {
+        options.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)) {
+                row.forEach { option ->
+                    ReelsChip(
+                        label = label(option),
+                        selected = selected == option,
+                        onClick = { onSelect(option) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                // A short last row keeps the same cell width.
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
     }
 }
 
@@ -372,6 +407,7 @@ private const val PRIMARY_BUTTON_HEIGHT = 56
 private const val PRIMARY_GLASS = 0.88f
 private const val DISABLED_ALPHA = 0.38f
 private const val CHIP_HEIGHT = 40
+private const val CHIP_GRID_COLUMNS = 3
 private const val SELECTED_CHIP_GLASS = 0.85f
 private const val SEGMENT_HEIGHT = 48
 private const val SEGMENT_INSET = 4
