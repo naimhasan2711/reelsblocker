@@ -418,6 +418,7 @@ private fun heroVisual(
                     when (platform) {
                         ShortsPlatform.YouTube -> R.string.feature_home_hero_all_youtube
                         ShortsPlatform.Instagram -> R.string.feature_home_hero_all_instagram
+                        ShortsPlatform.Facebook -> R.string.feature_home_hero_all_facebook
                         null -> R.string.feature_home_hero_all_both
                     }
                 )
@@ -660,6 +661,7 @@ private fun appName(platform: ShortsPlatform): String =
         when (platform) {
             ShortsPlatform.YouTube -> R.string.feature_home_tab_youtube
             ShortsPlatform.Instagram -> R.string.feature_home_tab_instagram
+            ShortsPlatform.Facebook -> R.string.feature_home_tab_facebook
         }
     )
 
@@ -681,6 +683,7 @@ private fun statusText(
                 when (platform) {
                     ShortsPlatform.YouTube -> R.string.feature_home_status_all_youtube
                     ShortsPlatform.Instagram -> R.string.feature_home_status_all_instagram
+                    ShortsPlatform.Facebook -> R.string.feature_home_status_all_facebook
                     null -> R.string.feature_home_status_all_both
                 }
             )
@@ -713,21 +716,24 @@ private fun AppCard(
     val platforms = state.policy.platforms
     val checked = platform in platforms
     val last = checked && platforms.size == 1
-    val youtube = platform == ShortsPlatform.YouTube
     val live = checked && state.policy.enabled && state.health.isHealthy
-    val subtitle =
-        when {
-            live -> statusText(state.states.of(platform), platform)
-            youtube -> stringResource(R.string.feature_home_app_youtube_desc)
-            else -> stringResource(R.string.feature_home_app_instagram_desc)
+    val (title, description, icon) =
+        when (platform) {
+            ShortsPlatform.YouTube ->
+                Triple(R.string.feature_home_app_youtube, R.string.feature_home_app_youtube_desc, ReelsIcons.PlayVideo)
+
+            ShortsPlatform.Instagram ->
+                Triple(R.string.feature_home_app_instagram, R.string.feature_home_app_instagram_desc, ReelsIcons.Camera)
+
+            ShortsPlatform.Facebook ->
+                Triple(R.string.feature_home_app_facebook, R.string.feature_home_app_facebook_desc, ReelsIcons.Movie)
         }
+    val subtitle = if (live) statusText(state.states.of(platform), platform) else stringResource(description)
     ReelsCard {
         SwitchRow(
-            title = stringResource(
-                if (youtube) R.string.feature_home_app_youtube else R.string.feature_home_app_instagram
-            ),
+            title = stringResource(title),
             subtitle = subtitle,
-            icon = if (youtube) ReelsIcons.PlayVideo else ReelsIcons.Camera,
+            icon = icon,
             checked = checked,
             enabled = !last,
             onCheckedChange = { onEvent(HomeEvent.SetPlatform(platform, it)) }
@@ -796,7 +802,7 @@ private fun ModePicker(
                 onDecrease = { onEvent(HomeEvent.ChangeLimit(-1, platform)) },
                 onIncrease = { onEvent(HomeEvent.ChangeLimit(1, platform)) }
             )
-            // Instagram is never locked as a whole (Reels only), so only YouTube has this choice.
+            // Instagram and Facebook are never locked as a whole (Reels only), so only YouTube has this choice.
             if (platform == ShortsPlatform.YouTube) {
                 SwitchRow(
                     title = stringResource(R.string.feature_home_on_limit_lock_all),

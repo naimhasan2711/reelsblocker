@@ -65,11 +65,14 @@ class MappersTest {
     fun platformChoiceRoundTripsAndDefaultsToBlockingEverything() {
         val youtubeOnly = BlockingPolicy(platforms = setOf(ShortsPlatform.YouTube))
         assertEquals(youtubeOnly.platforms, youtubeOnly.roundTrip().platforms)
-        assertEquals(listOf("Instagram"), youtubeOnly.toStored().excludedPlatforms)
+        assertEquals(listOf("Instagram", "Facebook"), youtubeOnly.toStored().excludedPlatforms)
         // Existing users (nothing stored) and tampered or unknown values block every platform.
         val all = ShortsPlatform.entries.toSet()
         assertEquals(all, StoredPolicy().toModel().platforms)
-        assertEquals(all, StoredPolicy(excludedPlatforms = listOf("YouTube", "Instagram")).toModel().platforms)
+        assertEquals(
+            all,
+            StoredPolicy(excludedPlatforms = listOf("YouTube", "Instagram", "Facebook")).toModel().platforms
+        )
         assertEquals(all, StoredPolicy(excludedPlatforms = listOf("TikTok")).toModel().platforms)
     }
 

@@ -112,6 +112,9 @@ object ReelsIcons {
 
     /** Generic camera glyph for Instagram Reels (no brand logos). */
     @DrawableRes val Camera = R.drawable.ic_reels_camera
+
+    /** Generic film glyph for Facebook Reels (no brand logos). */
+    @DrawableRes val Movie = R.drawable.ic_reels_movie
 }
 
 /** Fixed component sizes, so every screen uses the same proportions. */

@@ -41,6 +41,8 @@ object AppScreenDetector : ShortsDetector {
                 when (signal.kind) {
                     SignalKind.VIEW_ID -> query.hasViewId(viewId)
 
+                    SignalKind.DESCRIPTION -> query.hasDescription(signal.value)
+
                     SignalKind.CONTENT_DESC_CONTAINS ->
                         query
                             .readText(viewId, TextSource.CONTENT_DESC)
@@ -56,7 +58,7 @@ object AppScreenDetector : ShortsDetector {
         val platform = appPlatform(target.packageName)
         return Detection(
             isShort = isShort,
-            // "Lock all of YouTube" never locks Instagram: only its Reels are blocked (ADR-051).
+            // "Lock all of YouTube" never locks Instagram or Facebook: only their Reels are blocked (ADR-051).
             isYouTubeSurface = platform == ShortsPlatform.YouTube,
             platform = platform,
             score = score,
@@ -72,7 +74,12 @@ object AppScreenDetector : ShortsDetector {
         query: ScreenQuery,
         context: DetectionContext
     ): Fingerprint? {
-        val raw = query.readText(fullViewId(target.packageName, rule.viewId), rule.source) ?: return null
+        val raw =
+            rule.descriptionContains?.let(query::findDescription)
+                ?: rule.viewId.takeIf {
+                    it.isNotEmpty()
+                }?.let { query.readText(fullViewId(target.packageName, it), rule.source) }
+                ?: return null
         val material =
             when (rule.transform) {
                 FingerprintTransform.NONE -> raw
@@ -130,7 +137,9 @@ object BrowserUrlDetector : ShortsDetector {
  * fallback from returning, say, a search box with unrelated text.
  */
 internal fun looksLikeShortsSite(text: String): Boolean =
-    text.contains("youtu", ignoreCase = true) || text.contains("instagram", ignoreCase = true)
+    text.contains("youtu", ignoreCase = true) ||
+        text.contains("instagram", ignoreCase = true) ||
+        text.contains("facebook", ignoreCase = true)
 
 /**
  * The URL part of an address-bar text. Chrome 158 appends status text to the field's accessible

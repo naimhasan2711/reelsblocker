@@ -57,6 +57,16 @@ class UiAutomatorScreen private constructor(private val nodes: List<FixtureNode>
         return node.children.firstNotNullOfOrNull { firstValue(it, source, depth + 1) }
     }
 
+    override fun hasDescription(description: String): Boolean =
+        nodes.any { root -> root.flatten().any { it.contentDescription == description } }
+
+    override fun findDescription(text: String): String? =
+        nodes
+            .asSequence()
+            .flatMap { it.flatten() }
+            .map { it.contentDescription }
+            .firstOrNull { it.contains(text, ignoreCase = true) }
+
     private fun FixtureNode.flatten(): List<FixtureNode> = listOf(this) + children.flatMap { it.flatten() }
 
     companion object {

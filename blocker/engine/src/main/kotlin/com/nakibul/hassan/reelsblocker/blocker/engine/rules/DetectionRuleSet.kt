@@ -16,6 +16,8 @@ data class DetectionRuleSet(
     val youtube: SiteUrlRule,
     /** Instagram Reels URLs (ADR-051). Optional so older rule files stay readable. */
     val instagram: SiteUrlRule? = null,
+    /** Facebook Reels URLs (ADR-058). Optional so older rule files stay readable. */
+    val facebook: SiteUrlRule? = null,
     val targets: List<TargetRule>,
     /** Kill switch: detector ids to disable in the field (e.g. "app-screen", "browser-url"). */
     val disabledDetectors: Set<String> = emptySet()
@@ -33,6 +35,19 @@ data class DetectionRuleSet(
     ): Boolean {
         val target = targetFor(packageName) as? AppTarget ?: return false
         return fullViewId != null && target.feedViewIds.any { fullViewId(packageName, it) == fullViewId }
+    }
+
+    /**
+     * True when a scroll from a view of [className] is a swipe in an app whose views have no ids
+     * (Facebook's Reels list, ADR-058). Such scrolls only say "a swipe happened": their indices are
+     * not trusted as positions.
+     */
+    fun isSwipeClass(
+        packageName: String,
+        className: String?
+    ): Boolean {
+        val target = targetFor(packageName) as? AppTarget ?: return false
+        return className != null && className in target.feedScrollClasses
     }
 }
 
@@ -70,6 +85,11 @@ data class AppTarget(
     val fingerprint: FingerprintRule? = null,
     /** Scrolling feed containers whose settled scroll position identifies the current Short. */
     val feedViewIds: List<String> = emptyList(),
+    /**
+     * For apps without view ids (ADR-058): class names whose scroll events are swipes to the next
+     * Short, e.g. Facebook's vertical `RecyclerView` (its tab `ViewPager` is not one).
+     */
+    val feedScrollClasses: List<String> = emptyList(),
     override val enabled: Boolean = true,
     override val detector: String = APP_SCREEN_DETECTOR_ID
 ) : TargetRule
@@ -89,7 +109,10 @@ data class BrowserTarget(
 @Serializable
 data class Signal(
     val kind: SignalKind,
-    /** View ID; short ids ("reel_recycler") are expanded to "<package>:id/reel_recycler". */
+    /**
+     * View ID; short ids ("reel_recycler") are expanded to "<package>:id/reel_recycler". For
+     * [SignalKind.DESCRIPTION], the exact accessibility description to look for instead.
+     */
     val value: String,
     val weight: Double,
     /** For [SignalKind.CONTENT_DESC_CONTAINS]: the text to look for (case-insensitive). */
@@ -102,7 +125,13 @@ enum class SignalKind {
     VIEW_ID,
 
     /** The node with view ID [Signal.value] (or a close descendant) has a description containing [Signal.contains]. */
-    CONTENT_DESC_CONTAINS
+    CONTENT_DESC_CONTAINS,
+
+    /**
+     * A visible node's accessibility description is exactly [Signal.value]. For apps that strip
+     * their view ids, such as Facebook (ADR-058). Descriptions are in the phone's language.
+     */
+    DESCRIPTION
 }
 
 /**
@@ -112,12 +141,18 @@ enum class SignalKind {
  */
 @Serializable
 data class FingerprintRule(
-    val viewId: String,
+    /** Where to read; empty when [descriptionContains] is used instead. */
+    val viewId: String = "",
     val source: TextSource,
     val transform: FingerprintTransform = FingerprintTransform.NONE,
     /** For [FingerprintTransform.TRAILING_NUMBERS]: how many trailing numbers to keep. */
     val keepLastNumbers: Int = 0,
-    val strength: FingerprintStrength = FingerprintStrength.WEAK
+    val strength: FingerprintStrength = FingerprintStrength.WEAK,
+    /**
+     * For apps without view ids (ADR-058): read the first visible description containing this text,
+     * e.g. Facebook's "View <author>'s reels".
+     */
+    val descriptionContains: String? = null
 )
 
 @Serializable
@@ -137,9 +172,16 @@ enum class FingerprintStrength { STRONG, WEAK }
 /** Instagram's Android apps that APP targets may name (ADR-051). */
 val INSTAGRAM_APP_PACKAGES: Set<String> = setOf("com.instagram.android")
 
-/** The platform an APP target belongs to: Instagram's own app, otherwise a YouTube client. */
+/** Facebook's Android app that APP targets may name (ADR-058). */
+val FACEBOOK_APP_PACKAGES: Set<String> = setOf("com.facebook.katana")
+
+/** The platform an APP target belongs to: Instagram's or Facebook's own app, otherwise a YouTube client. */
 fun appPlatform(packageName: String): ShortsPlatform =
-    if (packageName in INSTAGRAM_APP_PACKAGES) ShortsPlatform.Instagram else ShortsPlatform.YouTube
+    when (packageName) {
+        in INSTAGRAM_APP_PACKAGES -> ShortsPlatform.Instagram
+        in FACEBOOK_APP_PACKAGES -> ShortsPlatform.Facebook
+        else -> ShortsPlatform.YouTube
+    }
 
 const val APP_SCREEN_DETECTOR_ID = "app-screen"
 const val BROWSER_URL_DETECTOR_ID = "browser-url"

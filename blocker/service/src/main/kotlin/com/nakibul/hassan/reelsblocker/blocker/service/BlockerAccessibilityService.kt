@@ -117,7 +117,9 @@ class BlockerAccessibilityService :
             null
         }
         val delay = (SystemClock.uptimeMillis() - event.eventTime).coerceAtLeast(0)
-        controller.onEvent(RawEvent(packageName, kind, scroll, delay) { event.source?.let(::viewIdOf) })
+        controller.onEvent(
+            RawEvent(packageName, kind, scroll, delay, { event.source?.let(::viewIdOf) }, event.className?.toString())
+        )
     }
 
     override fun onInterrupt() = Unit

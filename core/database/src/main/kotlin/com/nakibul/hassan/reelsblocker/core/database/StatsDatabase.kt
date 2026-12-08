@@ -27,7 +27,11 @@ data class DailyStatsEntity(
     /** Instagram's part of the counts above (ADR-051), added in schema version 2. */
     @ColumnInfo(defaultValue = "0") val instagramWatched: Int = 0,
     @ColumnInfo(defaultValue = "0") val instagramWatchTimeMillis: Long = 0,
-    @ColumnInfo(defaultValue = "0") val instagramBlocked: Int = 0
+    @ColumnInfo(defaultValue = "0") val instagramBlocked: Int = 0,
+    /** Facebook's part (ADR-058), added in schema version 3. */
+    @ColumnInfo(defaultValue = "0") val facebookWatched: Int = 0,
+    @ColumnInfo(defaultValue = "0") val facebookWatchTimeMillis: Long = 0,
+    @ColumnInfo(defaultValue = "0") val facebookBlocked: Int = 0
 )
 
 @Dao
@@ -56,7 +60,10 @@ interface DailyStatsDao {
                 locks = day.locks + delta.locks,
                 instagramWatched = day.instagramWatched + delta.instagramWatched,
                 instagramWatchTimeMillis = day.instagramWatchTimeMillis + delta.instagramWatchTimeMillis,
-                instagramBlocked = day.instagramBlocked + delta.instagramBlocked
+                instagramBlocked = day.instagramBlocked + delta.instagramBlocked,
+                facebookWatched = day.facebookWatched + delta.facebookWatched,
+                facebookWatchTimeMillis = day.facebookWatchTimeMillis + delta.facebookWatchTimeMillis,
+                facebookBlocked = day.facebookBlocked + delta.facebookBlocked
             )
         )
     }
@@ -64,9 +71,9 @@ interface DailyStatsDao {
 
 @Database(
     entities = [DailyStatsEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)]
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)]
 )
 abstract class StatsDatabase : RoomDatabase() {
     abstract fun dailyStats(): DailyStatsDao

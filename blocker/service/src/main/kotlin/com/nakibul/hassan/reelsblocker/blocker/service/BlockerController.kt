@@ -70,7 +70,9 @@ class RawEvent(
     val scroll: ScrollInfo? = null,
     /** Time between the system creating the event and our service receiving it. */
     val deliveryDelayMillis: Long = 0,
-    val sourceViewId: () -> String? = { null }
+    val sourceViewId: () -> String? = { null },
+    /** Class of the view that scrolled, for apps without view ids (ADR-058). */
+    val className: String? = null
 )
 
 /**
@@ -200,8 +202,14 @@ constructor(
         }
 
     /** The scroll info, only when the scroll came from a Shorts feed container; reads the source id lazily. */
-    private fun feedScroll(event: RawEvent): ScrollInfo? =
-        event.scroll?.takeIf { ruleSet.isFeedContainer(event.packageName, event.sourceViewId()) }
+    private fun feedScroll(event: RawEvent): ScrollInfo? {
+        val scroll = event.scroll ?: return null
+        return when {
+            ruleSet.isSwipeClass(event.packageName, event.className) -> SWIPE_ONLY
+            ruleSet.isFeedContainer(event.packageName, event.sourceViewId()) -> scroll
+            else -> null
+        }
+    }
 
     fun stop() {
         scope?.cancel()
@@ -275,8 +283,7 @@ constructor(
         val last = lastBlockAt[packageName]
         lastBlockAt[packageName] = now
         if (last == null || now.minus(last) > EPISODE_WINDOW) {
-            val instagram = if (platform == ShortsPlatform.Instagram) PlatformShare(blocked = 1) else PlatformShare()
-            blockedStats.trySend(StatsDelta(shortsBlocked = 1, instagram = instagram))
+            blockedStats.trySend(withShare(StatsDelta(shortsBlocked = 1), platform))
         }
     }
 
@@ -292,8 +299,20 @@ constructor(
                 is UsageEvent.WatchTime -> StatsDelta(watchTime = event.duration, locks = locks)
                 UsageEvent.UnseenShortAtLimit -> StatsDelta(locks = locks)
             }
-        if (platform != ShortsPlatform.Instagram) return delta
-        return delta.copy(instagram = PlatformShare(delta.shortsWatched, delta.watchTime, delta.shortsBlocked))
+        return withShare(delta, platform)
+    }
+
+    /** Records the Instagram or Facebook part of [delta]; YouTube is the rest of the totals. */
+    private fun withShare(
+        delta: StatsDelta,
+        platform: ShortsPlatform?
+    ): StatsDelta {
+        val share = PlatformShare(delta.shortsWatched, delta.watchTime, delta.shortsBlocked)
+        return when (platform) {
+            ShortsPlatform.Instagram -> delta.copy(instagram = share)
+            ShortsPlatform.Facebook -> delta.copy(facebook = share)
+            ShortsPlatform.YouTube, null -> delta
+        }
     }
 
     private fun scheduleRecheck(
@@ -331,3 +350,6 @@ constructor(
         val CHECKPOINT_INTERVAL: Duration = Duration.ofMinutes(15)
     }
 }
+
+/** A swipe whose indices aren't positions (Facebook, ADR-058): never "settled", so only the swipe counts. */
+private val SWIPE_ONLY = ScrollInfo(fromIndex = -1, toIndex = -1, itemCount = -1)

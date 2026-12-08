@@ -24,20 +24,29 @@ data class UsageCounter(
      * Instagram's own count, time and lock (ADR-053). The fields above are YouTube's; the period and
      * the emergency-unlock budget are shared.
      */
-    val instagram: PlatformUsage = PlatformUsage()
+    val instagram: PlatformUsage = PlatformUsage(),
+    /** Facebook's own count, time and lock (ADR-058). */
+    val facebook: PlatformUsage = PlatformUsage()
 ) {
+    /** Instagram's or Facebook's usage; YouTube's lives in the top-level fields. */
+    private fun usageOf(platform: ShortsPlatform): PlatformUsage =
+        if (platform == ShortsPlatform.Facebook) facebook else instagram
+
     /** One app's view: count, time and lock are that app's, the rest is shared. */
     fun forPlatform(platform: ShortsPlatform): UsageCounter =
         when (platform) {
-            ShortsPlatform.YouTube -> copy(instagram = PlatformUsage())
+            ShortsPlatform.YouTube -> copy(instagram = PlatformUsage(), facebook = PlatformUsage())
 
-            ShortsPlatform.Instagram ->
+            ShortsPlatform.Instagram, ShortsPlatform.Facebook -> {
+                val usage = usageOf(platform)
                 copy(
-                    shortsCount = instagram.shortsCount,
-                    watchTime = instagram.watchTime,
-                    lock = instagram.lock,
-                    instagram = PlatformUsage()
+                    shortsCount = usage.shortsCount,
+                    watchTime = usage.watchTime,
+                    lock = usage.lock,
+                    instagram = PlatformUsage(),
+                    facebook = PlatformUsage()
                 )
+            }
         }
 
     /** Writes back a view produced by [forPlatform] (after the domain changed it). */
@@ -46,15 +55,18 @@ data class UsageCounter(
         view: UsageCounter
     ): UsageCounter =
         when (platform) {
-            ShortsPlatform.YouTube -> view.copy(instagram = instagram)
+            ShortsPlatform.YouTube -> view.copy(instagram = instagram, facebook = facebook)
 
-            ShortsPlatform.Instagram ->
+            ShortsPlatform.Instagram, ShortsPlatform.Facebook -> {
+                val usage = PlatformUsage(view.shortsCount, view.watchTime, view.lock)
                 copy(
                     period = view.period,
                     periodEnds = view.periodEnds,
                     emergencyUnlocks = view.emergencyUnlocks,
-                    instagram = PlatformUsage(view.shortsCount, view.watchTime, view.lock)
+                    instagram = if (platform == ShortsPlatform.Instagram) usage else instagram,
+                    facebook = if (platform == ShortsPlatform.Facebook) usage else facebook
                 )
+            }
         }
 }
 

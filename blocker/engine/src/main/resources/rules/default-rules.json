@@ -1,6 +1,6 @@
 {
-  "version": 3,
-  "minAppVersion": 2000,
+  "version": 4,
+  "minAppVersion": 3000,
   "youtube": {
     "hostSuffixes": ["youtube.com", "youtube-nocookie.com"],
     "shortsPathPrefixes": ["/shorts/", "/shorts"],
@@ -8,6 +8,10 @@
   },
   "instagram": {
     "hostSuffixes": ["instagram.com"],
+    "shortsPathPrefixes": ["/reel/", "/reels/"]
+  },
+  "facebook": {
+    "hostSuffixes": ["facebook.com"],
     "shortsPathPrefixes": ["/reel/", "/reels/"]
   },
   "targets": [
@@ -47,6 +51,21 @@
         "strength": "WEAK"
       },
       "feedViewIds": ["clips_viewer_view_pager"]
+    },
+    {
+      "type": "APP",
+      "package": "com.facebook.katana",
+      "signals": [
+        { "kind": "DESCRIPTION", "value": "Reel", "weight": 1.0 },
+        { "kind": "DESCRIPTION", "value": "Tap to show video controls", "weight": 0.3 }
+      ],
+      "threshold": 0.8,
+      "fingerprint": {
+        "descriptionContains": "'s reels",
+        "source": "CONTENT_DESC",
+        "strength": "WEAK"
+      },
+      "feedScrollClasses": ["androidx.recyclerview.widget.RecyclerView"]
     },
     { "type": "BROWSER", "package": "com.android.chrome", "urlBarIds": ["url_bar"] },
     { "type": "BROWSER", "package": "com.brave.browser", "urlBarIds": ["url_bar"] },

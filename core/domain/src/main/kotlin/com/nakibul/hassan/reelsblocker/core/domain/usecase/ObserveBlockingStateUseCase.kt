@@ -48,8 +48,11 @@ constructor(
                 while (true) {
                     val youtube = calculator.evaluate(policy, counter, ShortsPlatform.YouTube)
                     val instagram = calculator.evaluate(policy, counter, ShortsPlatform.Instagram)
-                    emit(BlockingStates(youtube.state, instagram.state))
-                    val wait = listOfNotNull(youtube.recheckIn, instagram.recheckIn).minOrNull() ?: awaitCancellation()
+                    val facebook = calculator.evaluate(policy, counter, ShortsPlatform.Facebook)
+                    emit(BlockingStates(youtube.state, instagram.state, facebook.state))
+                    val wait =
+                        listOfNotNull(youtube.recheckIn, instagram.recheckIn, facebook.recheckIn).minOrNull()
+                            ?: awaitCancellation()
                     delay(wait.coerceIn(MIN_RECHECK, MAX_RECHECK).toMillis())
                 }
             }.distinctUntilChanged()

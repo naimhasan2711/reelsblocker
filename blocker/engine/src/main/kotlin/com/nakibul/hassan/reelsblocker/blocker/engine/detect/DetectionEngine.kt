@@ -26,12 +26,13 @@ class DetectionEngine(
     }
 
     companion object {
-        /** YouTube first, then Instagram when the rules define it. */
+        /** YouTube first, then Instagram and Facebook when the rules define them. */
         fun siteMatchers(ruleSet: DetectionRuleSet): SiteMatchers =
             SiteMatchers(
                 listOfNotNull(
                     ShortsUrlMatcher(ruleSet.youtube, ShortsPlatform.YouTube),
-                    ruleSet.instagram?.let { ShortsUrlMatcher(it, ShortsPlatform.Instagram) }
+                    ruleSet.instagram?.let { ShortsUrlMatcher(it, ShortsPlatform.Instagram) },
+                    ruleSet.facebook?.let { ShortsUrlMatcher(it, ShortsPlatform.Facebook) }
                 )
             )
 

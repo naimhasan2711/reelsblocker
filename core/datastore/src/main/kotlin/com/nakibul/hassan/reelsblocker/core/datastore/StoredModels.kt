@@ -74,7 +74,9 @@ data class StoredPolicy(
      */
     @ProtoNumber(7) val excludedPlatforms: List<String> = emptyList(),
     /** Instagram's mode (ADR-053); absent in older stores, which then use [mode] for both. */
-    @ProtoNumber(8) val instagramMode: StoredMode? = null
+    @ProtoNumber(8) val instagramMode: StoredMode? = null,
+    /** Facebook's mode (ADR-058); absent in older stores, which then use [mode]. */
+    @ProtoNumber(9) val facebookMode: StoredMode? = null
 )
 
 @OptIn(ExperimentalSerializationApi::class)
@@ -91,7 +93,11 @@ data class StoredCounter(
     /** Instagram's own usage (ADR-053). */
     @ProtoNumber(8) val instagramShortsCount: Int = 0,
     @ProtoNumber(9) val instagramWatchMillis: Long = 0,
-    @ProtoNumber(10) val instagramLock: StoredDeadline? = null
+    @ProtoNumber(10) val instagramLock: StoredDeadline? = null,
+    /** Facebook's own usage (ADR-058). */
+    @ProtoNumber(11) val facebookShortsCount: Int = 0,
+    @ProtoNumber(12) val facebookWatchMillis: Long = 0,
+    @ProtoNumber(13) val facebookLock: StoredDeadline? = null
 )
 
 /** App preferences (`datastore/prefs.pb`, backed up). */

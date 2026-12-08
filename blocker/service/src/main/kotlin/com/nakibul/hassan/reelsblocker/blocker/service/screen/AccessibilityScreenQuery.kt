@@ -28,6 +28,9 @@ interface NodeView {
 
     fun findByViewId(fullViewId: String): List<NodeView>
 
+    /** Nodes whose text or description contains [text], ignoring case (the platform's own search). */
+    fun findByText(text: String): List<NodeView> = emptyList()
+
     fun release()
 }
 
@@ -40,6 +43,7 @@ interface NodeView {
 class AccessibilityScreenQuery(private val root: NodeView) : ClosableScreenQuery {
     private val obtained = mutableListOf(root)
     private val byId = HashMap<String, List<NodeView>>()
+    private val byText = HashMap<String, List<NodeView>>()
 
     override fun hasViewId(fullViewId: String): Boolean = find(fullViewId).isNotEmpty()
 
@@ -123,10 +127,28 @@ class AccessibilityScreenQuery(private val root: NodeView) : ClosableScreenQuery
         }
     }
 
+    /**
+     * Uses the platform's own text search (no tree walk in our code), then keeps exact matches. For
+     * apps such as Facebook that strip view ids (ADR-058).
+     */
+    override fun hasDescription(description: String): Boolean =
+        findText(description).any { it.contentDescription?.toString() == description }
+
+    override fun findDescription(text: String): String? =
+        findText(text).firstNotNullOfOrNull { node ->
+            node.contentDescription?.toString()?.takeIf { it.contains(text, ignoreCase = true) }
+        }
+
+    private fun findText(text: String): List<NodeView> =
+        byText.getOrPut(text) {
+            root.findByText(text).also(obtained::addAll).filter { it.isVisibleToUser }
+        }
+
     override fun close() {
         obtained.forEach { it.release() }
         obtained.clear()
         byId.clear()
+        byText.clear()
     }
 
     /**
@@ -176,6 +198,9 @@ class AndroidNodeView(private val node: AccessibilityNodeInfo) : NodeView {
 
     override fun findByViewId(fullViewId: String): List<NodeView> =
         node.findAccessibilityNodeInfosByViewId(fullViewId).map(::AndroidNodeView)
+
+    override fun findByText(text: String): List<NodeView> =
+        node.findAccessibilityNodeInfosByText(text).map(::AndroidNodeView)
 
     @Suppress("DEPRECATION")
     override fun release() {

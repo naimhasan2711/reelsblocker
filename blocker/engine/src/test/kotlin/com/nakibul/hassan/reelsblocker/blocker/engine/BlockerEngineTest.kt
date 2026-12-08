@@ -224,4 +224,40 @@ class BlockerEngineTest {
         val again = engine.onEvent(ScreenEvent(chrome, EventKind.WINDOW_CONTENT_CHANGED, now), chromeShort("x"), state)
         assertEquals(listOf(UsageEvent.ShortViewed), again.usageEvents)
     }
+
+    @Test
+    fun `facebook reels count once per swipe and the reel after the limit is closed without reopening`() {
+        val facebook = "com.facebook.katana"
+        val swipe = com.nakibul.hassan.reelsblocker.blocker.engine.screen.ScrollInfo(-1, -1, -1)
+        fun reel(author: String) =
+            FakeScreenQuery(visibleDescriptions = listOf("Reel", "Tap to show video controls", "View $author's reels"))
+        var count = 0
+        fun show(
+            author: String,
+            swiped: Boolean
+        ): EngineOutput {
+            // The swipe itself usually already shows the next Reel; a content change follows.
+            val events =
+                listOfNotNull(
+                    if (swiped) ScreenEvent(facebook, EventKind.VIEW_SCROLLED, now.plusSeconds(4), swipe) else null,
+                    ScreenEvent(facebook, EventKind.WINDOW_CONTENT_CHANGED, now.plusSeconds(5))
+                )
+            now = now.plusSeconds(5)
+            val outputs = events.map { engine.onEvent(it, reel(author), counting(count, limit = 3)) }
+            val usage = outputs.flatMap { it.usageEvents }
+            count += usage.count { it == UsageEvent.ShortViewed }
+            return EngineOutput(decision = outputs.firstNotNullOfOrNull { it.decision }, usageEvents = usage)
+        }
+        assertNull(show("Ann", swiped = false).decision)
+        // A redraw without a swipe is the same Reel.
+        assertNull(show("Ann", swiped = false).decision)
+        assertEquals(1, count)
+        assertNull(show("Bob", swiped = true).decision)
+        assertNull(show("Cy", swiped = true).decision)
+        assertEquals(3, count)
+        // Limit used up: the next Reel is closed while the user stays in the viewer.
+        val atLimit = show("Dee", swiped = true)
+        assertTrue(UsageEvent.UnseenShortAtLimit in atLimit.usageEvents)
+        assertEquals(BlockDecision(BlockAction.Back, BlockReason.LimitReached), atLimit.decision)
+    }
 }

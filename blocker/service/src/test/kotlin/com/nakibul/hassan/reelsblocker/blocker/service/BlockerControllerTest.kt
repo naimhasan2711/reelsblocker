@@ -248,32 +248,39 @@ class BlockerControllerTest {
             }
             val controller = controller()
             controller.start(host)
-            runCurrent()
-            val urls =
+            // Stop even when an assertion fails, or the state loop keeps the test scheduler busy forever.
+            try {
+                runCurrent()
+                // The new page is on screen before time passes: Back worked, so a re-check of the previous
+                // block sees the next page, not the blocked one.
+                fun show(url: String) {
+                    host.screens[chrome] = chromeUrl(url)
+                    pass(1_000)
+                    controller.windowChanged(chrome)
+                    runCurrent()
+                }
                 listOf(
                     "m.youtube.com/shorts/a",
                     "www.instagram.com/reel/b/",
-                    "www.instagram.com/reel/c/",
-                    "m.youtube.com/shorts/d"
-                )
-            urls.forEach { url ->
-                pass(1_000)
-                host.screens[chrome] = chromeUrl(url)
-                controller.windowChanged(chrome)
-                runCurrent()
+                    "www.instagram.com/reel/c/"
+                ).forEach(::show)
+                // Instagram's limit of 1 is used up by "b": "c" is closed and Instagram's Reels are locked.
+                assertEquals(listOf(BlockDecision(BlockAction.Back, BlockReason.LimitReached)), host.performed)
+                // YouTube has its own limit: "d" is not blocked by Instagram's lock.
+                show("m.youtube.com/shorts/d")
+                assertEquals(1, host.performed.size)
+                assertTrue(controller.states.instagram is BlockingState.LockedOut)
+                // YouTube has its own limit of 2: "d" is still allowed.
+                val youtube = controller.states.youtube as BlockingState.Active.Counting
+                assertEquals(2, youtube.count)
+                val counter = assertNotNullAndGet(counters.counter.value)
+                assertEquals(1, counter.instagram.shortsCount)
+                val day = stats.days.values.single()
+                assertEquals(3, day.shortsWatched)
+                assertEquals(1, day.instagram.watched)
+            } finally {
+                controller.stop()
             }
-            // Instagram's limit of 1 is used up by "b": "c" is closed and Instagram's Reels are locked.
-            assertEquals(BlockDecision(BlockAction.Back, BlockReason.LimitReached), host.performed.single())
-            assertTrue(controller.states.instagram is BlockingState.LockedOut)
-            // YouTube has its own limit of 2: "d" is still allowed.
-            val youtube = controller.states.youtube as BlockingState.Active.Counting
-            assertEquals(2, youtube.count)
-            val counter = assertNotNullAndGet(counters.counter.value)
-            assertEquals(1, counter.instagram.shortsCount)
-            val day = stats.days.values.single()
-            assertEquals(3, day.shortsWatched)
-            assertEquals(1, day.instagram.watched)
-            controller.stop()
         }
 
     @Test
@@ -327,6 +334,39 @@ class BlockerControllerTest {
                 RawEvent(youtube, EventKind.VIEW_SCROLLED, ScrollInfo(-1, -1, -1), sourceViewId = {
                     "$youtube:id/reel_player_underlay"
                 })
+            )
+            runCurrent()
+            assertEquals(1, host.opened)
+            controller.stop()
+        }
+
+    @Test
+    fun `facebook swipes are recognised by the scrolling view's class, not its id`() =
+        runTest {
+            policies.update { BlockingPolicy(enabled = true) }
+            val controller = controller()
+            controller.start(host)
+            runCurrent()
+            val facebook = "com.facebook.katana"
+            host.screens[facebook] = Fixture.FacebookReelsTab.screen()
+            // The tab pager scrolling is not a swipe to the next Reel.
+            controller.onEvent(
+                RawEvent(
+                    facebook,
+                    EventKind.VIEW_SCROLLED,
+                    ScrollInfo(1, 1, 5),
+                    className = "androidx.viewpager.widget.ViewPager"
+                )
+            )
+            runCurrent()
+            assertEquals(0, host.opened)
+            controller.onEvent(
+                RawEvent(
+                    facebook,
+                    EventKind.VIEW_SCROLLED,
+                    ScrollInfo(1, 2, 4),
+                    className = "androidx.recyclerview.widget.RecyclerView"
+                )
             )
             runCurrent()
             assertEquals(1, host.opened)

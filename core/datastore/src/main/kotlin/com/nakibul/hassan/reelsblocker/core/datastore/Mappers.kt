@@ -121,6 +121,7 @@ internal fun BlockingPolicy.toStored() =
         activation = activation?.toStored(),
         mode = mode.toStored(),
         instagramMode = instagramMode.toStored(),
+        facebookMode = facebookMode.toStored(),
         dailyResetMinute = dailyResetTime.hour * 60 + dailyResetTime.minute,
         schedules = schedules.map { it.toStored() },
         lock =
@@ -139,6 +140,7 @@ internal fun StoredPolicy.toModel() =
         activation = activation?.toModel(),
         mode = mode.toModel(),
         instagramMode = (instagramMode ?: mode).toModel(),
+        facebookMode = (facebookMode ?: mode).toModel(),
         dailyResetTime = minuteToTime(dailyResetMinute),
         schedules = schedules.mapNotNull { it.toModelOrNull() },
         lock =
@@ -168,7 +170,10 @@ internal fun UsageCounter?.toStored(): StoredCounter =
             emergencyUnlocks = emergencyUnlocks,
             instagramShortsCount = instagram.shortsCount,
             instagramWatchMillis = instagram.watchTime.toMillis(),
-            instagramLock = instagram.lock?.toStored()
+            instagramLock = instagram.lock?.toStored(),
+            facebookShortsCount = facebook.shortsCount,
+            facebookWatchMillis = facebook.watchTime.toMillis(),
+            facebookLock = facebook.lock?.toStored()
         )
     }
 
@@ -188,6 +193,12 @@ internal fun StoredCounter.toModel(): UsageCounter? =
                     shortsCount = instagramShortsCount.coerceAtLeast(0),
                     watchTime = Duration.ofMillis(instagramWatchMillis.coerceAtLeast(0)),
                     lock = instagramLock?.toModel()
+                ),
+            facebook =
+                PlatformUsage(
+                    shortsCount = facebookShortsCount.coerceAtLeast(0),
+                    watchTime = Duration.ofMillis(facebookWatchMillis.coerceAtLeast(0)),
+                    lock = facebookLock?.toModel()
                 )
         )
     }

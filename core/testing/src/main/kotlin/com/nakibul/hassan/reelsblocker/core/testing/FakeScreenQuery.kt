@@ -13,7 +13,9 @@ class FakeScreenQuery(
     /** Compose test tag -> its text, for address bars without a view id (Firefox 160+). */
     var taggedTexts: Map<String, String> = emptyMap(),
     /** HTML element ids present in the page's web view. */
-    var webElementIds: Set<String> = emptySet()
+    var webElementIds: Set<String> = emptySet(),
+    /** Descriptions of visible nodes, for apps without view ids (Facebook). */
+    var visibleDescriptions: List<String> = emptyList()
 ) : ScreenQuery {
     var lookups: Int = 0
         private set
@@ -39,6 +41,16 @@ class FakeScreenQuery(
     override fun hasWebElementId(ids: Set<String>): Boolean {
         lookups++
         return ids.any { it in webElementIds }
+    }
+
+    override fun hasDescription(description: String): Boolean {
+        lookups++
+        return description in visibleDescriptions
+    }
+
+    override fun findDescription(text: String): String? {
+        lookups++
+        return visibleDescriptions.firstOrNull { it.contains(text, ignoreCase = true) }
     }
 
     override fun findEditableText(accept: (String) -> Boolean): String? {

@@ -80,19 +80,23 @@ object RuleSetValidator {
     /** Remote rules can never treat anything but these hosts as Instagram (ADR-051). */
     val ALLOWED_INSTAGRAM_HOSTS = setOf("instagram.com")
 
+    /** Remote rules can never treat anything but these hosts as Facebook (ADR-058). */
+    val ALLOWED_FACEBOOK_HOSTS = setOf("facebook.com")
+
     private const val MAX_TARGETS = 64
     private const val MAX_SIGNALS = 16
     private const val MAX_CONTAINS = 64
     private const val MAX_TRAILING_NUMBERS = 4
     private val packagePattern = Regex("""[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+""")
     private val viewIdPattern = Regex("""[a-zA-Z][a-zA-Z0-9_]*""")
+    private val classPattern = Regex("""[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_$]*)+""")
 
     /** HTML ids and Compose test tags may also contain hyphens and dots. */
     private val tagPattern = Regex("""[a-zA-Z][a-zA-Z0-9_.-]{0,63}""")
 
     /**
      * APP targets must be YouTube clients (a package segment named "youtube", e.g. ReVanced) or
-     * Instagram's own app ([INSTAGRAM_APP_PACKAGES]).
+     * Instagram's or Facebook's own app ([INSTAGRAM_APP_PACKAGES], [FACEBOOK_APP_PACKAGES]).
      */
     private val youtubeClientPattern = Regex("""(^|\.)youtube(\.|$)""")
 
@@ -102,6 +106,7 @@ object RuleSetValidator {
             if (ruleSet.minAppVersion < 1) add("minAppVersion must be >= 1")
             addAll(siteProblems("youtube", ruleSet.youtube, ALLOWED_YOUTUBE_HOSTS))
             ruleSet.instagram?.let { addAll(siteProblems("instagram", it, ALLOWED_INSTAGRAM_HOSTS)) }
+            ruleSet.facebook?.let { addAll(siteProblems("facebook", it, ALLOWED_FACEBOOK_HOSTS)) }
             if (ruleSet.targets.isEmpty()) add("no targets")
             if (ruleSet.targets.size > MAX_TARGETS) add("too many targets")
             val duplicates = ruleSet.targets.groupBy { it.packageName }.filterValues { it.size > 1 }.keys
@@ -137,11 +142,18 @@ object RuleSetValidator {
             when (target) {
                 is AppTarget -> {
                     if (target.detector != APP_SCREEN_DETECTOR_ID) add("$pkg: unknown detector '${target.detector}'")
-                    if (!youtubeClientPattern.containsMatchIn(pkg) && pkg !in INSTAGRAM_APP_PACKAGES) {
-                        add("$pkg: APP targets must be YouTube or Instagram clients")
+                    if (!youtubeClientPattern.containsMatchIn(pkg) &&
+                        pkg !in INSTAGRAM_APP_PACKAGES &&
+                        pkg !in FACEBOOK_APP_PACKAGES
+                    ) {
+                        add("$pkg: APP targets must be YouTube, Instagram or Facebook clients")
                     }
                     addAll(signalProblems(target))
                     target.feedViewIds.filterNot { validViewId(pkg, it) }.forEach { add("$pkg: invalid feed id '$it'") }
+                    if (target.feedScrollClasses.size > MAX_SIGNALS) add("$pkg: too many feedScrollClasses")
+                    target.feedScrollClasses.filterNot {
+                        classPattern.matches(it)
+                    }.forEach { add("$pkg: invalid feed scroll class '$it'") }
                     target.fingerprint?.let { addAll(fingerprintProblems(pkg, it)) }
                 }
 
@@ -166,7 +178,11 @@ object RuleSetValidator {
             if (target.signals.size > MAX_SIGNALS) add("$pkg: too many signals")
             target.signals.forEach { signal ->
                 if (signal.weight <= 0.0 || signal.weight > 1.0) add("$pkg: weight must be in (0, 1]")
-                if (!validViewId(pkg, signal.value)) add("$pkg: invalid view id '${signal.value}'")
+                if (signal.kind == SignalKind.DESCRIPTION) {
+                    if (signal.value.isBlank() || signal.value.length > MAX_CONTAINS) add("$pkg: invalid description")
+                } else if (!validViewId(pkg, signal.value)) {
+                    add("$pkg: invalid view id '${signal.value}'")
+                }
                 if (signal.kind == SignalKind.CONTENT_DESC_CONTAINS) {
                     val needle = signal.contains
                     if (needle.isNullOrBlank() || needle.length > MAX_CONTAINS) add("$pkg: invalid 'contains'")
@@ -181,7 +197,12 @@ object RuleSetValidator {
         rule: FingerprintRule
     ): List<String> =
         buildList {
-            if (!validViewId(pkg, rule.viewId)) add("$pkg: invalid fingerprint view id")
+            val needle = rule.descriptionContains
+            if (needle != null) {
+                if (needle.isBlank() || needle.length > MAX_CONTAINS) add("$pkg: invalid fingerprint description")
+            } else if (!validViewId(pkg, rule.viewId)) {
+                add("$pkg: invalid fingerprint view id")
+            }
             if (rule.transform == FingerprintTransform.TRAILING_NUMBERS &&
                 rule.keepLastNumbers !in 1..MAX_TRAILING_NUMBERS
             ) {

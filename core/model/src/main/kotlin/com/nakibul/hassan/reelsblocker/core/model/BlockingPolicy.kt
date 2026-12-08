@@ -14,6 +14,8 @@ data class BlockingPolicy(
     val mode: BlockMode = BlockMode.BlockAllShorts,
     /** Instagram's mode, set separately from YouTube's (ADR-053). */
     val instagramMode: BlockMode = BlockMode.BlockAllShorts,
+    /** Facebook's mode (ADR-058). */
+    val facebookMode: BlockMode = BlockMode.BlockAllShorts,
     /** Local time at which daily counters reset (F19, default midnight). */
     val dailyResetTime: LocalTime = LocalTime.MIDNIGHT,
     /** Blocking windows (F8). Empty means "always". */
@@ -30,6 +32,7 @@ data class BlockingPolicy(
         when (platform) {
             ShortsPlatform.YouTube -> mode
             ShortsPlatform.Instagram -> instagramMode
+            ShortsPlatform.Facebook -> facebookMode
         }
 
     fun withMode(
@@ -39,6 +42,7 @@ data class BlockingPolicy(
         when (platform) {
             ShortsPlatform.YouTube -> copy(mode = mode)
             ShortsPlatform.Instagram -> copy(instagramMode = mode)
+            ShortsPlatform.Facebook -> copy(facebookMode = mode)
         }
 
     /** This policy as seen by one app: [mode] is that app's mode (ADR-053). */

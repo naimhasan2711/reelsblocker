@@ -16,8 +16,11 @@
     <string name="feature_stats_time">Watch time</string>
     <string name="feature_stats_blocked">Shorts &amp; Reels blocked</string>
     <string name="feature_stats_locks">Limits reached</string>
-    <!-- Per-app split under a total: YouTube first, then Instagram. -->
-    <string name="feature_stats_split">YouTube %1$s\nInstagram %2$s</string>
+    <!-- Per-app split under a total, one line per app: "YouTube 12". -->
+    <string name="feature_stats_split_line">%1$s %2$s</string>
+    <string name="feature_stats_app_youtube">YouTube</string>
+    <string name="feature_stats_app_instagram">Instagram</string>
+    <string name="feature_stats_app_facebook">Facebook</string>
 
     <string name="feature_stats_chart_title">Shorts &amp; Reels watched per day</string>
     <string name="feature_stats_chart_hint">Tap a day to see its number</string>

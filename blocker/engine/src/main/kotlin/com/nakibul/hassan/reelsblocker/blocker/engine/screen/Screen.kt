@@ -60,4 +60,10 @@ interface ScreenQuery {
      * Only element ids are compared; page text is never read (ADR-046).
      */
     fun hasWebElementId(ids: Set<String>): Boolean = false
+
+    /** True when a visible native node's accessibility description is exactly [description] (ADR-058). */
+    fun hasDescription(description: String): Boolean = false
+
+    /** The first visible native node description that contains [text] (ADR-058). */
+    fun findDescription(text: String): String? = null
 }

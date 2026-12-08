@@ -70,7 +70,11 @@ constructor(
             if (decision != ProtectionDecision.Allowed) return Outcome.Failure(decision)
         }
         policies.update { current ->
-            if (platform == null) current.copy(mode = mode, instagramMode = mode) else current.withMode(platform, mode)
+            if (platform == null) {
+                current.copy(mode = mode, instagramMode = mode, facebookMode = mode)
+            } else {
+                current.withMode(platform, mode)
+            }
         }
         return Outcome.Success(Unit)
     }

@@ -417,3 +417,34 @@ and users thought past days were lost. The card now has a Watched | Blocked swit
 picks one it shows Blocked when nothing was watched in the range. The selected-bar header shows the
 full date (30-day bars mostly have no axis label), and axis labels may spill over their empty
 neighbours instead of being clipped to one character.
+
+### ADR-058 — Facebook Reels
+Facebook is a third app next to YouTube and Instagram, with its own card on Home, its own mode,
+count, watch time and lock, and its own line in Stats. **Scope: Reels only**, like Instagram: the feed,
+Stories, Marketplace and Messenger keep working, and Facebook is never locked as a whole.
+**Detection without view ids:** the Facebook app (`com.facebook.katana`, 588 on a vivo, 2026-12-08)
+strips its resource ids ("(name removed)"), so the YouTube/Instagram view-id signals can't work. A new
+signal kind, `DESCRIPTION`, matches a visible node whose accessibility description is *exactly* a
+value. The Reels viewer has a full-screen node described "Reel" (weight 1.0), plus "Tap to show video
+controls" (0.3, not enough alone). Exact matching keeps "Reels, tab 2 of 5", the "Reels" heading and
+"View <author>'s reels" from counting. The service uses the platform's own
+`findAccessibilityNodeInfosByText` and then compares exactly, so no tree walk runs in our code. The
+fingerprint (WEAK) is the description containing "'s reels", i.e. the author; it is read and hashed in
+memory only, like the other fingerprints.
+**Counting swipes (daily limit):** without view ids, Facebook's scroll events could not be tied to the
+Reels list, so every swipe was dropped and a new author looked like a redraw of the same Reel. Only
+the first Reel of each visit counted, and once the limit was reached the next Reel stayed open until
+Facebook was reopened. Device capture (2026-12-08): a swipe to the next Reel scrolls an
+`androidx.recyclerview.widget.RecyclerView` (indices like 1→2, never settled), switching tabs scrolls a
+`ViewPager`. `AppTarget.feedScrollClasses` names the RecyclerView; its scrolls are forwarded as "a swipe
+happened" with their indices dropped, so the weak author fingerprint decides "new Reel". Two Reels in a
+row from the same author still count as one.
+**Known limits:** descriptions are in the phone's language, so the bundled rule only works with an
+English Facebook UI; a rules update can add translations. The home feed was not captured on a device
+yet: a feed Reel opened full screen should match, an inline feed video should not.
+**Browsers:** `facebook.com/reel/ID` and `/reels/` (`ALLOWED_FACEBOOK_HOSTS` = `facebook.com`).
+**Storage:** policy proto field 9 (`facebookMode`, absent = YouTube's mode), counter fields 11–13,
+Room schema 3 (auto-migration adds three `facebook*` columns, default 0). Existing users have
+Facebook switched on after the update, as `excludedPlatforms` lists only what they turned off.
+**Rules:** bundled rules v4 need app 0.3.0 (`minAppVersion` 3000), since older apps don't know
+`DESCRIPTION`. The signed remote rules stay at v3 until they are re-signed.

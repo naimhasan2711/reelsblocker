@@ -171,8 +171,10 @@ class UseCasesTest {
         runTest {
             val youtube = ShortsPlatform.YouTube
             val instagram = ShortsPlatform.Instagram
-            assertEquals(setOf(youtube, instagram), policies.policy.value.platforms)
-            policies.update { it.copy(enabled = true, lock = LockSettings(authRequired = true)) }
+            assertEquals(ShortsPlatform.entries.toSet(), policies.policy.value.platforms)
+            policies.update {
+                it.copy(enabled = true, lock = LockSettings(authRequired = true), platforms = setOf(youtube, instagram))
+            }
             // Relaxing while on needs the PIN.
             val denied = setPlatform(instagram, blocked = false, authenticated = false)
             assertEquals(Outcome.Failure(ProtectionDecision.NeedsAuthentication), denied)

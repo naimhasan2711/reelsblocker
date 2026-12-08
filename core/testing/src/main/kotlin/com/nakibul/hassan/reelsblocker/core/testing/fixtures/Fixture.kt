@@ -51,7 +51,16 @@ enum class Fixture(
     ChromeWatch("chrome_watch", CHROME, "unknown", expectShort = false, expectYouTubeSurface = true),
     ChromeYouTubeHome("chrome_youtube-home", CHROME, "unknown", expectShort = false, expectYouTubeSurface = true),
     BraveShorts("brave_shorts", BRAVE, "unknown", expectShort = true, expectYouTubeSurface = true),
-    BraveWatch("brave_watch", BRAVE, "unknown", expectShort = false, expectYouTubeSurface = true)
+    BraveWatch("brave_watch", BRAVE, "unknown", expectShort = false, expectYouTubeSurface = true),
+
+    /** Facebook's Reels tab, captured 2026-12-08 on the same vivo (ADR-058). */
+    FacebookReelsTab(
+        "facebook-588_reels-tab",
+        FACEBOOK,
+        "588.0.0.42.55",
+        expectShort = true,
+        expectYouTubeSurface = false
+    )
     ;
 
     fun screen(): UiAutomatorScreen = UiAutomatorScreen.fromResource("/fixtures/$fileName.xml")
@@ -61,3 +70,4 @@ private const val YOUTUBE = "com.google.android.youtube"
 private const val YOUTUBE_VERSION = "21.47.483"
 private const val CHROME = "com.android.chrome"
 private const val BRAVE = "com.brave.browser"
+private const val FACEBOOK = "com.facebook.katana"

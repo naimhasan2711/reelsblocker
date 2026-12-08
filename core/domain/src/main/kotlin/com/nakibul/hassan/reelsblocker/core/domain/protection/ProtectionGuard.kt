@@ -60,10 +60,11 @@ constructor(private val clock: TrustedClock) {
         val commitment = commitmentRemaining(policy)
         val youtubeLocked = counter.lock?.let { !clock.isExpired(it) } == true
         val instagramLocked = counter.instagram.lock?.let { !clock.isExpired(it) } == true
+        val facebookLocked = counter.facebook.lock?.let { !clock.isExpired(it) } == true
         return when {
             commitment != null -> Outcome.Failure(EmergencyUnlockDenied.CommitmentActive(commitment))
 
-            !youtubeLocked && !instagramLocked -> Outcome.Failure(EmergencyUnlockDenied.NotLocked)
+            !youtubeLocked && !instagramLocked && !facebookLocked -> Outcome.Failure(EmergencyUnlockDenied.NotLocked)
 
             counter.emergencyUnlocks >= policy.lock.emergencyUnlocksPerPeriod ->
                 Outcome.Failure(EmergencyUnlockDenied.PeriodLimitReached)
@@ -81,7 +82,11 @@ constructor(private val clock: TrustedClock) {
                 } else {
                     counter
                 }
-                val unlocked = if (instagramLocked) youtube.copy(instagram = PlatformUsage()) else youtube
+                val unlocked =
+                    youtube.copy(
+                        instagram = if (instagramLocked) PlatformUsage() else youtube.instagram,
+                        facebook = if (facebookLocked) PlatformUsage() else youtube.facebook
+                    )
                 Outcome.Success(unlocked.copy(emergencyUnlocks = counter.emergencyUnlocks + 1))
             }
         }

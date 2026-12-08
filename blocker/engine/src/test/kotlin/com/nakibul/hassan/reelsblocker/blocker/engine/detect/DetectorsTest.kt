@@ -237,4 +237,46 @@ class DetectorsTest {
             FakeScreenQuery(viewIds = setOf("$ig:id/feed_tab", "$ig:id/reels_tray_container", "$ig:id/clips_tab"))
         assertFalse(checkNotNull(AppScreenDetector.detect(instagram, feed, context)).isShort)
     }
+
+    @Test
+    fun `facebook reels are found by their exact screen label, never by a word inside another label`() {
+        val rules = BundledRules.load()
+        val facebook = checkNotNull(rules.targetFor("com.facebook.katana"))
+        val viewer =
+            FakeScreenQuery(
+                visibleDescriptions = listOf("Reel", "Tap to show video controls", "View Example Creator's reels")
+            )
+        val reel = checkNotNull(AppScreenDetector.detect(facebook, viewer, context))
+        assertTrue(reel.isShort)
+        assertFalse(reel.isYouTubeSurface)
+        assertEquals(ShortsPlatform.Facebook, reel.platform)
+        assertNotNull(reel.fingerprint)
+        // Feed, tab bar and a profile's "reels" link: the word appears, the exact label does not.
+        val feed =
+            FakeScreenQuery(
+                visibleDescriptions =
+                    listOf("Reels, tab 2 of 5", "Reels", "View Example Creator's reels", "Tap to show video controls")
+            )
+        assertFalse(checkNotNull(AppScreenDetector.detect(facebook, feed, context)).isShort)
+    }
+
+    @Test
+    fun `facebook reels in a browser are shorts tagged with the facebook platform`() {
+        val browser = BrowserTarget("com.android.chrome", listOf("url_bar"))
+        fun detect(url: String) =
+            checkNotNull(
+                BrowserUrlDetector.detect(
+                    browser,
+                    FakeScreenQuery(texts = mapOf("com.android.chrome:id/url_bar" to url)),
+                    context
+                )
+            )
+        val reel = detect("https://www.facebook.com/reel/1234567890")
+        assertTrue(reel.isShort)
+        assertEquals(ShortsPlatform.Facebook, reel.platform)
+        assertTrue(detect("m.facebook.com/reels/").isShort)
+        assertFalse(detect("facebook.com/").isShort)
+        assertFalse(detect("facebook.com/watch/?v=1").isShort)
+        assertNull(detect("facebook.com.evil.example/reel/1").platform)
+    }
 }

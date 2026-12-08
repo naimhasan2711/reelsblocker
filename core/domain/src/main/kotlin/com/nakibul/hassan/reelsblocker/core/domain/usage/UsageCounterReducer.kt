@@ -43,7 +43,11 @@ constructor(private val clock: TrustedClock) {
             withPeriod.copy(lock = null, shortsCount = 0, watchTime = Duration.ZERO)
         } ?: withPeriod
         val instagramExpired = youtube.instagram.lock?.let(clock::isExpired) == true
-        return if (instagramExpired) youtube.copy(instagram = PlatformUsage()) else youtube
+        val facebookExpired = youtube.facebook.lock?.let(clock::isExpired) == true
+        return youtube.copy(
+            instagram = if (instagramExpired) PlatformUsage() else youtube.instagram,
+            facebook = if (facebookExpired) PlatformUsage() else youtube.facebook
+        )
     }
 
     /** Applies [event], seen on [platform], against that app's mode and usage (ADR-053). */
@@ -145,7 +149,8 @@ constructor(private val clock: TrustedClock) {
             periodEnds = periodDeadline(policy),
             // An active lock survives the rollover; it still ends only by its own trusted deadline.
             lock = counter.lock,
-            instagram = PlatformUsage(lock = counter.instagram.lock)
+            instagram = PlatformUsage(lock = counter.instagram.lock),
+            facebook = PlatformUsage(lock = counter.facebook.lock)
         )
     }
 

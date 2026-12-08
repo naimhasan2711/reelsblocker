@@ -50,7 +50,7 @@ data class HomeUiState(
     /** The app the hero ring is about: a locked app first, then one that is counting. */
     val featured: ShortsPlatform = ShortsPlatform.YouTube,
     /** Each app's own state, shown on its card (ADR-053). */
-    val states: BlockingStates = BlockingStates(state, state),
+    val states: BlockingStates = BlockingStates(state, state, state),
     val policy: BlockingPolicy = BlockingPolicy(),
     val health: ProtectionHealth = ProtectionHealth(),
     val delayMinutes: Int = 0,
@@ -70,12 +70,12 @@ data class HomeUiState(
     /** A child's phone without a PIN: the child could change everything, so Home asks for one. */
     val needsParentPin: Boolean get() = forChild && !policy.lock.authRequired
 
-    /** Null when both apps block everything: the hero then speaks for both. */
+    /** Null when every chosen app blocks everything: the hero then speaks for all of them. */
     val heroApp: ShortsPlatform?
         get() {
-            val both = policy.platforms.size > 1
-            val allBlocked = ShortsPlatform.entries.all { states.of(it) == BlockingState.Active.AllShorts }
-            return if (both && allBlocked) null else featured
+            val several = policy.platforms.size > 1
+            val allBlocked = policy.platforms.all { states.of(it) == BlockingState.Active.AllShorts }
+            return if (several && allBlocked) null else featured
         }
 
     fun modeKind(platform: ShortsPlatform): ModeKind = policy.modeFor(platform).kind()

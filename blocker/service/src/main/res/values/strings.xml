@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="blocker_service_label">Reels Blocker</string>
-    <string name="blocker_service_summary">Blocks or limits YouTube Shorts and Instagram Reels</string>
-    <string name="blocker_service_description">Reels Blocker checks which screen the YouTube and Instagram apps are showing (by their internal screen IDs) and the address bar of supported browsers, so it can tell a Short or Reel apart from a normal video or post. When one should be blocked, it presses Back or Home for you. Everything happens on your phone: nothing you see or type is stored or sent anywhere.</string>
+    <string name="blocker_service_summary">Blocks or limits YouTube Shorts and Instagram and Facebook Reels</string>
+    <string name="blocker_service_description">Reels Blocker checks which screen the YouTube, Instagram and Facebook apps are showing (by their internal screen IDs, or for Facebook its screen labels) and the address bar of supported browsers, so it can tell a Short or Reel apart from a normal video or post. When one should be blocked, it presses Back or Home for you. Everything happens on your phone: nothing you see or type is stored or sent anywhere.</string>
     <string name="blocker_shorts_blocked_toast">Blocked — stay focused</string>
     <string name="blocker_locked_toast">YouTube is locked for now</string>
     <string name="blocker_blocked_title">Nice! You\'ve used your Shorts for now</string>
     <string name="blocker_blocked_title_child">Time for a break</string>
     <string name="blocker_blocked_body_all">YouTube is paused until your lock ends. A good moment for something you enjoy.</string>
-    <string name="blocker_blocked_body_shorts">Shorts and Reels are paused until your lock ends. The rest of YouTube and Instagram still works.</string>
+    <string name="blocker_blocked_body_shorts">Shorts and Reels are paused until your lock ends. The rest of YouTube, Instagram and Facebook still works.</string>
     <string name="blocker_blocked_unlocks_label">Unlocks in</string>
     <string name="blocker_blocked_close">OK, got it</string>
     <string name="blocker_alert_title">Shorts aren\'t being blocked</string>

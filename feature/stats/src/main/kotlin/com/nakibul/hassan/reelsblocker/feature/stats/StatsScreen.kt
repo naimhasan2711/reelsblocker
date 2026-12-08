@@ -199,8 +199,30 @@ private fun StreakCard(days: Int) {
 @Composable
 private fun Totals(summary: StatsSummary) {
     val instagram = summary.instagram
-    // Only once Instagram shows up: a YouTube-only user sees no split.
-    val split = instagram.watched > 0 || instagram.blocked > 0 || !instagram.watchTime.isZero
+    val facebook = summary.facebook
+    // Only once Instagram or Facebook shows up: a YouTube-only user sees no split.
+    val showInstagram = instagram.seen
+    val showFacebook = facebook.seen
+    val split = showInstagram || showFacebook
+
+    @Composable
+    fun <T> splitOf(
+        total: T,
+        part: (PlatformShare) -> T,
+        minus: (T, T) -> T,
+        text: @Composable (T) -> String
+    ): String? {
+        if (!split) return null
+        val lines =
+            buildList {
+                add(R.string.feature_stats_app_youtube to minus(minus(total, part(instagram)), part(facebook)))
+                if (showInstagram) add(R.string.feature_stats_app_instagram to part(instagram))
+                if (showFacebook) add(R.string.feature_stats_app_facebook to part(facebook))
+            }
+        return lines
+            .map { (app, value) -> stringResource(R.string.feature_stats_split_line, stringResource(app), text(value)) }
+            .joinToString("\n")
+    }
     val tiles: List<@Composable (Modifier) -> Unit> =
         listOf(
             {
@@ -209,7 +231,7 @@ private fun Totals(summary: StatsSummary) {
                     stringResource(R.string.feature_stats_watched),
                     ReelsIcons.Counter,
                     it,
-                    detail = if (split) splitText(summary.totalWatched - instagram.watched, instagram.watched) else null
+                    detail = splitOf(summary.totalWatched, { it.watched }, Int::minus) { it.toString() }
                 )
             },
             {
@@ -218,16 +240,7 @@ private fun Totals(summary: StatsSummary) {
                     stringResource(R.string.feature_stats_time),
                     ReelsIcons.Timer,
                     it,
-                    detail =
-                        if (split) {
-                            stringResource(
-                                R.string.feature_stats_split,
-                                watchTimeText(summary.totalWatchTime - instagram.watchTime),
-                                watchTimeText(instagram.watchTime)
-                            )
-                        } else {
-                            null
-                        }
+                    detail = splitOf(summary.totalWatchTime, { it.watchTime }, Duration::minus) { watchTimeText(it) }
                 )
             },
             {
@@ -236,7 +249,7 @@ private fun Totals(summary: StatsSummary) {
                     stringResource(R.string.feature_stats_blocked),
                     ReelsIcons.Block,
                     it,
-                    detail = if (split) splitText(summary.totalBlocked - instagram.blocked, instagram.blocked) else null
+                    detail = splitOf(summary.totalBlocked, { it.blocked }, Int::minus) { it.toString() }
                 )
             },
             {
@@ -259,11 +272,8 @@ private fun Totals(summary: StatsSummary) {
     }
 }
 
-@Composable
-private fun splitText(
-    youtube: Int,
-    instagram: Int
-): String = stringResource(R.string.feature_stats_split, youtube.toString(), instagram.toString())
+/** True once the app has shown up in this range. */
+private val PlatformShare.seen: Boolean get() = watched > 0 || blocked > 0 || !watchTime.isZero
 
 @Composable
 private fun watchTimeText(duration: Duration): String {
