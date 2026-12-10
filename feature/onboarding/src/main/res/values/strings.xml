@@ -42,9 +42,9 @@
     <string name="feature_onboarding_mode_body">You can change this any time.</string>
     <string name="feature_onboarding_mode_all">Block all Shorts &amp; Reels</string>
     <string name="feature_onboarding_mode_all_desc">Every Short and Reel closes as soon as it opens</string>
-    <string name="feature_onboarding_mode_limit">Daily limit</string>
+    <string name="feature_onboarding_mode_limit">Daily count</string>
     <string name="feature_onboarding_mode_limit_desc">10 Shorts or Reels a day, then a break</string>
-    <string name="feature_onboarding_mode_allowance">Time allowance</string>
+    <string name="feature_onboarding_mode_allowance">Daily time</string>
     <string name="feature_onboarding_mode_allowance_desc">15 minutes of Shorts and Reels a day</string>
     <string name="feature_onboarding_start">Start blocking</string>
 </resources>

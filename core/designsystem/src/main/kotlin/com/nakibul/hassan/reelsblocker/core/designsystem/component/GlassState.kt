@@ -170,24 +170,26 @@ fun ProvideGlassAccessibility(content: @Composable () -> Unit) {
 }
 
 /** A soft light in the backdrop: position and radius as fractions of the window. */
-private data class Orb(val x: Float, val y: Float, val radius: Float, val color: Color)
+internal data class Orb(val x: Float, val y: Float, val radius: Float, val color: Color)
 
-private val DARK_ORBS =
+// 30 % dimmer than first drawn: brighter glows left grey and orange text on glass below WCAG AA
+// (GlassContrastTest, ADR-069).
+internal val DARK_ORBS =
     listOf(
-        Orb(0.15f, 0.12f, 0.55f, Color(0xFFFF8A1F).copy(alpha = 0.34f)),
-        Orb(0.95f, 0.45f, 0.5f, Color(0xFFFFB066).copy(alpha = 0.22f)),
-        Orb(0.2f, 0.85f, 0.6f, Color(0xFFB04A00).copy(alpha = 0.32f))
+        Orb(0.15f, 0.12f, 0.55f, Color(0xFFFF8A1F).copy(alpha = 0.24f)),
+        Orb(0.95f, 0.45f, 0.5f, Color(0xFFFFB066).copy(alpha = 0.15f)),
+        Orb(0.2f, 0.85f, 0.6f, Color(0xFFB04A00).copy(alpha = 0.22f))
     )
 
-private val LIGHT_ORBS =
+internal val LIGHT_ORBS =
     listOf(
         Orb(0.15f, 0.12f, 0.55f, Color(0xFFFFB066).copy(alpha = 0.45f)),
         Orb(0.95f, 0.45f, 0.5f, Color(0xFFFFD0A8).copy(alpha = 0.55f)),
         Orb(0.2f, 0.85f, 0.6f, Color(0xFFFF8A1F).copy(alpha = 0.28f))
     )
 
-private const val DARK_TINT = 0.16f
-private const val LIGHT_TINT = 0.45f
+internal const val DARK_TINT = 0.16f
+internal const val LIGHT_TINT = 0.45f
 private const val DOCK_FROST = 18
 private const val ELEMENT_FROST = 22
 private const val FALLBACK_ALPHA = 0.9f

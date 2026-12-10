@@ -111,8 +111,8 @@
     <string name="feature_home_keep_alive_link">Stop this from happening</string>
     <string name="feature_home_strict_label">How strict</string>
     <string name="feature_home_mode_all_short">Block all</string>
-    <string name="feature_home_mode_limit_short">Daily limit</string>
-    <string name="feature_home_mode_allowance_short">Time limit</string>
+    <string name="feature_home_mode_limit_short">Daily count</string>
+    <string name="feature_home_mode_allowance_short">Daily time</string>
     <string name="feature_home_hero_all_both">Shorts &amp; Reels are blocked</string>
     <string name="feature_home_status_all_both">Every Short and Reel is blocked</string>
     <string name="feature_home_status_app">%1$s: %2$s</string>

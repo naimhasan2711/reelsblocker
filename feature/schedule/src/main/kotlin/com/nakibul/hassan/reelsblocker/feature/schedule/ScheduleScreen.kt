@@ -234,9 +234,10 @@ private fun daysText(days: Set<DayOfWeek>): String {
 
         setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY) -> stringResource(R.string.feature_schedule_weekends)
 
-        else -> orderedDays(locale).filter {
-            it in days
-        }.joinToString(", ") { it.getDisplayName(TextStyle.SHORT, locale) }
+        else ->
+            android.icu.text.ListFormatter.getInstance(locale).format(
+                orderedDays(locale).filter { it in days }.map { it.getDisplayName(TextStyle.SHORT, locale) }
+            )
     }
 }
 
@@ -300,7 +301,7 @@ private fun DraftDialog(
                         title = stringResource(R.string.feature_schedule_ends),
                         subtitle =
                             if (draft.end < draft.start) {
-                                formatTime(draft.end) + " · " + stringResource(R.string.feature_schedule_overnight)
+                                stringResource(R.string.feature_schedule_end_overnight, formatTime(draft.end))
                             } else {
                                 formatTime(draft.end)
                             },

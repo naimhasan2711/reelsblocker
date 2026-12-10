@@ -426,7 +426,7 @@ private fun AboutSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                "${stringResource(R.string.feature_settings_version)} ${device.versionName}",
+                stringResource(R.string.feature_settings_version_name, device.versionName),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = ReelsTokens.spacing.sm)

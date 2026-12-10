@@ -12,6 +12,8 @@
     <string name="feature_schedule_starts">Starts</string>
     <string name="feature_schedule_ends">Ends</string>
     <string name="feature_schedule_overnight">Ends the next day</string>
+    <!-- An end time that falls on the next day. %1$s: the time, e.g. "7:00 AM". -->
+    <string name="feature_schedule_end_overnight">%1$s · ends the next day</string>
     <string name="feature_schedule_every_day">Every day</string>
     <string name="feature_schedule_weekdays">Weekdays</string>
     <string name="feature_schedule_weekends">Weekends</string>

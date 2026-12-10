@@ -17,7 +17,9 @@ internal object BrandColors {
     val Ink700 = Color(0xFF2D2D33)
     val Ink600 = Color(0xFF3A3A41)
     val Ink400 = Color(0xFF6E6862)
-    val Ink300 = Color(0xFFA9A39D)
+
+    // Secondary text on dark glass: light enough that it stays AA over the glow (ADR-069).
+    val Ink200 = Color(0xFFCFC9C3)
     val Ink100 = Color(0xFFF1EEEA)
 
     // Paper: warm off-whites for the light theme.
@@ -77,7 +79,8 @@ internal val LightSemanticColors =
         success = Color(0xFF0A7A4B),
         onSuccessContainer = Color(0xFF053520),
         successContainer = Color(0xFFCFF5E1),
-        warning = Color(0xFF7A5C00),
+        // Golden amber rather than olive (0x7A5C00 read as muddy); still AA on the paper background.
+        warning = Color(0xFF8F6500),
         onWarningContainer = Color(0xFF332600),
         warningContainer = Color(0xFFFFF0B8),
         danger = Color(0xFFB3261E),

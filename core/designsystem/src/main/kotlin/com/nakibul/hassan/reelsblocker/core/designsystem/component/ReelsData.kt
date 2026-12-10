@@ -35,15 +35,19 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nakibul.hassan.reelsblocker.core.designsystem.R
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.tabularFigures
 
@@ -110,10 +114,16 @@ fun BarChart(
         }
     }
     val max = bars.maxOfOrNull { it.value }?.takeIf { it > 0f } ?: 1f
+    // Right-to-left: the oldest day is on the right, like the label row below (a Row mirrors by
+    // itself, a Canvas doesn't). Bar index i is drawn, and tapped, at slot `slotOf(i)`.
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val slotOf = { index: Int -> if (rtl) bars.lastIndex - index else index }
+    val spoken =
+        stringResource(R.string.core_designsystem_chart_description, summary, formatList(bars.map { it.description }))
     val focus = selected?.let(bars::getOrNull)
     Column(
         modifier = modifier.semantics {
-            contentDescription = summary + ". " + bars.joinToString(", ") { it.description }
+            contentDescription = spoken
         },
         verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.sm)
     ) {
@@ -133,10 +143,11 @@ fun BarChart(
                             minOf((constraints.maxWidth / CHART_ASPECT).toInt(), CHART_MAX_HEIGHT.dp.roundToPx())
                         val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
                         layout(placeable.width, height) { placeable.place(0, 0) }
-                    }.pointerInput(bars.size) {
+                    }.pointerInput(bars.size, rtl) {
                         detectTapGestures { offset ->
                             if (bars.isNotEmpty()) {
-                                onSelect((offset.x / (size.width / bars.size)).toInt().coerceIn(0, bars.lastIndex))
+                                val slot = (offset.x / (size.width / bars.size)).toInt().coerceIn(0, bars.lastIndex)
+                                onSelect(slotOf(slot))
                             }
                         }
                     }
@@ -147,7 +158,7 @@ fun BarChart(
             val radius = BAR_RADIUS.dp.toPx()
             bars.forEachIndexed { index, bar ->
                 val height = size.height * (bar.value / max) * growth.value
-                val left = index * slot + (slot - barWidth) / 2
+                val left = slotOf(index) * slot + (slot - barWidth) / 2
                 val tint = if (selected == null ||
                     selected == index
                 ) {
@@ -333,3 +344,11 @@ private const val CONFIRM_GLASS = 0.88f
 private const val PAD_COLUMNS = 3
 private const val BACK = "back"
 private const val OK = "ok"
+
+/** "Mon 3, Tue 4 and Wed 5" in the user's language (no hand-joined separators, which don't translate). */
+internal fun formatList(items: List<String>): String =
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+        android.icu.text.ListFormatter.getInstance().format(items)
+    } else {
+        items.joinToString(", ")
+    }

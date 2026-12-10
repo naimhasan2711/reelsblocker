@@ -607,3 +607,20 @@ Five fixes from the December 2026 review:
 - **THREAT_MODEL matches the code.** PINs use PBKDF2-HMAC-SHA256 (120 000 iterations), not
   Argon2id; `secure.pb` / `pin.pb` aren't encrypted at rest; there's no certificate pinning
   (ADR-049), BiometricPrompt, tamper detection or Play Integrity. Those are marked planned.
+
+### ADR-069 — UI polish: readable glass, clearer modes, right-to-left chart
+- **Text on glass is tested.** `GlassContrastTest` rebuilds the ember backdrop exactly as
+  `GlassBackdrop` draws it on a tall phone screen, takes the brightest points under the glass tint,
+  and requires 4.5:1 for body text and 3:1 for the accent. It found dark-theme secondary text at
+  2.6:1 and orange text at 2.8:1 over the glow, so the dark orbs are 30 % dimmer and dark
+  `onSurfaceVariant` is lighter (`Ink200`). The off switch's edge now uses `outline` (3:1 boundary).
+- **Mode names:** "Block all", "Daily count", "Daily time" (were "Daily limit" and "Time limit",
+  which read as the same thing).
+- **Bar chart in right-to-left languages** draws and hit-tests bars in mirrored order, so taps,
+  bars and the (already mirrored) labels line up.
+- **Light warning colour** is golden amber `#8F6500` instead of olive `#7A5C00`, still AA.
+- **No hand-joined text:** lists use ICU `ListFormatter`, and "Version %1$s", the overnight end
+  time and the chart's spoken summary are single translatable strings. No translations are
+  shipped yet: machine translations would be worse than English for a focus app's tone.
+- **Screenshot goldens re-recorded.** Robolectric draws glass as milky white in dark mode, so the
+  README keeps real-device screenshots rather than goldens.

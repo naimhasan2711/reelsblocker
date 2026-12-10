@@ -135,7 +135,7 @@ class OnboardingTest {
             state = state.copy(page = state.pages.indexOf(page))
             compose.onNodeWithText(button).performClick()
         }
-        compose.onNodeWithText("Daily limit").performClick()
+        compose.onNodeWithText("Daily count").performClick()
         state = state.copy(page = state.pages.indexOf(OnboardingPage.Audience))
         compose.onNodeWithText("My child").performClick()
         assertEquals(

@@ -65,7 +65,7 @@ class HomeScreenTest {
         compose.onNodeWithText("Protection is running").assertIsDisplayed()
         compose.onNodeWithText("15 min").performClick()
         compose.onNodeWithText("2 hours").performClick()
-        compose.onAllNodesWithText("Daily limit")[0].performScrollTo().performClick()
+        compose.onAllNodesWithText("Daily count")[0].performScrollTo().performClick()
         assertTrue(HomeEvent.SelectDelay(15) in events)
         assertTrue(HomeEvent.SelectDelay(120) in events)
         assertTrue(HomeEvent.SelectMode(ModeKind.Limit, ShortsPlatform.YouTube) in events)

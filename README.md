@@ -24,7 +24,7 @@ detection rules, so blocking keeps working when YouTube or Instagram changes its
 
 ## Features
 
-- **Three blocking modes:** block every Short and Reel, allow a daily number, or a daily time allowance.
+- **Three blocking modes:** block every Short and Reel, allow a daily number, or a daily time allowance ("Block all", "Daily count", "Daily time").
   YouTube and Instagram each get their own mode and limit (each app has its own card on Home).
 - **Instagram Reels only:** the Reels tab and any Reel you open close; the feed, Stories, DMs and
   profiles keep working.

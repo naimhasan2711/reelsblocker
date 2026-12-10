@@ -89,7 +89,9 @@ fun ReelsSwitch(
         label = "switchProgress"
     )
     val offTrack = colors.onSurface.copy(alpha = OFF_TRACK_ALPHA)
-    val edge = colors.onSurface.copy(alpha = TRACK_EDGE_ALPHA)
+    // The off track's edge is the outline color at full strength: at 14 % onSurface it was about
+    // 1.3:1 on the light theme, too faint to see where the switch is (WCAG 1.4.11 asks for 3:1).
+    val edge = colors.outline
     val accent = colors.primary
     val accentLight = lerp(accent, Color.White, ACCENT_LIGHTEN)
     val gradient = Brush.horizontalGradient(listOf(accent, accentLight))
@@ -338,7 +340,6 @@ private const val THUMB_STRETCH = 0.12f
 private const val THUMB_PRESS_GROW = 0.14f
 private const val SWITCH_GLOW = 10
 private const val OFF_TRACK_ALPHA = 0.16f
-private const val TRACK_EDGE_ALPHA = 0.14f
 private const val ACCENT_LIGHTEN = 0.22f
 private const val GLOW_ALPHA = 0.55f
 private const val DISABLED_ALPHA = 0.4f
