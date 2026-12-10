@@ -5,10 +5,23 @@
     <string name="blocker_service_description">Reels Blocker checks which screen the YouTube, Instagram and Facebook apps are showing (by their internal screen IDs, or for Facebook its screen labels), whether TikTok is open, and the address bar of supported browsers, so it can tell a Short or Reel apart from a normal video or post. When one should be blocked, it presses Back or Home for you. Everything happens on your phone: nothing you see or type is stored or sent anywhere.</string>
     <string name="blocker_shorts_blocked_toast">Blocked — stay focused</string>
     <string name="blocker_locked_toast">YouTube is locked for now</string>
-    <string name="blocker_blocked_title">Nice! You\'ve used your Shorts for now</string>
+    <!-- %1$s: what was blocked: "Shorts", "Reels" or "TikTok". -->
+    <string name="blocker_blocked_title">Nice! You\'ve used your %1$s for now</string>
     <string name="blocker_blocked_title_child">Time for a break</string>
-    <string name="blocker_blocked_body_all">YouTube is paused until your lock ends. A good moment for something you enjoy.</string>
-    <string name="blocker_blocked_body_shorts">Shorts and Reels are paused until your lock ends. The rest of YouTube, Instagram and Facebook still works.</string>
+    <!-- %1$s: the app, e.g. "YouTube" or "TikTok". -->
+    <string name="blocker_blocked_body_all">%1$s is paused until your lock ends. A good moment for something you enjoy.</string>
+    <!-- %1$s: "Shorts" or "Reels"; %2$s: the app, e.g. "Instagram". -->
+    <string name="blocker_blocked_body_shorts">%1$s are paused until your lock ends. The rest of %2$s still works.</string>
+    <!-- No timed lock: the screen closes by itself. %1$s: the app. -->
+    <string name="blocker_blocked_body_closed_app">%1$s is blocked right now. A good moment for something you enjoy.</string>
+    <!-- No timed lock. %1$s: "Shorts" or "Reels"; %2$s: the app. -->
+    <string name="blocker_blocked_body_closed_shorts">%1$s are blocked right now. The rest of %2$s still works.</string>
+    <string name="blocker_app_youtube">YouTube</string>
+    <string name="blocker_app_instagram">Instagram</string>
+    <string name="blocker_app_facebook">Facebook</string>
+    <string name="blocker_app_tiktok">TikTok</string>
+    <string name="blocker_kind_shorts">Shorts</string>
+    <string name="blocker_kind_reels">Reels</string>
     <string name="blocker_blocked_unlocks_label">Unlocks in</string>
     <string name="blocker_blocked_close">OK, got it</string>
     <string name="blocker_alert_title">Shorts aren\'t being blocked</string>

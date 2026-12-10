@@ -30,6 +30,7 @@ import com.nakibul.hassan.reelsblocker.core.common.dispatchers.ApplicationScope
 import com.nakibul.hassan.reelsblocker.core.domain.repository.PreferencesRepository
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
 import com.nakibul.hassan.reelsblocker.core.model.LimitAction
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import com.nakibul.hassan.reelsblocker.core.model.keepAliveOn
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -157,18 +158,20 @@ class BlockerAccessibilityService :
 
     override fun perform(
         decision: BlockDecision,
-        packageName: String
+        packageName: String,
+        platform: ShortsPlatform?
     ) {
+        val app = platform ?: ShortsPlatform.YouTube
         main.post {
             val focused = rootInActiveWindow?.packageName?.toString() == packageName
             when {
                 // Picture-in-picture: silence it, but never cover the screen the user is actually using.
                 !focused && isInPictureInPicture(packageName) -> pauseMedia()
 
-                decision.action == BlockAction.LockApp -> lockApp(goHome = true)
+                decision.action == BlockAction.LockApp -> lockApp(goHome = true, app)
 
                 // Split screen / freeform: a global BACK would hit the other app (brief §5A.4).
-                !focused -> lockApp(goHome = false)
+                !focused -> lockApp(goHome = false, app)
 
                 decision.action == BlockAction.Back -> performGlobalAction(GLOBAL_ACTION_BACK)
 
@@ -195,17 +198,21 @@ class BlockerAccessibilityService :
      * Pause media, leave YouTube (unless split screen) and show the Blocked screen as an
      * accessibility overlay (brief §5A.3, ADR-010b).
      */
-    private fun lockApp(goHome: Boolean) {
+    private fun lockApp(
+        goHome: Boolean,
+        platform: ShortsPlatform
+    ) {
         pauseMedia()
         if (goHome) performGlobalAction(GLOBAL_ACTION_HOME)
-        overlay.show(::currentLock)
+        overlay.show(platform) { currentLock(platform) }
     }
 
-    private fun currentLock(): LockInfo? =
-        (controller.state as? BlockingState.LockedOut)?.let {
+    /** The closed app's own lock (ADR-053), not YouTube's. */
+    private fun currentLock(platform: ShortsPlatform): LockInfo? =
+        (controller.states.of(platform) as? BlockingState.LockedOut)?.let {
             LockInfo(
                 it.remaining,
-                it.action == LimitAction.LockAllYouTube,
+                platform == ShortsPlatform.YouTube && it.action == LimitAction.LockAllYouTube,
                 forChild = controller.forChild
             )
         }

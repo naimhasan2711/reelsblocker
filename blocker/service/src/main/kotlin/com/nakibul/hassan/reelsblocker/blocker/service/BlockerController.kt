@@ -57,9 +57,11 @@ interface BlockerHost {
     /** The window of [packageName], or null if it isn't on screen. Caller closes it. */
     fun openScreen(packageName: String): ClosableScreenQuery?
 
+    /** [platform] is the app whose screen was detected (null: a browser page of neither site). */
     fun perform(
         decision: BlockDecision,
-        packageName: String
+        packageName: String,
+        platform: ShortsPlatform?
     )
 }
 
@@ -251,7 +253,7 @@ constructor(
     ) {
         val platform = output.detection?.platform
         output.decision?.let {
-            host.perform(it, packageName)
+            host.perform(it, packageName, platform)
             countBlocked(packageName, it, platform)
         }
         output.usageEvents.forEach { event ->

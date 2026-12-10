@@ -41,9 +41,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
@@ -220,7 +223,21 @@ private fun RowScope.DockItem(
         verticalArrangement = Arrangement.Center
     ) {
         Icon(painterResource(item.icon), contentDescription = null, tint = content)
-        Text(stringResource(item.label), style = MaterialTheme.typography.labelSmall, color = content)
+        // The dock has a fixed height (screens pad by it), so its labels stop growing at
+        // MAX_LABEL_FONT_SCALE: at 200% they overflowed the 52 dp item and overlapped. They still
+        // grow up to that point, the icons carry the meaning, and TalkBack reads the full label.
+        val density = LocalDensity.current
+        CompositionLocalProvider(
+            LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(MAX_LABEL_FONT_SCALE))
+        ) {
+            Text(
+                stringResource(item.label),
+                style = MaterialTheme.typography.labelSmall,
+                color = content,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
@@ -232,6 +249,7 @@ private const val DOCK_INNER_PADDING = 6
 private const val DOCK_MAX_WIDTH = 440
 private const val UNSELECTED_ALPHA = 0.78f
 private const val SELECTED_PILL_ALPHA = 0.18f
+private const val MAX_LABEL_FONT_SCALE = 1.3f
 
 @Composable
 private fun ReelsNavigationRail(

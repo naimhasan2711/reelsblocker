@@ -39,6 +39,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.readableWidth
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.tabularFigures
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import java.time.Duration
 import kotlinx.coroutines.delay
 
@@ -46,12 +47,14 @@ import kotlinx.coroutines.delay
  * Blocked screen UI (brief §6.3). Reads [lockInfo] once a second and counts down locally between
  * state updates. Closes when the lock ends, after a short grace period if the lock hasn't been
  * persisted yet (the limit was hit a moment ago). Phase 3 adds the signature animations.
+ * [platform] is the app that was closed: the wording names it (ADR-063).
  */
 @Composable
 fun BlockedOverlayContent(
     lockInfo: () -> LockInfo?,
     onClose: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    platform: ShortsPlatform = ShortsPlatform.YouTube
 ) {
     val provider by rememberUpdatedState(lockInfo)
     val shownAt = remember { SystemClock.elapsedRealtime() }
@@ -77,13 +80,14 @@ fun BlockedOverlayContent(
             delay(TICK_MS)
         }
     }
-    BlockedOverlayLayout(snapshot = snapshot, left = left, onClose = onClose, modifier = modifier)
+    BlockedOverlayLayout(snapshot = snapshot, left = left, platform = platform, onClose = onClose, modifier = modifier)
 }
 
 @Composable
 private fun BlockedOverlayLayout(
     snapshot: LockInfo?,
     left: Duration?,
+    platform: ShortsPlatform,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -118,7 +122,8 @@ private fun BlockedOverlayLayout(
                                 R.string.blocker_blocked_title_child
                             } else {
                                 R.string.blocker_blocked_title
-                            }
+                            },
+                            stringResource(platform.kindRes)
                         ),
                     style = MaterialTheme.typography.headlineSmall,
                     color = colors.onBackground,
@@ -126,16 +131,7 @@ private fun BlockedOverlayLayout(
                     modifier = Modifier.semantics { heading() }
                 )
                 Text(
-                    text =
-                        stringResource(
-                            if (snapshot?.lockAllYouTube !=
-                                false
-                            ) {
-                                R.string.blocker_blocked_body_all
-                            } else {
-                                R.string.blocker_blocked_body_shorts
-                            }
-                        ),
+                    text = bodyText(snapshot, platform),
                     style = MaterialTheme.typography.bodyLarge,
                     color = colors.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -161,6 +157,44 @@ private fun BlockedOverlayLayout(
         }
     }
 }
+
+/**
+ * Names the closed app. TikTok is always closed as a whole; YouTube can lock as a whole too. Without
+ * a timed lock (block-all mode, or the moment before a limit lock is saved) the screen says so.
+ */
+@Composable
+private fun bodyText(
+    lock: LockInfo?,
+    platform: ShortsPlatform
+): String {
+    val app = stringResource(platform.appRes)
+    val kind = stringResource(platform.kindRes)
+    val wholeApp = platform == ShortsPlatform.TikTok || lock?.lockAllYouTube == true
+    return when {
+        lock == null && wholeApp -> stringResource(R.string.blocker_blocked_body_closed_app, app)
+        lock == null -> stringResource(R.string.blocker_blocked_body_closed_shorts, kind, app)
+        wholeApp -> stringResource(R.string.blocker_blocked_body_all, app)
+        else -> stringResource(R.string.blocker_blocked_body_shorts, kind, app)
+    }
+}
+
+private val ShortsPlatform.appRes: Int
+    get() =
+        when (this) {
+            ShortsPlatform.YouTube -> R.string.blocker_app_youtube
+            ShortsPlatform.Instagram -> R.string.blocker_app_instagram
+            ShortsPlatform.Facebook -> R.string.blocker_app_facebook
+            ShortsPlatform.TikTok -> R.string.blocker_app_tiktok
+        }
+
+/** What the app's short videos are called: "Shorts", "Reels", or the app itself for TikTok. */
+private val ShortsPlatform.kindRes: Int
+    get() =
+        when (this) {
+            ShortsPlatform.YouTube -> R.string.blocker_kind_shorts
+            ShortsPlatform.Instagram, ShortsPlatform.Facebook -> R.string.blocker_kind_reels
+            ShortsPlatform.TikTok -> R.string.blocker_app_tiktok
+        }
 
 private const val TICK_MS = 1_000L
 private const val GRACE_MS = 3_000L

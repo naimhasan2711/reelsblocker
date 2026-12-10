@@ -84,7 +84,8 @@ class BlockerControllerTest {
 
         override fun perform(
             decision: BlockDecision,
-            packageName: String
+            packageName: String,
+            platform: com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform?
         ) {
             performed += decision
         }

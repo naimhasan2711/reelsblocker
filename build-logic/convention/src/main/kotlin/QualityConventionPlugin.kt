@@ -96,6 +96,10 @@ class QualityConventionPlugin : Plugin<Project> {
             // Skeleton modules have no tests yet; coverage gates (Kover) catch untested code instead.
             tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
                 failOnNoDiscoveredTests.set(false)
+                // A hung test (a never-idle coroutine loop, a Robolectric deadlock) once ran for two hours.
+                // Now a single JUnit 5 test fails after 2 minutes, and a module's whole test task after 10.
+                systemProperty("junit.jupiter.execution.timeout.default", TEST_TIMEOUT)
+                timeout.set(java.time.Duration.ofMinutes(TEST_TASK_TIMEOUT_MINUTES))
             }
 
             registerModuleGraphCheck()
@@ -127,3 +131,6 @@ class QualityConventionPlugin : Plugin<Project> {
         }
     }
 }
+
+private const val TEST_TIMEOUT = "2 m"
+private const val TEST_TASK_TIMEOUT_MINUTES = 10L

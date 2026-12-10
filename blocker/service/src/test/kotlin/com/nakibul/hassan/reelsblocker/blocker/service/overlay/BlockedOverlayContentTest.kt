@@ -34,10 +34,27 @@ class BlockedOverlayContentTest {
         compose.mainClock.advanceTimeByFrame()
         compose.onNodeWithText("1:23:00").assertIsDisplayed()
         compose.onNodeWithText(
-            "The rest of YouTube, Instagram and Facebook still works",
+            "Shorts are paused until your lock ends. The rest of YouTube still works",
             substring = true
         ).assertIsDisplayed()
         compose.onNodeWithText("OK, got it").performClick()
         assertEquals(1, closed)
+    }
+
+    @Test
+    fun namesTheAppThatWasClosed() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            ReelsTheme {
+                BlockedOverlayContent(
+                    lockInfo = { LockInfo(Duration.ofMinutes(20), lockAllYouTube = false) },
+                    onClose = {},
+                    platform = com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform.Instagram
+                )
+            }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithText("Nice! You've used your Reels for now").assertIsDisplayed()
+        compose.onNodeWithText("The rest of Instagram still works", substring = true).assertIsDisplayed()
     }
 }

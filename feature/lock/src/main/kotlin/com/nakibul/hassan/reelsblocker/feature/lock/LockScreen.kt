@@ -2,10 +2,12 @@ package com.nakibul.hassan.reelsblocker.feature.lock
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
@@ -399,29 +401,42 @@ private fun PinSetupScreen(
             )
         }
     ) { padding ->
-        Column(
-            modifier = Modifier.padding(padding).fillMaxSize().padding(ReelsTokens.spacing.lg),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            PinGlassCard(
-                title =
-                    stringResource(
-                        if (setup.confirming) R.string.feature_lock_setup_confirm else R.string.feature_lock_setup_title
-                    )
+        // Centered when it fits; scrolls when it doesn't (landscape, large text), so the keypad and
+        // its confirm key are always reachable.
+        BoxWithConstraints(Modifier.padding(padding).fillMaxSize()) {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = maxHeight)
+                        .padding(ReelsTokens.spacing.lg),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                PinEntry(
-                    pin = pin,
-                    error = null,
-                    body =
-                        if (setup.mismatch) {
-                            stringResource(R.string.feature_lock_setup_mismatch)
-                        } else {
-                            stringResource(R.string.feature_lock_setup_body)
-                        },
-                    onChange = { pin = it },
-                    onConfirm = { onEvent(LockEvent.PinEntered(pin)) }
-                )
+                PinGlassCard(
+                    title =
+                        stringResource(
+                            if (setup.confirming) {
+                                R.string.feature_lock_setup_confirm
+                            } else {
+                                R.string.feature_lock_setup_title
+                            }
+                        )
+                ) {
+                    PinEntry(
+                        pin = pin,
+                        error = null,
+                        body =
+                            if (setup.mismatch) {
+                                stringResource(R.string.feature_lock_setup_mismatch)
+                            } else {
+                                stringResource(R.string.feature_lock_setup_body)
+                            },
+                        onChange = { pin = it },
+                        onConfirm = { onEvent(LockEvent.PinEntered(pin)) }
+                    )
+                }
             }
         }
     }

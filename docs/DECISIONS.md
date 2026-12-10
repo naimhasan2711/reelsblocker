@@ -511,3 +511,18 @@ Five fixes from the December 2026 review:
    uncapped. Moving the clock while offline and switching automatic time back on could end a lock.
    The cap is now uptime + 12 hours with automatic time on (30 minutes with it off). A phone that was
    really off longer keeps its lock that much longer.
+
+### ADR-063 — Test timeouts, an app-aware Blocked screen, and large-text fixes
+- **Test timeouts.** A hung test once ran for two hours. `QualityConventionPlugin` now sets
+  `junit.jupiter.execution.timeout.default = 2 m` (each JUnit 5 test) and a 10-minute `timeout` on
+  every `Test` task, which also covers the Robolectric/JUnit 4 tests.
+- **The Blocked screen names the closed app.** `BlockerHost.perform` now receives the detected
+  platform. The overlay shows that app's own lock (ADR-053), not YouTube's, and its wording names
+  the app and what its short videos are called ("Reels are paused until your lock ends. The rest of
+  Instagram still works."). Without a timed lock it says the app is blocked right now, instead of
+  falling back to "YouTube is paused".
+- **Dock labels at large text.** The dock keeps its fixed height (screens pad by it), so its labels
+  scale with the system font only up to 130% and stay on one line. Icons carry the meaning and
+  TalkBack reads the full label.
+- **PIN setup scrolls.** The setup card stays centred when it fits and scrolls when it doesn't
+  (landscape, large text), so the confirm key is always reachable.
