@@ -15,7 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,6 +44,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsChipGrid
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSizes
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSnackbarHost
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsTopBar
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.SecondaryButton
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ValueStepper
@@ -102,7 +102,7 @@ fun LockScreen(
                 onBack
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) }
+        snackbarHost = { ReelsSnackbarHost(snackbar) }
     ) { padding ->
         Column(
             modifier =

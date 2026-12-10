@@ -15,7 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,6 +42,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.R as DesignR
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalBottomBarInset
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSnackbarHost
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.SectionHeader
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.SettingsRow
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.StatusBanner
@@ -148,7 +148,7 @@ fun SettingsScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
-        snackbarHost = { SnackbarHost(snackbar) }
+        snackbarHost = { ReelsSnackbarHost(snackbar) }
     ) { padding ->
         Column(
             modifier =

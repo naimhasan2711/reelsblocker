@@ -624,3 +624,11 @@ Five fixes from the December 2026 review:
   shipped yet: machine translations would be worse than English for a focus app's tone.
 - **Screenshot goldens re-recorded.** Robolectric draws glass as milky white in dark mode, so the
   README keeps real-device screenshots rather than goldens.
+
+### ADR-070 — Fixes from the Pixel 4a regression pass
+- **Snackbars clear the dock.** Screens use `ReelsSnackbarHost`, which lifts the snackbar by
+  `LocalBottomBarInset`; a plain `SnackbarHost` sat under the floating glass dock and was half hidden.
+- **Shorts-only limits say why.** When a count or time limit closes a Short with BACK (no Blocked
+  screen), the service shows "Today's Shorts limit is used up"; before, the Short just vanished.
+- **Testing note:** `uiautomator dump` pauses other accessibility services while it runs, so the
+  app briefly reports "Protection is off". Use screenshots when checking blocking on a device.

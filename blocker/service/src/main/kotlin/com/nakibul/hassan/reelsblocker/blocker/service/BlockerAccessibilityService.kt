@@ -188,7 +188,13 @@ class BlockerAccessibilityService :
 
                 decision.action == BlockAction.Home -> performGlobalAction(GLOBAL_ACTION_HOME)
             }
-            if (decision.reason == BlockReason.ShortBlocked) showFeedback()
+            when {
+                decision.reason == BlockReason.ShortBlocked -> showFeedback(R.string.blocker_shorts_blocked_toast)
+
+                // Shorts-only limits close the Short with BACK and no Blocked screen: say why, or
+                // the Short just vanishing looks like a glitch (found on device, ADR-070).
+                decision.action == BlockAction.Back && focused -> showFeedback(R.string.blocker_limit_reached_toast)
+            }
         }
     }
 
@@ -234,11 +240,11 @@ class BlockerAccessibilityService :
         audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE))
     }
 
-    private fun showFeedback() {
+    private fun showFeedback(@androidx.annotation.StringRes message: Int) {
         val now = SystemClock.elapsedRealtime()
         if (now - lastToastAt < TOAST_INTERVAL_MS) return
         lastToastAt = now
-        Toast.makeText(this, R.string.blocker_shorts_blocked_toast, Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
     @Suppress("DEPRECATION")

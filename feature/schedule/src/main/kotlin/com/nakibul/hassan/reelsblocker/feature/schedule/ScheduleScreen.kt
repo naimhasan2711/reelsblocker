@@ -15,7 +15,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +37,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.PrimaryButton
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsChip
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSnackbarHost
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsTopBar
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.SettingsRow
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.SwitchRow
@@ -91,7 +91,7 @@ fun ScheduleScreen(
                 onBack
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) }
+        snackbarHost = { ReelsSnackbarHost(snackbar) }
     ) { padding ->
         Column(
             modifier =

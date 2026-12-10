@@ -4,6 +4,8 @@
     <string name="blocker_service_summary">Blocks or limits YouTube Shorts, Instagram and Facebook Reels, and TikTok</string>
     <string name="blocker_service_description">Reels Blocker checks which screen the YouTube, Instagram and Facebook apps are showing (by their internal screen IDs, or for Facebook its screen labels), whether TikTok is open, and the address bar of supported browsers, so it can tell a Short or Reel apart from a normal video or post. When one should be blocked, it presses Back or Home for you. Everything happens on your phone: nothing you see or type is stored or sent anywhere.</string>
     <string name="blocker_shorts_blocked_toast">Blocked — stay focused</string>
+    <!-- A Short was closed because today's Shorts limit (a count or a time) is used up. -->
+    <string name="blocker_limit_reached_toast">Today\'s Shorts limit is used up</string>
     <string name="blocker_locked_toast">YouTube is locked for now</string>
     <!-- %1$s: what was blocked: "Shorts", "Reels" or "TikTok". -->
     <string name="blocker_blocked_title">Nice! You\'ve used your %1$s for now</string>

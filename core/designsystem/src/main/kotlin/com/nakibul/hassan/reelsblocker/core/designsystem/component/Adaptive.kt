@@ -1,8 +1,12 @@
 package com.nakibul.hassan.reelsblocker.core.designsystem.component
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -46,6 +50,15 @@ val LocalReelsWindow = staticCompositionLocalOf { ReelsWindow() }
 
 /** Space the floating glass navigation bar covers at the bottom of tab screens (0 with a rail). */
 val LocalBottomBarInset = staticCompositionLocalOf { 0.dp }
+
+/**
+ * Snackbars lifted above the floating dock by [LocalBottomBarInset]: a plain SnackbarHost sits at the
+ * bottom of the screen, where the glass dock covers it (found on device, ADR-070).
+ */
+@Composable
+fun ReelsSnackbarHost(state: SnackbarHostState) {
+    SnackbarHost(state, Modifier.padding(bottom = LocalBottomBarInset.current))
+}
 
 /** Caps a single-column screen at a comfortable reading width and centers it on large windows. */
 fun Modifier.readableWidth(): Modifier =
