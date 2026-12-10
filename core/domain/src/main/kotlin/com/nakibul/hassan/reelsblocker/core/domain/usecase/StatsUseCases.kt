@@ -35,13 +35,21 @@ constructor(
         val today = Periods.periodOf(time.now(), time.zone(), policies.policy.first().dailyResetTime)
         stats.add(today, delta)
         if (prunedFor != today) {
-            stats.deleteBefore(today.minusDays(RETENTION_DAYS))
+            // Moving the clock a year ahead used to delete all history at once. Each pruning now
+            // drops at most MAX_PRUNE_DAYS of the oldest days, so a temporary jump costs little and a
+            // real long gap still catches up over a few days (ADR-064).
+            val cutoff = today.minusDays(RETENTION_DAYS)
+            val oldest = stats.oldestDate()
+            if (oldest != null && oldest < cutoff) {
+                stats.deleteBefore(minOf(cutoff, oldest.plusDays(MAX_PRUNE_DAYS)))
+            }
             prunedFor = today
         }
     }
 
     companion object {
         const val RETENTION_DAYS = 90L
+        const val MAX_PRUNE_DAYS = 7L
     }
 }
 

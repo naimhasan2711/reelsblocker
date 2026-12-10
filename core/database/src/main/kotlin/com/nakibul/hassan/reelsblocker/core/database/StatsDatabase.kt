@@ -52,6 +52,9 @@ interface DailyStatsDao {
     @Query("DELETE FROM daily_stats WHERE date < :date")
     suspend fun deleteBefore(date: String)
 
+    @Query("SELECT MIN(date) FROM daily_stats")
+    suspend fun oldestDate(): String?
+
     /** Read-add-write in one transaction (SQLite UPSERT needs API 30; minSdk is 26). */
     @Transaction
     suspend fun add(delta: DailyStatsEntity) {

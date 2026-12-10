@@ -24,6 +24,11 @@ data class EngineOutput(
     val decision: BlockDecision? = null,
     /** Persist these through `RecordUsageEventUseCase`, in order. */
     val usageEvents: List<UsageEvent> = emptyList(),
+    /**
+     * The app each of [usageEvents] belongs to, by index. Watch time flushed when leaving one app
+     * for another belongs to the app that was left, not to [detection]'s.
+     */
+    val usagePlatforms: List<ShortsPlatform?> = emptyList(),
     val health: List<HealthEvent> = emptyList(),
     /** Ask again (with [com.nakibul.hassan.reelsblocker.blocker.engine.screen.EventKind.RECHECK]) after this long. */
     val recheckIn: Duration? = null,
@@ -82,28 +87,40 @@ class BlockerEngine(
         // A browser page that is neither site has no platform; YouTube's state then only ends episodes.
         val state = states.of(result.platform ?: ShortsPlatform.YouTube)
 
-        val usage = translate(track(event, result, state), state, event.packageName)
+        val usage = translate(track(event, result, state), states, result.platform, event.packageName)
         val decided = decider.decide(state, event.packageName, result, usage.limitTriggered, event.at)
         val dwell = minWatch(state)?.let { tracker.nextCheckIn(event.at, it) }
+        // A Short that plays without touching the screen sends no events; re-check while on Shorts
+        // in allowance mode so all of its time counts, not only the moments the screen changed.
+        val watchTick = WATCH_TICK.takeIf { state is BlockingState.Active.Allowance && result.isShort }
         return EngineOutput(
             decision = decided.decision,
             usageEvents = usage.events,
+            usagePlatforms = usage.platforms,
             health = usage.health + listOfNotNull(decided.health),
-            recheckIn = listOfNotNull(decided.recheckIn, dwell).minOrNull(),
+            recheckIn = listOfNotNull(decided.recheckIn, dwell, watchTick).minOrNull(),
             detection = result
         )
     }
 
-    private class Translation(val events: List<UsageEvent>, val health: List<HealthEvent>, val limitTriggered: Boolean)
+    private class Translation(
+        val events: List<UsageEvent>,
+        val platforms: List<ShortsPlatform?>,
+        val health: List<HealthEvent>,
+        val limitTriggered: Boolean
+    )
 
     /** Maps tracker facts to domain usage events for the current mode. */
     private fun translate(
         trackerEvents: List<TrackerEvent>,
-        state: BlockingState,
+        states: BlockingStates,
+        platform: ShortsPlatform?,
         packageName: String
     ): Translation {
+        val state = states.of(platform ?: ShortsPlatform.YouTube)
         val counting = state as? BlockingState.Active.Counting
         val usage = mutableListOf<UsageEvent>()
+        val platforms = mutableListOf<ShortsPlatform?>()
         val health = mutableListOf<HealthEvent>()
         var limitTriggered = false
         for (trackerEvent in trackerEvents) {
@@ -112,22 +129,30 @@ class BlockerEngine(
                 TrackerEvent.ShortViewed ->
                     if (!limitTriggered) {
                         usage += UsageEvent.ShortViewed
+                        platforms += platform
                         limitTriggered = counting?.lockOnNextCount == true
                     }
 
                 TrackerEvent.UnseenShortShown ->
                     if (counting?.lockOnNextShort == true) {
                         usage += UsageEvent.UnseenShortAtLimit
+                        platforms += platform
                         limitTriggered = true
                     }
 
-                is TrackerEvent.WatchTime ->
-                    if (state is BlockingState.Active.Allowance) usage += UsageEvent.WatchTime(trackerEvent.duration)
+                // Charged to the app it was spent in, under that app's own allowance (ADR-053).
+                is TrackerEvent.WatchTime -> {
+                    val spentOn = trackerEvent.platform ?: platform
+                    if (states.of(spentOn ?: ShortsPlatform.YouTube) is BlockingState.Active.Allowance) {
+                        usage += UsageEvent.WatchTime(trackerEvent.duration)
+                        platforms += spentOn
+                    }
+                }
 
                 TrackerEvent.FingerprintUnavailable -> health += HealthEvent.FingerprintUnavailable(packageName)
             }
         }
-        return Translation(usage, health, limitTriggered)
+        return Translation(usage, platforms, health, limitTriggered)
     }
 
     /** A switched-off app's Short is just a screen: not counted, not blocked, never locked. */
@@ -170,4 +195,9 @@ class BlockerEngine(
             is BlockingState.Active.Allowance -> Duration.ZERO
             else -> null
         }
+
+    private companion object {
+        /** How often watch time is sampled while a Short plays untouched (allowance mode). */
+        val WATCH_TICK: Duration = Duration.ofSeconds(5)
+    }
 }

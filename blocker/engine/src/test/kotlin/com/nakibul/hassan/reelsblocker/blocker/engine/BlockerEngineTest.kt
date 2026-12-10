@@ -10,6 +10,7 @@ import com.nakibul.hassan.reelsblocker.blocker.engine.screen.ScreenEvent
 import com.nakibul.hassan.reelsblocker.blocker.engine.screen.ScreenQuery
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
 import com.nakibul.hassan.reelsblocker.core.model.LimitAction
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import com.nakibul.hassan.reelsblocker.core.model.UsageEvent
 import com.nakibul.hassan.reelsblocker.core.testing.FakeScreenQuery
 import com.nakibul.hassan.reelsblocker.core.testing.fixtures.Fixture
@@ -204,6 +205,30 @@ class BlockerEngineTest {
         val output = run(Fixture.YouTubeShortsTab1, state, EventKind.RECHECK)
         assertEquals(listOf(UsageEvent.WatchTime(Duration.ofSeconds(6))), output.usageEvents)
         assertNull(output.decision)
+    }
+
+    @Test
+    fun `a Short playing untouched keeps being re-checked so its time counts`() {
+        val state = BlockingState.Active.Allowance(Duration.ofMinutes(5), Duration.ofMinutes(10), warning = false)
+        assertEquals(Duration.ofSeconds(5), run(Fixture.YouTubeShortsTab1, state).recheckIn)
+        now = now.plusSeconds(5)
+        val tick = run(Fixture.YouTubeShortsTab1, state, EventKind.RECHECK)
+        assertEquals(listOf(UsageEvent.WatchTime(Duration.ofSeconds(5))), tick.usageEvents)
+        assertEquals(Duration.ofSeconds(5), tick.recheckIn)
+        // Off Shorts: no more ticks.
+        now = now.plusSeconds(1)
+        assertNull(run(Fixture.YouTubeWatch, state).recheckIn)
+    }
+
+    @Test
+    fun `watch time is charged to the app that was left, not the one opened`() {
+        val state = BlockingState.Active.Allowance(Duration.ofMinutes(5), Duration.ofMinutes(10), warning = false)
+        run(Fixture.FacebookReelsTab, state)
+        now = now.plusSeconds(3)
+        val switched = run(Fixture.YouTubeShortsTab1, state)
+        val watched = switched.usageEvents.indexOf(UsageEvent.WatchTime(Duration.ofSeconds(3)))
+        assertTrue(watched >= 0)
+        assertEquals(ShortsPlatform.Facebook, switched.usagePlatforms[watched])
     }
 
     @Test

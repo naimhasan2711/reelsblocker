@@ -3,6 +3,7 @@ package com.nakibul.hassan.reelsblocker.blocker.engine.track
 import com.nakibul.hassan.reelsblocker.blocker.engine.detect.Detection
 import com.nakibul.hassan.reelsblocker.blocker.engine.rules.FingerprintStrength
 import com.nakibul.hassan.reelsblocker.blocker.engine.screen.ScrollInfo
+import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import java.time.Duration
 
 sealed interface TrackerEvent {
@@ -12,8 +13,11 @@ sealed interface TrackerEvent {
     /** The current Short met the "counts as watched" rule (brief §5.5.4). */
     data object ShortViewed : TrackerEvent
 
-    /** Time spent on Shorts since the last flush (allowance mode). */
-    data class WatchTime(val duration: Duration) : TrackerEvent
+    /**
+     * Time spent on Shorts since the last flush (allowance mode), on [platform]: the app of the visit
+     * it was spent in, which differs from the current screen's when leaving one app for another.
+     */
+    data class WatchTime(val duration: Duration, val platform: ShortsPlatform? = null) : TrackerEvent
 
     /** The rules define a fingerprint but it couldn't be read: layout probably changed (§5.5.7). */
     data object FingerprintUnavailable : TrackerEvent
@@ -51,6 +55,7 @@ class ShortsSessionTracker(
     )
 
     private var packageName: String? = null
+    private var visitPlatform: ShortsPlatform? = null
     private var current: Current? = null
 
     // Settled-index navigation (apps that report scroll indices).
@@ -78,10 +83,13 @@ class ShortsSessionTracker(
     ): List<TrackerEvent> {
         val events = mutableListOf<TrackerEvent>()
         if (this.packageName != null && (this.packageName != packageName || !detection.isShort)) {
+            // The Short stayed on screen until now: count that last stretch before leaving.
+            accumulateWatch(now, events)
             exitVisit(events)
         }
         if (!detection.isShort) return events
         this.packageName = packageName
+        visitPlatform = detection.platform
 
         accumulateWatch(now, events)
         if (detection.fingerprintExpected && detection.fingerprint == null && !fingerprintWarned) {
@@ -304,7 +312,7 @@ class ShortsSessionTracker(
     }
 
     private fun flushWatch(events: MutableList<TrackerEvent>) {
-        if (!pendingWatch.isZero) events += TrackerEvent.WatchTime(pendingWatch)
+        if (!pendingWatch.isZero) events += TrackerEvent.WatchTime(pendingWatch, visitPlatform)
         pendingWatch = Duration.ZERO
     }
 
@@ -315,6 +323,7 @@ class ShortsSessionTracker(
 
     private fun clearVisit() {
         packageName = null
+        visitPlatform = null
         current = null
         visitUsesIndex = false
         visitCountedIndices.clear()

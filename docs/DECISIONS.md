@@ -526,3 +526,20 @@ Five fixes from the December 2026 review:
   TalkBack reads the full label.
 - **PIN setup scrolls.** The setup card stays centred when it fits and scrolls when it doesn't
   (landscape, large text), so the confirm key is always reachable.
+
+### ADR-064 — Blocking accuracy: crash guard, full watch time, per-app charging
+- **Crash guard.** The controller's scope has a `CoroutineExceptionHandler`, and each evaluation
+  catches runtime errors, so one bad screen or rule logs a warning instead of crashing the service
+  (a crashed accessibility service stays off on some phones).
+- **Full watch time.** In allowance mode the engine asks for a re-check every 5 s while a Short is
+  on screen, so a Short playing untouched counts in full (it used to count only up to 10 s after
+  the last screen change). The stretch between the last event and leaving the app now counts too.
+  `openScreen` returns nothing while the screen is off, so ticks never count a dark screen.
+- **Per-app charging.** `TrackerEvent.WatchTime` carries the platform of the visit it was spent in
+  and `EngineOutput.usagePlatforms` passes it on, so time flushed when switching apps is charged to
+  the app that was left, under that app's own allowance (ADR-053).
+- **Swipe bursts collapse.** Events wait in a per-package slot; a burst becomes one evaluation of
+  the latest screen, keeping the burst's scroll signal, instead of queueing every event.
+- **Clock jumps can't wipe stats.** Each daily prune drops at most 7 of the oldest days.
+- **No false "detection may need update".** Escalation exhaustion is ignored when the app isn't
+  focused (split screen, picture-in-picture), where it's covered instead of navigated away.

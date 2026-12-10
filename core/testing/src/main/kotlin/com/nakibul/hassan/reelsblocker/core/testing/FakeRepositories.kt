@@ -95,6 +95,8 @@ class FakeStatsRepository : StatsRepository {
         }
     }
 
+    override suspend fun oldestDate(): LocalDate? = state.value.keys.minOrNull()
+
     override suspend fun deleteBefore(date: LocalDate) {
         deletedBefore = date
         state.update { all -> all.filterKeys { !it.isBefore(date) } }

@@ -36,8 +36,10 @@ import com.nakibul.hassan.reelsblocker.core.model.StatsDelta
 import com.nakibul.hassan.reelsblocker.core.model.UsageEffect
 import com.nakibul.hassan.reelsblocker.core.model.UsageEvent
 import java.time.Duration
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -63,6 +65,12 @@ interface BlockerHost {
         packageName: String,
         platform: ShortsPlatform?
     )
+
+    /**
+     * Whether [packageName] has the focused window. In split screen or picture-in-picture the
+     * service covers the app instead of pressing BACK, so its Short stays on screen by design.
+     */
+    fun isFocused(packageName: String): Boolean = true
 }
 
 /** Accessibility event metadata extracted on the main thread. [sourceViewId] is read lazily. */
@@ -134,6 +142,14 @@ constructor(
     private val mainThrottle = EventThrottle()
     private val rechecks = HashMap<String, Job>()
 
+    /**
+     * The newest event per package still waiting for the evaluator. A swipe sends a burst of events;
+     * they collapse into one evaluation of the latest screen instead of queueing up (ADR-064).
+     */
+    private val pending = ConcurrentHashMap<String, PendingEvent>()
+
+    private class PendingEvent(val event: ScreenEvent, val deliveryDelayMillis: Long)
+
     /** Usage events with the platform they happened on (stats split, ADR-051). */
     private val usage = Channel<Pair<UsageEvent, ShortsPlatform?>>(Channel.UNLIMITED)
     private val blockedStats = Channel<StatsDelta>(Channel.UNLIMITED)
@@ -142,7 +158,11 @@ constructor(
     fun start(host: BlockerHost) {
         stop()
         this.host = host
-        val newScope = CoroutineScope(SupervisorJob() + evaluator)
+        // An unexpected error in one evaluation must not crash the service: on some phones (vivo)
+        // a crashed accessibility service stays switched off. Log it and carry on with the next event.
+        val crashGuard =
+            CoroutineExceptionHandler { _, e -> logger.warn(TAG, e) { "blocker job failed" } }
+        val newScope = CoroutineScope(SupervisorJob() + evaluator + crashGuard)
         scope = newScope
         engine = BlockerEngine(rules.rules.value)
         newScope.launch { observeState.all().collect { states = it } }
@@ -190,8 +210,23 @@ constructor(
         val scroll = if (event.kind == EventKind.VIEW_SCROLLED) feedScroll(event) ?: return else null
         val screenEvent = ScreenEvent(event.packageName, event.kind, time.elapsedRealtime(), scroll)
         if (!mainThrottle.allow(screenEvent)) return
-        val delivery = event.deliveryDelayMillis
-        scope?.launch { evaluate(screenEvent, delivery) }
+        val scope = scope ?: return
+        val queued = PendingEvent(screenEvent, event.deliveryDelayMillis)
+        var isNew = false
+        pending.compute(event.packageName) { _, older ->
+            isNew = older == null
+            // Keep the burst's swipe: a later content change mustn't erase the scroll signal.
+            if (older == null || screenEvent.scroll != null || older.event.scroll == null) {
+                queued
+            } else {
+                PendingEvent(screenEvent.copy(scroll = older.event.scroll), older.deliveryDelayMillis)
+            }
+        }
+        if (isNew) {
+            scope.launch {
+                pending.remove(event.packageName)?.let { evaluate(it.event, it.deliveryDelayMillis) }
+            }
+        }
     }
 
     /** A switched-off app's own package isn't watched at all; browsers stay (they serve every site). */
@@ -217,6 +252,7 @@ constructor(
         scope?.cancel()
         scope = null
         rechecks.clear()
+        pending.clear()
         lastBlockAt.clear()
         engine?.reset()
         engine = null
@@ -233,7 +269,18 @@ constructor(
         val host = host ?: return
         val query = host.openScreen(event.packageName) ?: return
         val started = System.nanoTime()
-        val output = query.use { engine.onEvent(event, it, states, platforms) }
+        val output =
+            try {
+                query.use { engine.onEvent(event, it, states, platforms) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (
+                @Suppress("TooGenericExceptionCaught") e: RuntimeException
+            ) {
+                // A window that changed under us, or a rule the engine can't handle: skip this event.
+                logger.warn(TAG, e) { "evaluation failed pkg=${event.packageName}" }
+                return
+            }
         health.recordEvaluation(System.nanoTime() - started)
         output.decision?.let { decision ->
             // Debug builds only (release logger is a no-op): action, package and timing, no content.
@@ -256,14 +303,17 @@ constructor(
             host.perform(it, packageName, platform)
             countBlocked(packageName, it, platform)
         }
-        output.usageEvents.forEach { event ->
+        output.usageEvents.forEachIndexed { index, event ->
+            val spentOn = output.usagePlatforms.getOrNull(index) ?: platform
             logger.debug(TAG) {
                 "usage=${event::class.simpleName} pkg=$packageName state=${state::class.simpleName}"
             }
-            usage.trySend(event to platform)
+            usage.trySend(event to spentOn)
         }
         output.health.forEach { event ->
-            if (event is HealthEvent.EscalationExhausted) {
+            // Split screen / PiP: the app is covered rather than navigated away, so its Short staying
+            // on screen is expected, not a sign that detection needs an update.
+            if (event is HealthEvent.EscalationExhausted && host.isFocused(packageName)) {
                 health.onEscalationExhausted()
                 healthSignals.detectionEscalated(ruleSet.version, packageName)
             }

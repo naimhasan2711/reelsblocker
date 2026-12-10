@@ -26,6 +26,9 @@ interface StatsRepository {
     )
 
     suspend fun deleteBefore(date: LocalDate)
+
+    /** The earliest day with stats, or null when there are none. */
+    suspend fun oldestDate(): LocalDate?
 }
 
 /**

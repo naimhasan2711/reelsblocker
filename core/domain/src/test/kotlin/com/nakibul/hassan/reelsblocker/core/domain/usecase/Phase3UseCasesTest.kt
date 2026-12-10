@@ -180,7 +180,18 @@ class Phase3UseCasesTest {
                 record(StatsDelta(shortsWatched = 1, watchTime = Duration.ofSeconds(30)))
                 record(StatsDelta(shortsBlocked = 2, locks = 1))
                 assertEquals(DailyStats(today, 1, Duration.ofSeconds(30), 2, 1), repository.days[today])
-                assertEquals(today.minusDays(RecordStatsUseCase.RETENTION_DAYS), repository.deletedBefore)
+                // Nothing is old enough to prune yet.
+                assertEquals(null, repository.deletedBefore)
+            }
+
+        @Test
+        fun `pruning drops at most a week of the oldest history at a time, so a clock jump cannot wipe it`() =
+            runTest {
+                val old = today.minusDays(RecordStatsUseCase.RETENTION_DAYS + 30)
+                repository.put(DailyStats(old, shortsWatched = 1), DailyStats(today.minusDays(1), shortsWatched = 2))
+                record(StatsDelta(shortsWatched = 1))
+                assertEquals(old.plusDays(RecordStatsUseCase.MAX_PRUNE_DAYS), repository.deletedBefore)
+                assertEquals(2, repository.days[today.minusDays(1)]?.shortsWatched)
             }
 
         @Test

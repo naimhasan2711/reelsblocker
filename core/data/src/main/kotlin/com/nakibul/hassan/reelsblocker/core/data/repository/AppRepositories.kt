@@ -64,6 +64,8 @@ constructor(private val dao: DailyStatsDao) : StatsRepository {
 
     override suspend fun deleteBefore(date: LocalDate) = dao.deleteBefore(date.toString())
 
+    override suspend fun oldestDate(): LocalDate? = dao.oldestDate()?.let(LocalDate::parse)
+
     /** A row with an unreadable date (only possible through tampering) is skipped, not fatal. */
     private fun DailyStatsEntity.toModelOrNull(): DailyStats? =
         runCatching { LocalDate.parse(date) }.getOrNull()?.let {

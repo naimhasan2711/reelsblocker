@@ -151,7 +151,12 @@ class BlockerAccessibilityService :
         }
     }
 
+    override fun isFocused(packageName: String): Boolean =
+        rootInActiveWindow?.packageName?.toString() == packageName && !isInPictureInPicture(packageName)
+
     override fun openScreen(packageName: String): ClosableScreenQuery? {
+        // Screen off: nothing is being watched (and watch-time re-checks must not count it).
+        if (getSystemService(android.os.PowerManager::class.java)?.isInteractive == false) return null
         val root = windowRootOf(packageName) ?: return null
         return AccessibilityScreenQuery(AndroidNodeView(root))
     }
