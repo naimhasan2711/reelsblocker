@@ -67,6 +67,21 @@ class BlockerEngineTest {
     }
 
     @Test
+    fun `another app's lock still applies while youtube is outside its schedule`() {
+        val states =
+            com.nakibul.hassan.reelsblocker.core.model.BlockingStates(
+                youtube = BlockingState.OutsideSchedule,
+                instagram = BlockingState.OutsideSchedule,
+                facebook = BlockingState.LockedOut(Duration.ofHours(1), LimitAction.LockAllYouTube),
+                tiktok = BlockingState.Off
+            )
+        assertTrue(!states.isIdle)
+        val fixture = Fixture.FacebookReelsTab
+        val output = engine.onEvent(event(fixture), fixture.screen(), states)
+        assertNotNull(output.decision)
+    }
+
+    @Test
     fun `block-all mode sends BACK on a real Shorts screen and ignores normal videos (criteria 1, 3)`() {
         val output = run(Fixture.YouTubeShortsTab1, BlockingState.Active.AllShorts)
         assertEquals(BlockDecision(BlockAction.Back, BlockReason.ShortBlocked), output.decision)

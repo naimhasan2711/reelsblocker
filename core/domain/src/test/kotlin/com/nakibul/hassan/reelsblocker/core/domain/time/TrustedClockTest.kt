@@ -58,6 +58,15 @@ class TrustedClockTest {
     }
 
     @Test
+    fun `after reboot with network time, a clock jump is still capped`() {
+        // Offline: clock moved 30 days ahead, then automatic time switched back on.
+        val deadline = clock.deadlineAfter(Duration.ofDays(2))
+        time.reboot()
+        time.setWallClock(time.now().plus(Duration.ofDays(30)))
+        assertEquals(Duration.ofDays(2).minus(TrustedClock.MAX_TRUSTED_DOWNTIME), clock.remaining(deadline))
+    }
+
+    @Test
     fun `after reboot, a clock moved backward never increases remaining time`() {
         val deadline = clock.deadlineAfter(hour)
         time.reboot()

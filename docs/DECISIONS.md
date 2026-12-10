@@ -490,3 +490,24 @@ only the ember glow. Tapping outside the card or Back dismisses it. `GlassAlertD
 for Material's `AlertDialog`, with the same slots and layout (icon, title, text, buttons at the end) on
 a 28 dp glass card. It replaces the time picker, keep-alive guide, emergency unlock, disclosure,
 commitment confirmation, schedule editor and licences dialogs. "Reduce transparency" still draws solid.
+
+### ADR-062 — Hardening from the full-project review
+Five fixes from the December 2026 review:
+1. **Per-app locks outside YouTube's schedule.** `BlockingStates.isIdle` looked only at YouTube, so
+   once YouTube was outside its schedule every event was dropped, even while Instagram, Facebook or
+   TikTok was locked. Idle now means all four apps are off, pending or outside their schedule.
+2. **PIN and lock screens are protected.** `SecureWindow` (core/ui) sets `FLAG_SECURE` (no
+   screenshots, recordings, casting or recents thumbnail), hides other apps' overlays on Android 12+
+   (`HIDE_OVERLAY_WINDOWS`, declared in core/ui's manifest), and drops touches while the view is
+   obscured. It covers the PIN prompt's dialog window and the Lock & PIN screen, including PIN setup.
+3. **Lock state is no longer backed up.** `settings.pb` holds the commitment lock, "PIN required"
+   and child mode. Restoring an old copy (`adb restore` on Android 8–11, or a cloud restore) could
+   end a commitment, or bring back "PIN required" without `pin.pb`, leaving child mode with no PIN.
+   Backups now hold `stats.db` only. Settings start fresh on a new phone.
+4. **PIN checks run one at a time.** The hash check is slow, and parallel guesses read the same
+   attempt count and were recorded as one failure. A process-wide mutex serialises checks. The
+   lockout cap is raised from 15 minutes to the documented 1 hour.
+5. **Time credited across a reboot is always capped.** With automatic time on, credited downtime was
+   uncapped. Moving the clock while offline and switching automatic time back on could end a lock.
+   The cap is now uptime + 12 hours with automatic time on (30 minutes with it off). A phone that was
+   really off longer keeps its lock that much longer.

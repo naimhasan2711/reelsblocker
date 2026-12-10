@@ -101,6 +101,7 @@ fun PinPromptDialog(
         if (state.error != null) haptics.performHapticFeedback(HapticFeedbackType.Reject)
     }
     GlassDialog(onDismissRequest = onDismiss, scrollable = true) { cardGlass ->
+        SecureWindow()
         PinGlassCard(title = title, glass = cardGlass) {
             PinEntry(
                 pin = pin,

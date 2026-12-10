@@ -56,7 +56,7 @@ class Phase3UseCasesTest {
             assertNull(PinRules.lockoutAfter(4))
             assertEquals(Duration.ofSeconds(30), PinRules.lockoutAfter(5))
             assertEquals(Duration.ofSeconds(60), PinRules.lockoutAfter(10))
-            assertEquals(Duration.ofMinutes(15), PinRules.lockoutAfter(100))
+            assertEquals(Duration.ofHours(1), PinRules.lockoutAfter(100))
         }
 
         @Test

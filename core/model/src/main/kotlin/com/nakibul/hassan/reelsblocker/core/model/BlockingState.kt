@@ -63,8 +63,14 @@ data class BlockingStates(
             ShortsPlatform.TikTok -> tiktok
         }
 
-    /** The shared part: switched off, waiting for the delay, or outside every schedule. */
+    /**
+     * Nothing can be blocked anywhere: every app is switched off, waiting for the delay, or outside its
+     * schedule. One app being idle is not enough: a per-app lock outlives the schedule, so Instagram
+     * can still be locked while YouTube is outside its schedule.
+     */
     val isIdle: Boolean
-        get() =
-            youtube == BlockingState.Off || youtube == BlockingState.OutsideSchedule || youtube is BlockingState.Pending
+        get() = youtube.idle && instagram.idle && facebook.idle && tiktok.idle
+
+    private val BlockingState.idle: Boolean
+        get() = this == BlockingState.Off || this == BlockingState.OutsideSchedule || this is BlockingState.Pending
 }

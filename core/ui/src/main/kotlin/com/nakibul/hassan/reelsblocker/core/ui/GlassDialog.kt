@@ -1,8 +1,5 @@
 package com.nakibul.hassan.reelsblocker.core.ui
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
@@ -256,10 +253,3 @@ private fun rememberScreenCopy(): ImageBitmap? {
     }
     return copy
 }
-
-private tailrec fun Context.findActivity(): Activity? =
-    when (this) {
-        is Activity -> this
-        is ContextWrapper -> baseContext.findActivity()
-        else -> null
-    }

@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 and lower (API 26-30). Mirrors data_extraction_rules.xml: allowlist only, so secure state and keysets are never backed up. -->
+<!--
+    Android 11 and lower (API 26-30), including `adb backup` / `adb restore`. Mirrors
+    data_extraction_rules.xml: allowlist only, stats.db alone. settings.pb (commitment lock, "PIN
+    required", child mode) is excluded so an old copy can't be restored to undo a lock (ADR-062).
+-->
 <full-backup-content>
-    <include domain="file" path="datastore/settings.pb" />
     <include domain="database" path="stats.db" />
 </full-backup-content>

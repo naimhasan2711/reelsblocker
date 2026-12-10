@@ -11,6 +11,8 @@ import com.nakibul.hassan.reelsblocker.core.model.PinAttempts
 import java.time.Duration
 import javax.inject.Inject
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 sealed interface PinCheck {
     data object Accepted : PinCheck
@@ -31,12 +33,12 @@ object PinRules {
     const val MAX_LENGTH = 8
     const val ATTEMPTS_PER_ROUND = 5
     val FIRST_LOCKOUT: Duration = Duration.ofSeconds(30)
-    val MAX_LOCKOUT: Duration = Duration.ofMinutes(15)
+    val MAX_LOCKOUT: Duration = Duration.ofHours(1)
     private const val MAX_DOUBLINGS = 10
 
     fun isValid(pin: String): Boolean = pin.length in MIN_LENGTH..MAX_LENGTH && pin.all { it in '0'..'9' }
 
-    /** 30 s after the first 5 failures, doubling every further round of 5, capped at 15 min. */
+    /** 30 s after the first 5 failures, doubling every further round of 5, capped at 1 hour. */
     fun lockoutAfter(failed: Int): Duration? {
         if (failed == 0 || failed % ATTEMPTS_PER_ROUND != 0) return null
         val round = (failed / ATTEMPTS_PER_ROUND - 1).coerceAtMost(MAX_DOUBLINGS)
@@ -44,7 +46,11 @@ object PinRules {
     }
 }
 
-/** Checks a PIN with escalating lockouts; a correct PIN opens an [AuthSession]. */
+/**
+ * Checks a PIN with escalating lockouts; a correct PIN opens an [AuthSession]. Checks run one at a
+ * time, process-wide (ADR-062): the hash check is slow, and parallel guesses (fast taps, an
+ * auto-clicker) used to read the same attempt count and be recorded as a single failure.
+ */
 class VerifyPinUseCase
 @Inject
 constructor(
@@ -52,7 +58,9 @@ constructor(
     private val clock: TrustedClock,
     private val session: AuthSession
 ) {
-    suspend operator fun invoke(pin: String): PinCheck {
+    suspend operator fun invoke(pin: String): PinCheck = checking.withLock { check(pin) }
+
+    private suspend fun check(pin: String): PinCheck {
         val attempts = pins.attempts.first()
         val lockedFor = attempts.lockedUntil?.let(clock::remaining)?.takeUnless { it.isZero }
         if (lockedFor != null) return PinCheck.LockedOut(lockedFor)
@@ -66,6 +74,11 @@ constructor(
         pins.updateAttempts { PinAttempts(failed = failed, lockedUntil = lockout?.let(clock::deadlineAfter)) }
         return lockout?.let { PinCheck.LockedOut(it) }
             ?: PinCheck.Wrong(PinRules.ATTEMPTS_PER_ROUND - failed % PinRules.ATTEMPTS_PER_ROUND)
+    }
+
+    private companion object {
+        /** Shared by every instance, since each screen's ViewModel gets its own use case. */
+        val checking = Mutex()
     }
 }
 

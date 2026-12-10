@@ -10,7 +10,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/** Settings file (`datastore/settings.pb`, backed up). */
+/** Settings file (`datastore/settings.pb`). Not backed up: it holds the lock state (ADR-062). */
 @Singleton
 class PolicyLocalDataSource
 @Inject

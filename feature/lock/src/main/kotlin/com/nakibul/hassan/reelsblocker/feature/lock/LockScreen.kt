@@ -55,6 +55,7 @@ import com.nakibul.hassan.reelsblocker.core.ui.PinEntry
 import com.nakibul.hassan.reelsblocker.core.ui.PinGlassCard
 import com.nakibul.hassan.reelsblocker.core.ui.PinPromptDialog
 import com.nakibul.hassan.reelsblocker.core.ui.R as UiR
+import com.nakibul.hassan.reelsblocker.core.ui.SecureWindow
 import com.nakibul.hassan.reelsblocker.core.ui.readableDuration
 import java.time.Duration
 
@@ -74,6 +75,8 @@ fun LockScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // The PIN is set and the lock is managed here: keep it out of screenshots and safe from overlays.
+    SecureWindow()
     state.setup?.let {
         PinSetupScreen(it, onEvent, modifier)
         return

@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Android 12+ backup & device-transfer rules (THREAT_MODEL I3, ARCHITECTURE §5).
-    Backed up: plain settings DataStore and the Room stats database.
-    Allowlist only: anything not included (secure.pb with PIN hash/lock state/counter, Tink keysets in
-    shared prefs, rules.pb) is never backed up or transferred.
+    Android 12+ backup & device-transfer rules (THREAT_MODEL I3, T-3; ARCHITECTURE §5; ADR-062).
+    Backed up: the Room stats database only.
+    Allowlist only. settings.pb is NOT backed up: it holds the commitment lock, "PIN required" and
+    child mode, and restoring an old copy would end a commitment, or bring back "PIN required" without
+    the PIN (pin.pb is never backed up), leaving child mode with no PIN. secure.pb, pin.pb, Tink
+    keysets and rules.pb are never backed up or transferred either.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <include domain="file" path="datastore/settings.pb" />
         <include domain="database" path="stats.db" />
     </cloud-backup>
     <device-transfer>
-        <include domain="file" path="datastore/settings.pb" />
         <include domain="database" path="stats.db" />
     </device-transfer>
 </data-extraction-rules>

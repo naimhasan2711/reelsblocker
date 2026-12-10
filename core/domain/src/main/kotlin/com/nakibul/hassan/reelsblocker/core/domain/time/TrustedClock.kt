@@ -13,8 +13,11 @@ import javax.inject.Inject
  * - Same boot: remaining time comes only from the monotonic elapsed-realtime clock, so moving the
  *   wall clock forward *or* backward changes nothing.
  * - After a reboot: remaining = remaining at the last checkpoint minus wall-clock time since that
- *   checkpoint. If automatic network time is off, the credited wall time is capped at
- *   "uptime since boot + [MAX_UNTRUSTED_DOWNTIME]", so reboot + manual clock jump can't end a lock.
+ *   checkpoint, capped at "uptime since boot + a limit", so reboot + clock jump can't end a lock.
+ *   The limit is [MAX_UNTRUSTED_DOWNTIME] when automatic network time is off and
+ *   [MAX_TRUSTED_DOWNTIME] when it is on (ADR-062): automatic time can be switched on again after a
+ *   manual jump while offline, and the phone keeps the wrong time until it reaches the network. A
+ *   phone that was really off for longer keeps its lock that much longer: the safe side.
  *
  * Callers must [checkpoint] deadlines regularly (≤ 15 min while the service runs, and on boot) and
  * persist the result.
@@ -45,10 +48,9 @@ constructor(private val time: TimeSource) {
             return deadline.elapsedDeadline.minus(time.elapsedRealtime()).coerceAtLeastZero()
         }
         var credited = Duration.between(deadline.checkpointWall, time.now()).coerceAtLeastZero()
-        if (!time.autoTimeEnabled()) {
-            val plausible = time.elapsedRealtime().plus(MAX_UNTRUSTED_DOWNTIME)
-            if (credited > plausible) credited = plausible
-        }
+        val downtime = if (time.autoTimeEnabled()) MAX_TRUSTED_DOWNTIME else MAX_UNTRUSTED_DOWNTIME
+        val plausible = time.elapsedRealtime().plus(downtime)
+        if (credited > plausible) credited = plausible
         return deadline.remainingAtCheckpoint.minus(credited).coerceAtLeastZero()
     }
 
@@ -60,6 +62,9 @@ constructor(private val time: TimeSource) {
     companion object {
         /** Max downtime credited across a reboot when the wall clock isn't network-synced. */
         val MAX_UNTRUSTED_DOWNTIME: Duration = Duration.ofMinutes(30)
+
+        /** Max downtime credited across a reboot when automatic network time is on. */
+        val MAX_TRUSTED_DOWNTIME: Duration = Duration.ofHours(12)
     }
 }
 
