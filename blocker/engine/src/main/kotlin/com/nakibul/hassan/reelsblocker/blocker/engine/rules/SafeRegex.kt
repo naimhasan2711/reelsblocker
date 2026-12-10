@@ -21,10 +21,10 @@ object SafeRegex {
     private val quantifiedAlternation = Regex("""\((?:[^()\\]|\\.)*\|(?:[^()\\]|\\.)*\)\s*[*+?{]""")
 
     /** A counted repeat with a large bound, e.g. a{1,5000}: slow even without nesting. */
-    private val largeRepeat = Regex("""\{\d*,?(\d{3,})}""")
+    private val largeRepeat = Regex("""\{\d*,?(\d{3,})\}""")
 
     /** Unbounded quantifiers: *, + and {n,}. More than a few adjacent ones (.*.*.*) backtrack badly. */
-    private val unbounded = Regex("""(?<!\\)[*+]|\{\d+,}""")
+    private val unbounded = Regex("""(?<!\\)[*+]|\{\d+,\}""")
     private const val MAX_UNBOUNDED = 3
 
     /** A group that itself contains a quantifier and is followed by another quantifier, e.g. (a+)+ */
