@@ -53,7 +53,10 @@ constructor(
         policy: BlockingPolicy,
         usage: UsageCounter
     ): StateEvaluation {
-        val now = clock.now()
+        // During a commitment lock schedules follow the steady clock, so moving the phone's clock
+        // outside a window can't switch blocking off (ADR-067). Otherwise they describe the user's day.
+        val commitment = policy.lock.commitment?.takeUnless(clock::isExpired)
+        val now = commitment?.let(clock::steadyNow) ?: clock.now()
         val zone = clock.zone()
         val scheduleBoundary = ScheduleEvaluator.nextBoundary(policy.schedules, now, zone)
         val periodBoundary = usage.periodEnds?.let(clock::remaining)

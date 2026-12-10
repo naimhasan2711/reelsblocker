@@ -13,6 +13,6 @@
     android:description="@string/blocker_service_description"
     android:isAccessibilityTool="false"
     android:notificationTimeout="50"
-    android:packageNames="com.google.android.youtube,com.instagram.android,com.facebook.katana,com.zhiliaoapp.musically,com.ss.android.ugc.trill,com.zhiliaoapp.musically.go,com.ss.android.ugc.aweme,com.ss.android.ugc.aweme.lite,com.android.chrome,com.brave.browser,org.mozilla.firefox,com.sec.android.app.sbrowser,com.microsoft.emmx,com.opera.browser,com.duckduckgo.mobile.android,com.vivaldi.browser,com.chrome.beta,com.kiwibrowser.browser,org.mozilla.focus,com.opera.mini.native,com.mi.globalbrowser"
+    android:packageNames="com.google.android.youtube,com.instagram.android,com.facebook.katana,com.zhiliaoapp.musically,com.ss.android.ugc.trill,com.zhiliaoapp.musically.go,com.ss.android.ugc.aweme,com.ss.android.ugc.aweme.lite,com.android.chrome,com.brave.browser,org.mozilla.firefox,com.sec.android.app.sbrowser,com.microsoft.emmx,com.opera.browser,com.duckduckgo.mobile.android,com.vivaldi.browser,com.chrome.beta,com.kiwibrowser.browser,org.mozilla.focus,com.opera.mini.native,com.mi.globalbrowser,com.chrome.dev,com.chrome.canary,com.brave.browser_beta,com.brave.browser_nightly,com.microsoft.emmx.beta,com.microsoft.emmx.dev,org.mozilla.firefox_beta,org.mozilla.fenix,com.opera.browser.beta"
     android:settingsActivity="com.nakibul.hassan.reelsblocker.MainActivity"
     android:summary="@string/blocker_service_summary" />

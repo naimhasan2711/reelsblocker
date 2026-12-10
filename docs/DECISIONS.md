@@ -574,3 +574,20 @@ Five fixes from the December 2026 review:
 - **PIN setup is deliberately not restored after process death.** Restoring it would write the
   first-entered PIN into the saved-instance state, which the system stores outside the app; starting
   setup again is the safer behaviour.
+
+### ADR-067 — Schedules during a commitment, same-author Reels, more browsers
+- **Schedules can't be escaped by moving the clock during a commitment lock.** While a commitment
+  is active, schedule windows are evaluated on `TrustedClock.steadyNow`: the commitment's
+  checkpoint wall time carried forward by the monotonic clock, so a manual clock change has no
+  effect until the next reboot. Checkpoints within a boot carry that steady time forward instead of
+  re-reading the wall clock, so a changed clock never becomes the new anchor. Without a commitment,
+  schedules still follow the phone's clock (they describe the user's day).
+- **Back-to-back Reels with the same weak fingerprint count.** A weak fingerprint (the author on
+  Facebook, the length on YouTube) isn't unique. A swipe after which it stays unchanged for the
+  whole swipe window is a move to the next Reel. A swipe that snapped back may count once too; the
+  error is on the side of blocking sooner.
+- **More browsers.** Bundled rules v6 add Chrome Dev/Canary, Brave Beta/Nightly, Edge Beta/Dev,
+  Firefox Beta/Nightly and Opera Beta (Chromium and Mozilla default ids, unverified; an id that
+  doesn't match falls back to the address-bar search, ADR-040). Samsung Internet stays unsupported:
+  it exposes no page content. Facebook Lite and Instagram Lite draw their own UI without
+  accessibility nodes, so they can't be detected.

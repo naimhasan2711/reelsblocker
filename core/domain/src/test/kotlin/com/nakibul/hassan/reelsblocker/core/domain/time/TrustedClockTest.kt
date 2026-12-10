@@ -88,6 +88,26 @@ class TrustedClockTest {
     }
 
     @Test
+    fun `steady time ignores a manual clock change, and checkpoints keep it`() {
+        val start = time.now()
+        val deadline = clock.deadlineAfter(Duration.ofDays(1))
+        time.advance(hour)
+        time.setWallClock(time.now().plus(Duration.ofDays(2)))
+        assertEquals(start.plus(hour), clock.steadyNow(deadline))
+        val anchored = clock.checkpoint(deadline)
+        assertEquals(start.plus(hour), anchored.checkpointWall)
+        time.advance(hour)
+        assertEquals(start.plus(hour).plus(hour), clock.steadyNow(anchored))
+    }
+
+    @Test
+    fun `after a reboot steady time is the wall clock`() {
+        val deadline = clock.deadlineAfter(Duration.ofDays(1))
+        time.reboot(hour)
+        assertEquals(time.now(), clock.steadyNow(deadline))
+    }
+
+    @Test
     fun `negative durations become immediate deadlines`() {
         val deadline = clock.deadlineAfter(Duration.ofMinutes(-5))
         assertTrue(clock.isExpired(deadline))

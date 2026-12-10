@@ -184,6 +184,23 @@ class ShortsSessionTrackerTest {
     }
 
     @Test
+    fun `the next Reel by the same author counts once the swipe window passes`() {
+        feed(short(weak = 41))
+        pass(3)
+        feed(short(weak = 41), swipe) // swiped, but the fingerprint (author) is unchanged
+        pass(1)
+        feed(short(weak = 41)) // still inside the window: maybe the old Reel redrawing
+        assertEquals(1, unseen)
+        pass(2)
+        feed(short(weak = 41)) // window passed with no change: a new Reel by the same author
+        assertEquals(2, unseen)
+        assertEquals(2, viewed)
+        pass(3)
+        feed(short(weak = 41)) // no swipe since: the same Reel playing on
+        assertEquals(2, unseen)
+    }
+
+    @Test
     fun `a late first time bar is adopted, and an ad without one is skipped`() {
         feed(short(weak = null, expected = true)) // time bar not visible yet
         feed(short(weak = 41, expected = true)) // adopted for the same Short

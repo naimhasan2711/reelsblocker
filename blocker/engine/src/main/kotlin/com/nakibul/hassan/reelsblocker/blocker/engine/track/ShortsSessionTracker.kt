@@ -69,6 +69,9 @@ class ShortsSessionTracker(
     private var lastSwipeAt: Duration? = null
     private var lastMoveAt: Duration? = null
 
+    /** A swipe after which the weak fingerprint stayed the same: maybe the next Reel by the same author. */
+    private var sameAfterSwipeAt: Duration? = null
+
     private val countedStrong = LinkedHashSet<Long>()
     private var lastShortsAt: Duration? = null
     private var pendingWatch: Duration = Duration.ZERO
@@ -181,7 +184,12 @@ class ShortsSessionTracker(
         events: MutableList<TrackerEvent>
     ) {
         // The time bar appears late (or never, on ad Shorts): an unreadable fingerprint is never a move.
-        if (weak == null || weak == previous.weak) return
+        if (weak == null) return
+        if (weak == previous.weak) {
+            followSameAuthor(weak, now, events)
+            return
+        }
+        sameAfterSwipeAt = null
         val swipe = lastSwipeAt
         if (swipe == null || now.minus(swipe) > swipeWindow) {
             // No swipe: a late or flickering time bar on the same Short. Adopt a first reading only.
@@ -207,6 +215,35 @@ class ShortsSessionTracker(
             }
         }
         show(null, null, weak, feedPosition in countedPositions, now, events)
+    }
+
+    /**
+     * A weak fingerprint isn't unique (the author on Facebook, the length on YouTube), so the next Reel
+     * by the same author looks unchanged. A swipe whose fingerprint still hasn't changed once the swipe
+     * window has passed was a move to such a Reel
+     * (ADR-067); a fingerprint change within the window is the ordinary path above. A swipe that
+     * snapped back counts too: an extra count only means blocking a little sooner.
+     */
+    private fun followSameAuthor(
+        weak: Long,
+        now: Duration,
+        events: MutableList<TrackerEvent>
+    ) {
+        val swipe = lastSwipeAt
+        if (swipe == now) {
+            sameAfterSwipeAt = swipe
+            return
+        }
+        val pending = sameAfterSwipeAt ?: return
+        if (now.minus(pending) <= swipeWindow) return
+        sameAfterSwipeAt = null
+        lastSwipeAt = null
+        lastMoveAt = now
+        while (visitFeed.size > feedPosition + 1) visitFeed.removeAt(visitFeed.lastIndex)
+        countedPositions.removeAll { it > feedPosition }
+        visitFeed += weak
+        feedPosition++
+        show(null, null, weak, seen = false, now, events)
     }
 
     private fun followSwipe(
@@ -332,6 +369,7 @@ class ShortsSessionTracker(
         countedPositions.clear()
         lastSwipeAt = null
         lastMoveAt = null
+        sameAfterSwipeAt = null
         lastShortsAt = null
         fingerprintWarned = false
     }

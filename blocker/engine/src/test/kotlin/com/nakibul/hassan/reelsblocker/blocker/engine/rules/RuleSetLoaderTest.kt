@@ -16,10 +16,10 @@ class RuleSetLoaderTest {
     private val chrome = bundled.targets.filterIsInstance<BrowserTarget>().first()
 
     @Test
-    fun `bundled rules are valid and cover YouTube, Instagram, Facebook, TikTok and thirteen browsers`() {
-        assertEquals(5, bundled.version)
+    fun `bundled rules are valid and cover YouTube, Instagram, Facebook, TikTok and twenty-two browsers`() {
+        assertEquals(6, bundled.version)
         assertEquals(4_000, bundled.minAppVersion)
-        assertEquals(21, bundled.packages.size)
+        assertEquals(30, bundled.packages.size)
         assertEquals(true, bundled.tiktok?.wholeSite)
         assertEquals(listOf("instagram.com"), bundled.instagram?.hostSuffixes)
         assertEquals(listOf("facebook.com"), bundled.facebook?.hostSuffixes)
@@ -65,10 +65,10 @@ class RuleSetLoaderTest {
 
     @Test
     fun `rollback and replay are refused`() {
-        val newer = bundled.copy(version = 6)
+        val newer = bundled.copy(version = 7)
         assertEquals(Outcome.Success(newer), RuleSetLoader.accept(newer, bundled))
-        assertEquals(Outcome.Failure(RuleSetError.NotNewer(6, 5)), RuleSetLoader.accept(bundled, newer))
-        assertEquals(Outcome.Failure(RuleSetError.NotNewer(5, 5)), RuleSetLoader.accept(bundled, bundled))
+        assertEquals(Outcome.Failure(RuleSetError.NotNewer(7, 6)), RuleSetLoader.accept(bundled, newer))
+        assertEquals(Outcome.Failure(RuleSetError.NotNewer(6, 6)), RuleSetLoader.accept(bundled, bundled))
         assertEquals(Outcome.Success(bundled), RuleSetLoader.accept(bundled, null))
     }
 

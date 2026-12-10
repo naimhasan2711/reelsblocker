@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "minAppVersion": 4000,
   "youtube": {
     "hostSuffixes": ["youtube.com", "youtube-nocookie.com"],
@@ -119,6 +119,15 @@
     { "type": "BROWSER", "package": "com.kiwibrowser.browser", "urlBarIds": ["url_bar"] },
     { "type": "BROWSER", "package": "org.mozilla.focus", "urlBarIds": ["mozac_browser_toolbar_url_view"], "urlBarTags": ["ADDRESSBAR_URL_BOX"] },
     { "type": "BROWSER", "package": "com.opera.mini.native", "urlBarIds": ["url_field"] },
-    { "type": "BROWSER", "package": "com.mi.globalbrowser", "urlBarIds": ["url"] }
+    { "type": "BROWSER", "package": "com.mi.globalbrowser", "urlBarIds": ["url"] },
+    { "type": "BROWSER", "package": "com.chrome.dev", "urlBarIds": ["url_bar"] },
+    { "type": "BROWSER", "package": "com.chrome.canary", "urlBarIds": ["url_bar"] },
+    { "type": "BROWSER", "package": "com.brave.browser_beta", "urlBarIds": ["url_bar"] },
+    { "type": "BROWSER", "package": "com.brave.browser_nightly", "urlBarIds": ["url_bar"] },
+    { "type": "BROWSER", "package": "com.microsoft.emmx.beta", "urlBarIds": ["url_bar"] },
+    { "type": "BROWSER", "package": "com.microsoft.emmx.dev", "urlBarIds": ["url_bar"] },
+    { "type": "BROWSER", "package": "org.mozilla.firefox_beta", "urlBarIds": ["mozac_browser_toolbar_url_view"], "urlBarTags": ["ADDRESSBAR_URL_BOX"] },
+    { "type": "BROWSER", "package": "org.mozilla.fenix", "urlBarIds": ["mozac_browser_toolbar_url_view"], "urlBarTags": ["ADDRESSBAR_URL_BOX"] },
+    { "type": "BROWSER", "package": "com.opera.browser.beta", "urlBarIds": ["url_field"] }
   ]
 }

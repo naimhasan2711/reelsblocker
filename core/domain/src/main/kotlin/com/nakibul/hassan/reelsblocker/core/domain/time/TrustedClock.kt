@@ -56,8 +56,29 @@ constructor(private val time: TimeSource) {
 
     fun isExpired(deadline: TrustedDeadline): Boolean = remaining(deadline).isZero
 
-    /** Re-anchors [deadline] to the current boot and wall clock without changing what's left. */
-    fun checkpoint(deadline: TrustedDeadline): TrustedDeadline = deadlineAfter(remaining(deadline))
+    /**
+     * The wall-clock time as of [deadline]'s checkpoint, carried forward by the monotonic clock: moving
+     * the phone's clock changes nothing until the next reboot. Used for schedules during a commitment
+     * lock, so setting the clock outside a schedule window can't end it (ADR-067). After a reboot
+     * there is no anchor, so it falls back to the wall clock.
+     */
+    fun steadyNow(deadline: TrustedDeadline): Instant {
+        if (deadline.bootCount != time.bootCount()) return time.now()
+        val elapsedAtCheckpoint = deadline.elapsedDeadline.minus(deadline.remainingAtCheckpoint)
+        return deadline.checkpointWall.plus(time.elapsedRealtime().minus(elapsedAtCheckpoint))
+    }
+
+    /**
+     * Re-anchors [deadline] to the current boot without changing what's left. Within the same boot the
+     * checkpoint's wall time is carried forward ([steadyNow]) rather than read again, so a manual
+     * clock change never becomes the new anchor.
+     */
+    fun checkpoint(deadline: TrustedDeadline): TrustedDeadline {
+        val fresh = deadlineAfter(remaining(deadline))
+        if (deadline.bootCount != time.bootCount()) return fresh
+        val wall = steadyNow(deadline)
+        return fresh.copy(checkpointWall = wall, wallDeadline = wall.plus(fresh.remainingAtCheckpoint))
+    }
 
     companion object {
         /** Max downtime credited across a reboot when the wall clock isn't network-synced. */

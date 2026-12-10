@@ -43,6 +43,15 @@ Shorts" signal is not used: it would be a false-positive generator.
 | Firefox Focus | `org.mozilla.focus` | `mozac_browser_toolbar_url_view` | Mozilla components default (P3) |
 | Opera Mini | `com.opera.mini.native` | `url_field` | guess (P3) |
 | Mi Browser | `com.mi.globalbrowser` | `url` | guess (P3) |
+| Chrome Dev | `com.chrome.dev` | `url_bar` | Chromium default (ADR-067) |
+| Chrome Canary | `com.chrome.canary` | `url_bar` | Chromium default (ADR-067) |
+| Brave Beta | `com.brave.browser_beta` | `url_bar` | Chromium default (ADR-067) |
+| Brave Nightly | `com.brave.browser_nightly` | `url_bar` | Chromium default (ADR-067) |
+| Edge Beta | `com.microsoft.emmx.beta` | `url_bar` | Chromium default (ADR-067) |
+| Edge Dev | `com.microsoft.emmx.dev` | `url_bar` | Chromium default (ADR-067) |
+| Firefox Beta | `org.mozilla.firefox_beta` | `mozac_browser_toolbar_url_view` | Mozilla components default (ADR-067) |
+| Firefox Nightly | `org.mozilla.fenix` | `mozac_browser_toolbar_url_view` | Mozilla components default (ADR-067) |
+| Opera Beta | `com.opera.browser.beta` | `url_field` | guess (ADR-067) |
 
 An unverified id simply never matches; it can't cause false positives because only YouTube Shorts
 URLs ever match. When no id yields text, the **address-bar fallback** (ADR-040) takes the first editable

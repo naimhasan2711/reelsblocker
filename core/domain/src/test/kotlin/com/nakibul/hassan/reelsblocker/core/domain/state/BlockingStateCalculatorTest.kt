@@ -53,6 +53,21 @@ class BlockingStateCalculatorTest {
     }
 
     @Test
+    fun `during a commitment, moving the clock outside a schedule window keeps blocking`() {
+        // Monday 08:00 UTC, inside a 06:00-12:00 window.
+        val morning = Schedule(setOf(DayOfWeek.MONDAY), LocalTime.of(6, 0), LocalTime.of(12, 0))
+        val committed =
+            on.copy(
+                schedules = listOf(morning),
+                lock = on.lock.copy(commitment = clock.deadlineAfter(Duration.ofDays(1)))
+            )
+        time.setWallClock(time.now().plus(Duration.ofHours(6)))
+        assertEquals(BlockingState.Active.AllShorts, calculator.evaluate(committed, null).state)
+        // Without a commitment the schedule follows the phone's clock.
+        assertEquals(BlockingState.OutsideSchedule, calculator.evaluate(committed.copy(lock = on.lock), null).state)
+    }
+
+    @Test
     fun `outside every schedule window blocking is paused until the next window`() {
         val evening = Schedule(setOf(DayOfWeek.MONDAY), LocalTime.of(18, 0), LocalTime.of(23, 0))
         val evaluation = calculator.evaluate(on.copy(schedules = listOf(evening)), null)
