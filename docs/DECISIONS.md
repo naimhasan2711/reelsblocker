@@ -543,3 +543,17 @@ Five fixes from the December 2026 review:
 - **Clock jumps can't wipe stats.** Each daily prune drops at most 7 of the oldest days.
 - **No false "detection may need update".** Escalation exhaustion is ignored when the app isn't
   focused (split screen, picture-in-picture), where it's covered instead of navigated away.
+
+### ADR-065 — TalkBack and accessibility fixes
+- **PIN dots** are one node that reads "3 digits entered" and is announced politely as digits change.
+- **Chips** in a one-of grid (`ReelsChipGrid`) are radio buttons ("radio button, 2 of 6"); toggles
+  such as schedule days stay checkboxes (`ReelsChip(role = …)`). Chips are 48 dp tall, the minimum
+  touch target (were 40).
+- **Emergency unlock field** has a label, "Type the sentence", instead of a bare edit box.
+- **Home hero headline** is a polite live region, so a change of state is announced. The status line
+  under it ticks and is deliberately not one.
+- **Dialog text scrolls** in `GlassAlertDialog`, so long text at large font keeps the title and
+  buttons in view.
+- **Blocked screen** follows the user's Reduce motion, Reduce transparency and wallpaper-color
+  settings (and the system's Remove animations), and TalkBack reads its countdown as
+  "1 hour 23 minutes" rather than "1:22:59". `blocker:service` now depends on `core:ui`.

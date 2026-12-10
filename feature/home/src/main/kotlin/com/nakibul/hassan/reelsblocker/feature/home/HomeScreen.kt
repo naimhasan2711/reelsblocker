@@ -47,7 +47,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -541,13 +543,17 @@ private fun HeroCard(
                 size = if (LocalReelsWindow.current.shortHeight) ReelsSizes.heroRingCompact else ReelsSizes.heroRing,
                 modifier = Modifier.breathing(!notWorking && state.state is BlockingState.Active.AllShorts)
             ) { HeroRingContent(visual) }
-            RollingText(
-                text = visual.headline,
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    color = colors.onSurface,
-                    textAlign = TextAlign.Center
+            // Polite live region: TalkBack announces a change of state (limit reached, locked, back on)
+            // without the user having to find the card again. The status line below ticks, so it isn't one.
+            Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+                RollingText(
+                    text = visual.headline,
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        color = colors.onSurface,
+                        textAlign = TextAlign.Center
+                    )
                 )
-            )
+            }
             Text(
                 text = status,
                 style = MaterialTheme.typography.bodyLarge.tabularFigures(),
@@ -891,7 +897,10 @@ internal fun EmergencyUnlockDialog(
                     value = typed,
                     onValueChange = { typed = it },
                     enabled = wait == 0,
-                    singleLine = true
+                    singleLine = true,
+                    // Without a label TalkBack only said "edit box".
+                    label = { Text(stringResource(R.string.feature_home_emergency_field)) },
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         },

@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -40,6 +41,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.tabularFigures
 import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
+import com.nakibul.hassan.reelsblocker.core.ui.readableDuration
 import java.time.Duration
 import kotlinx.coroutines.delay
 
@@ -144,8 +146,12 @@ private fun BlockedOverlayLayout(
                                 style = MaterialTheme.typography.labelLarge,
                                 color = colors.onSurfaceVariant
                             )
+                            // TalkBack reads "1 hour 23 minutes", not "1:22:59"; it isn't a live region, so
+                            // the per-second tick is never announced.
+                            val spoken = readableDuration(it)
                             Text(
                                 text = formatCountdown(it),
+                                modifier = Modifier.semantics { contentDescription = spoken },
                                 style = MaterialTheme.typography.displaySmall.tabularFigures(),
                                 color = colors.onSurface
                             )

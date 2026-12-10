@@ -190,7 +190,11 @@ fun PinEntry(
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
         }
-        PinDots(entered = pin.length, error = error != null && pin.isEmpty())
+        PinDots(
+            entered = pin.length,
+            error = error != null && pin.isEmpty(),
+            description = pluralStringResource(R.plurals.core_ui_pin_entered, pin.length, pin.length)
+        )
         PinPad(
             onDigit = { if (!locked && pin.length < MAX_PIN_LENGTH) onChange(pin + it) },
             onBackspace = { onChange(pin.dropLast(1)) },

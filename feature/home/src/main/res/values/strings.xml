@@ -98,6 +98,7 @@
     <string name="feature_home_emergency_title">Unlock early?</string>
     <string name="feature_home_emergency_body">Take a breath first. To unlock, type: %1$s</string>
     <string name="feature_home_emergency_phrase">I choose to watch now</string>
+    <string name="feature_home_emergency_field">Type the sentence</string>
     <string name="feature_home_emergency_wait">Wait %1$d s</string>
     <string name="feature_home_emergency_confirm">Unlock</string>
     <string name="feature_home_emergency_done">Unlocked. Your count starts again from zero.</string>

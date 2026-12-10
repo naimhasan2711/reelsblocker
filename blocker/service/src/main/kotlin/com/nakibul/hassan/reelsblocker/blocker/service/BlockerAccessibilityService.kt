@@ -28,6 +28,7 @@ import com.nakibul.hassan.reelsblocker.blocker.service.screen.AndroidNodeView
 import com.nakibul.hassan.reelsblocker.blocker.service.screen.ClosableScreenQuery
 import com.nakibul.hassan.reelsblocker.core.common.dispatchers.ApplicationScope
 import com.nakibul.hassan.reelsblocker.core.domain.repository.PreferencesRepository
+import com.nakibul.hassan.reelsblocker.core.model.AppPreferences
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
 import com.nakibul.hassan.reelsblocker.core.model.LimitAction
 import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
@@ -38,6 +39,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
 /**
@@ -67,6 +69,9 @@ class BlockerAccessibilityService :
     private var lastToastAt = 0L
     private var keepAliveJob: Job? = null
 
+    /** The latest display settings, for the Blocked screen. */
+    @Volatile private var look: AppPreferences? = null
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         controller.start(this)
@@ -75,6 +80,7 @@ class BlockerAccessibilityService :
         keepAliveJob =
             appScope.launch {
                 preferences.preferences
+                    .onEach { look = it }
                     .map { it.keepAliveOn(Build.MANUFACTURER) }
                     .distinctUntilChanged()
                     .collect { on -> main.post { setKeepAlive(on) } }
@@ -209,7 +215,7 @@ class BlockerAccessibilityService :
     ) {
         pauseMedia()
         if (goHome) performGlobalAction(GLOBAL_ACTION_HOME)
-        overlay.show(platform) { currentLock(platform) }
+        overlay.show(platform, look) { currentLock(platform) }
     }
 
     /** The closed app's own lock (ADR-053), not YouTube's. */

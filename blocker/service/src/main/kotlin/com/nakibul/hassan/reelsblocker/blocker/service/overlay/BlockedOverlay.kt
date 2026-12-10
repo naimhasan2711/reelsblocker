@@ -14,6 +14,7 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
+import com.nakibul.hassan.reelsblocker.core.model.AppPreferences
 import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 
 /**
@@ -31,10 +32,12 @@ class BlockedOverlay(private val service: AccessibilityService) {
 
     /**
      * @param platform the app that was closed; the screen names it.
+     * @param look the user's display settings, so the screen matches the app (motion, transparency).
      * @param lockInfo polled once a second; the overlay closes itself when the lock ends.
      */
     fun show(
         platform: ShortsPlatform,
+        look: AppPreferences?,
         lockInfo: () -> LockInfo?
     ) {
         if (view != null) return
@@ -45,7 +48,11 @@ class BlockedOverlay(private val service: AccessibilityService) {
                 setViewTreeSavedStateRegistryOwner(lifecycleOwner)
                 setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
                 setContent {
-                    ReelsTheme {
+                    ReelsTheme(
+                        dynamicColor = look?.dynamicColor == true,
+                        reduceMotion = look?.reduceMotion == true || animationsOff(),
+                        reduceTransparency = look?.reduceTransparency == true
+                    ) {
                         BlockedOverlayContent(lockInfo = lockInfo, onClose = ::hide, platform = platform)
                     }
                 }
@@ -63,6 +70,14 @@ class BlockedOverlay(private val service: AccessibilityService) {
         view = compose
         owner = lifecycleOwner
     }
+
+    /** "Remove animations" in accessibility settings sets the animator scale to 0. */
+    private fun animationsOff(): Boolean =
+        android.provider.Settings.Global.getFloat(
+            service.contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f
+        ) == 0f
 
     fun hide() {
         view?.let { windowManager.removeView(it) }

@@ -16,6 +16,11 @@
     <string name="core_ui_pin_backspace">Delete digit</string>
     <string name="core_ui_pin_confirm">Confirm PIN</string>
 
+    <!-- TalkBack, for the PIN dots: how many digits are typed so far. -->
+    <plurals name="core_ui_pin_entered">
+        <item quantity="one">%1$d digit entered</item>
+        <item quantity="other">%1$d digits entered</item>
+    </plurals>
     <plurals name="core_ui_duration_days">
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>

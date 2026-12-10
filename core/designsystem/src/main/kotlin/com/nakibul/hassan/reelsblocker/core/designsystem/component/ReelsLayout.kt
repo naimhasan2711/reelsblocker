@@ -134,13 +134,17 @@ fun SecondaryButton(
     }
 }
 
-/** Glass chip: orange glass with a check when selected, clear glass otherwise. */
+/**
+ * Glass chip: orange glass with a check when selected, clear glass otherwise. [role] is what TalkBack
+ * announces: [Role.Checkbox] for toggles (several can be on), [Role.RadioButton] for one-of choices.
+ */
 @Composable
 fun ReelsChip(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    role: Role = Role.Checkbox
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
@@ -149,7 +153,7 @@ fun ReelsChip(
                 .heightIn(min = CHIP_HEIGHT.dp)
                 .glass(CHIP_HEIGHT / 2, tint = if (selected) colors.primary.copy(alpha = SELECTED_CHIP_GLASS) else null)
                 .clip(CircleShape)
-                .selectable(selected = selected, role = Role.Checkbox, onClick = onClick)
+                .selectable(selected = selected, role = role, onClick = onClick)
                 .padding(horizontal = ReelsTokens.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
         // Centered, so a chip stretched to a grid cell keeps its label in the middle.
@@ -195,7 +199,9 @@ fun <T> ReelsChipGrid(
                         label = label(option),
                         selected = selected == option,
                         onClick = { onSelect(option) },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        // One of several: TalkBack says "radio button, 2 of 6", not "checkbox".
+                        role = Role.RadioButton
                     )
                 }
                 // A short last row keeps the same cell width.
@@ -406,7 +412,9 @@ fun HeroIcon(
 private const val PRIMARY_BUTTON_HEIGHT = 56
 private const val PRIMARY_GLASS = 0.88f
 private const val DISABLED_ALPHA = 0.38f
-private const val CHIP_HEIGHT = 40
+
+// 48 dp: the minimum touch target (was 40, too small for TalkBack and motor accessibility).
+private const val CHIP_HEIGHT = 48
 private const val CHIP_GRID_COLUMNS = 3
 private const val SELECTED_CHIP_GLASS = 0.85f
 private const val SEGMENT_HEIGHT = 48

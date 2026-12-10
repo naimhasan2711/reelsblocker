@@ -36,7 +36,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -204,16 +207,30 @@ private fun DrawScope.roundedTopBar(
     drawPath(path, color)
 }
 
-/** Dots showing how many PIN digits were typed; all dots turn the error color after a wrong PIN. */
+/**
+ * Dots showing how many PIN digits were typed; all dots turn the error color after a wrong PIN.
+ * [description] is what TalkBack reads, e.g. "3 digits entered": it changes as digits are typed and
+ * is announced politely.
+ */
 @Composable
 fun PinDots(
     entered: Int,
     error: Boolean,
     modifier: Modifier = Modifier,
-    slots: Int = PIN_DOT_SLOTS
+    slots: Int = PIN_DOT_SLOTS,
+    description: String? = null
 ) {
     val colors = MaterialTheme.colorScheme
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)) {
+    val semantics =
+        if (description == null) {
+            Modifier
+        } else {
+            Modifier.clearAndSetSemantics {
+                contentDescription = description
+                liveRegion = LiveRegionMode.Polite
+            }
+        }
+    Row(modifier.then(semantics), horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)) {
         repeat(maxOf(slots, entered)) { index ->
             val filled = index < entered
             Canvas(Modifier.size(PIN_DOT.dp)) {

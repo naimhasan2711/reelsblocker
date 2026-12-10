@@ -166,11 +166,13 @@ fun GlassAlertDialog(
                 }
             }
             if (text != null) {
+                // Long text (large font, landscape) scrolls; the title and buttons stay in view.
                 Box(
                     Modifier
                         .weight(1f, fill = false)
                         .align(Alignment.Start)
                         .padding(bottom = ReelsTokens.spacing.lg)
+                        .verticalScroll(rememberScrollState())
                 ) {
                     CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant) {
                         ProvideTextStyle(type.bodyMedium, text)
