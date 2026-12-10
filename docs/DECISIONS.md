@@ -648,3 +648,12 @@ Five fixes from the December 2026 review:
   Chrome closed a floating YouTube video 47 ms later (`pip ... closed=true`, no pinned task left).
 - **Docs:** Samsung Internet 29 shows the full address and is blocked fine; the "not supported"
   note in DETECTION_RULES applies to newer versions that show only the host.
+
+### ADR-072 — Edges on solid glass; minutes snap to the step
+- **Solid glass gets a hairline edge** (`outlineVariant`) when it's untinted and rounded. Glass is
+  solid with "Reduce transparency" and on Android 11 and older (ADR-071), where an unselected chip or
+  a − / + button had the same color as its card and disappeared. Tinted elements (orange buttons,
+  selected chips) and square edge-to-edge bars stay unedged. Screenshot goldens re-recorded.
+- **Daily time steps land on multiples of 5**, with 1 minute as the floor: 1 → 5 → 10 and
+  15 → 10 → 5 → 1. Plain adding gave 1, 6, 11, 16…, so after going down to 1 the round values were
+  gone.

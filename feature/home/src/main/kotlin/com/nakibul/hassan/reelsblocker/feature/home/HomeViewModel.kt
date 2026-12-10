@@ -277,12 +277,28 @@ constructor(
         platform: ShortsPlatform
     ) = changeMode(platform) { mode ->
         (mode as? BlockMode.TimeAllowance)?.let {
-            val minutes = (it.allowance.toMinutes() + deltaMinutes).coerceIn(
-                MIN_ALLOWANCE_MINUTES,
-                MAX_ALLOWANCE_MINUTES
-            )
+            val minutes = steppedMinutes(it.allowance.toMinutes(), deltaMinutes)
             it.copy(allowance = Duration.ofMinutes(minutes))
         } ?: mode
+    }
+
+    /**
+     * One step up or down, landing on a multiple of the step: 1 → 5 → 10 and 15 → 10 → 5 → 1. Plain
+     * adding made 1, 6, 11, 16…, so after going down to 1 the round numbers were gone for good.
+     */
+    private fun steppedMinutes(
+        current: Long,
+        delta: Int
+    ): Long {
+        val step = kotlin.math.abs(delta).toLong().coerceAtLeast(1)
+        val offGrid = current % step
+        val next =
+            when {
+                delta > 0 -> current - offGrid + step
+                delta < 0 -> if (offGrid == 0L) current - step else current - offGrid
+                else -> current
+            }
+        return next.coerceIn(MIN_ALLOWANCE_MINUTES, MAX_ALLOWANCE_MINUTES)
     }
 
     private fun changeMode(

@@ -205,6 +205,17 @@ class HomeViewModelTest {
             viewModel.onEvent(HomeEvent.SetLimitAction(LimitAction.LockAllYouTube)) // ignored too
             assertEquals(Duration.ofMinutes(20), (policies.policy.value.mode as BlockMode.TimeAllowance).allowance)
             assertEquals(ModeKind.Allowance, ui.modeKind(ShortsPlatform.YouTube))
+            // Steps land on multiples of 5, and 1 is the floor: 20 → 15 → 10 → 5 → 1 → 5.
+            val allowance = { (policies.policy.value.mode as BlockMode.TimeAllowance).allowance.toMinutes() }
+            listOf(15L, 10L, 5L, 1L, 1L).forEach { expected ->
+                viewModel.onEvent(HomeEvent.ChangeAllowance(-5, ShortsPlatform.YouTube))
+                assertEquals(expected, allowance())
+            }
+            viewModel.onEvent(HomeEvent.ChangeAllowance(+5, ShortsPlatform.YouTube))
+            assertEquals(5L, allowance())
+            viewModel.onEvent(HomeEvent.ChangeAllowance(+5, ShortsPlatform.YouTube))
+            viewModel.onEvent(HomeEvent.ChangeAllowance(+5, ShortsPlatform.YouTube))
+            viewModel.onEvent(HomeEvent.ChangeAllowance(+5, ShortsPlatform.YouTube))
 
             viewModel.onEvent(HomeEvent.SelectMode(ModeKind.AllShorts, ShortsPlatform.YouTube))
             viewModel.onEvent(HomeEvent.ChangeAllowance(+5, ShortsPlatform.YouTube)) // ignored outside allowance mode

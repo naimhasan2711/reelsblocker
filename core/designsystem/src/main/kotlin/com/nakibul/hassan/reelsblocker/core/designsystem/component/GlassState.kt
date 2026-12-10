@@ -1,6 +1,7 @@
 package com.nakibul.hassan.reelsblocker.core.designsystem.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -110,8 +111,7 @@ fun Modifier.glass(
     val backdrop = LocalBackdropGlass.current
     if (backdrop == null || LocalReduceTransparency.current) {
         val surface = MaterialTheme.colorScheme.surfaceContainerLow
-        val fill = tint?.compositeOver(surface) ?: surface
-        return background(fill, RoundedCornerShape(cornerRadius.dp))
+        return solidGlass(tint?.compositeOver(surface) ?: surface, cornerRadius, edged = tint == null)
     }
     return glassSurface(backdrop, cornerRadius, tint, interactionSource, frost = ELEMENT_FROST)
 }
@@ -132,10 +132,7 @@ fun Modifier.glassSurface(
     // Android 11 and older can't blur: the glass was a thin tint with text behind it showing through,
     // unreadable in dialogs (found on a Galaxy S9, ADR-071). Draw those surfaces solid instead.
     if (LocalReduceTransparency.current || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) {
-        return background(
-            tint?.compositeOver(solid) ?: solid,
-            RoundedCornerShape(cornerRadius.dp)
-        )
+        return solidGlass(tint?.compositeOver(solid) ?: solid, cornerRadius, edged = tint == null)
     }
     val dark = isSystemInDarkTheme()
     val glassTint = tint ?: Color.White.copy(alpha = if (dark) DARK_TINT else LIGHT_TINT)
@@ -169,6 +166,30 @@ fun ProvideGlassAccessibility(content: @Composable () -> Unit) {
             reducedTransparencyFallbackColor = MaterialTheme.colorScheme.surfaceContainerLow
         )
     CompositionLocalProvider(LocalGlassAccessibilitySettings provides settings, content = content)
+}
+
+/**
+ * Glass drawn solid ("Reduce transparency", Android 11 and older, no backdrop). A hairline edge keeps
+ * an element visible on a card of the same color: unselected chips and the − / + buttons vanished on
+ * a Galaxy S9 without it (ADR-072).
+ */
+@Composable
+private fun Modifier.solidGlass(
+    fill: Color,
+    cornerRadius: Int,
+    edged: Boolean
+): Modifier {
+    val shape = RoundedCornerShape(cornerRadius.dp)
+    val filled = background(fill, shape)
+    // Tinted elements (orange buttons, selected chips) stand out by color. Square surfaces are
+    // edge-to-edge bars (top bars): an outline there just boxes the screen edge.
+    return if (!edged ||
+        cornerRadius == 0
+    ) {
+        filled
+    } else {
+        filled.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+    }
 }
 
 /** A soft light in the backdrop: position and radius as fractions of the window. */
