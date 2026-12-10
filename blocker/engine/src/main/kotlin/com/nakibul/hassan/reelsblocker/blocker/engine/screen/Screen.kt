@@ -27,7 +27,12 @@ data class ScreenEvent(
     val kind: EventKind,
     val at: Duration,
     /** Only for scroll events from one of the target's feed containers. */
-    val scroll: ScrollInfo? = null
+    val scroll: ScrollInfo? = null,
+    /**
+     * How late this event reached the engine (system delivery plus our queue). On slow phones it
+     * can be most of a second; escalation waits longer then (ADR-071).
+     */
+    val lag: Duration = Duration.ZERO
 )
 
 /**

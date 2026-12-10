@@ -163,8 +163,33 @@ class BlockerAccessibilityService :
     override fun openScreen(packageName: String): ClosableScreenQuery? {
         // Screen off: nothing is being watched (and watch-time re-checks must not count it).
         if (getSystemService(android.os.PowerManager::class.java)?.isInteractive == false) return null
-        val root = windowRootOf(packageName) ?: return null
+        val root = windowRootOf(packageName)
+        if (root == null) {
+            pictureInPicture(packageName)
+            return null
+        }
         return AccessibilityScreenQuery(AndroidNodeView(root))
+    }
+
+    /**
+     * A floating player is never read: a vertical ad or a live stream there counted as a Short. Under
+     * "pause all of YouTube" it is closed (media keys don't stop YouTube's ads), found on a Galaxy S9,
+     * ADR-071. Android's own picture-in-picture window offers "dismiss" to accessibility services.
+     */
+    private fun pictureInPicture(packageName: String) {
+        if (controller.locksAllOf(packageName)) main.post { closePictureInPicture() }
+    }
+
+    /** Closes every floating YouTube player; it sends few events, so a lock starting also calls this. */
+    private fun closePictureInPicture() {
+        windows.filter { it.isInPictureInPictureMode }.forEach { window ->
+            val root = window.root ?: return@forEach
+            val pkg = root.packageName?.toString() ?: return@forEach
+            if (!controller.isYouTubeApp(pkg)) return@forEach
+            val closed = root.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_DISMISS.id)
+            controller.logPictureInPicture(pkg, closed)
+            if (!closed) pauseMedia()
+        }
     }
 
     override fun perform(
@@ -203,11 +228,13 @@ class BlockerAccessibilityService :
     private fun isInPictureInPicture(packageName: String): Boolean =
         windows.any { window -> window.isInPictureInPictureMode && window.root?.packageName?.toString() == packageName }
 
-    /** The window of [packageName]: the active one, or any interactive window (split screen). */
+    /** The window of [packageName]: the active one, or any other window except picture-in-picture (split screen). */
     private fun windowRootOf(packageName: String): AccessibilityNodeInfo? {
         rootInActiveWindow?.takeIf { it.packageName?.toString() == packageName }?.let { return it }
         return windows.firstNotNullOfOrNull { window ->
-            window.root?.takeIf { it.packageName?.toString() == packageName }
+            window.takeUnless {
+                it.isInPictureInPictureMode
+            }?.root?.takeIf { it.packageName?.toString() == packageName }
         }
     }
 
@@ -220,6 +247,8 @@ class BlockerAccessibilityService :
         platform: ShortsPlatform
     ) {
         pauseMedia()
+        // "Pause all of YouTube" (the only lock that goes home) also closes a floating YouTube player.
+        if (goHome && platform == ShortsPlatform.YouTube) closePictureInPicture()
         if (goHome) performGlobalAction(GLOBAL_ACTION_HOME)
         overlay.show(platform, look) { currentLock(platform) }
     }

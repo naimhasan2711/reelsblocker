@@ -129,7 +129,9 @@ fun Modifier.glassSurface(
     frost: Int = DOCK_FROST
 ): Modifier {
     val solid = MaterialTheme.colorScheme.surfaceContainerLow
-    if (LocalReduceTransparency.current) {
+    // Android 11 and older can't blur: the glass was a thin tint with text behind it showing through,
+    // unreadable in dialogs (found on a Galaxy S9, ADR-071). Draw those surfaces solid instead.
+    if (LocalReduceTransparency.current || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) {
         return background(
             tint?.compositeOver(solid) ?: solid,
             RoundedCornerShape(cornerRadius.dp)

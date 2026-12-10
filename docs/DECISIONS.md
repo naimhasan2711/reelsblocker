@@ -632,3 +632,19 @@ Five fixes from the December 2026 review:
   screen), the service shows "Today's Shorts limit is used up"; before, the Short just vanished.
 - **Testing note:** `uiautomator dump` pauses other accessibility services while it runs, so the
   app briefly reports "Protection is off". Use screenshots when checking blocking on a device.
+
+### ADR-071 — Fixes from the Galaxy S9 (Android 10) regression pass
+- **Glass is solid on Android 11 and older.** Those versions can't blur, so the glass was a thin
+  tint and text behind a dialog showed through it. `glassSurface` now draws the solid surface there,
+  as "Reduce transparency" does. Android 12+ is unchanged.
+- **Back gets time to work on slow phones.** Each event carries its lag (system delivery plus our
+  queue). An episode waits `max(400 ms, 2 × lag)`, capped at 2 s, before escalating. On the S9,
+  events arrived up to 1 s late and still showed the Short after BACK had been pressed, so the
+  engine pressed BACK, BACK, HOME. Fast phones (lag ~100–200 ms) keep the 400 ms wait.
+- **Floating YouTube players are never read**, so a vertical ad in picture-in-picture no longer
+  counts as a Short. Under "pause all of YouTube", the lock closes any floating YouTube player with
+  the window's accessibility "dismiss" action (media keys don't stop YouTube's ads), and so does
+  any later event from one. Closing was only partly verified on the S9: YouTube there stopped
+  offering picture-in-picture for new videos during the test.
+- **Docs:** Samsung Internet 29 shows the full address and is blocked fine; the "not supported"
+  note in DETECTION_RULES applies to newer versions that show only the host.

@@ -36,6 +36,11 @@ data class EscalationConfig(
     val debounce: Duration = DEFAULT_DEBOUNCE,
     /** Re-check delay within an episode before escalating. */
     val recheck: Duration = DEFAULT_RECHECK,
+    /**
+     * Longest re-check delay when events arrive late. A slow phone delivers events that predate our
+     * BACK; judging BACK by them escalated to HOME although BACK was working (ADR-071).
+     */
+    val maxRecheck: Duration = DEFAULT_MAX_RECHECK,
     /** BACK attempts before one HOME. */
     val maxBackAttempts: Int = DEFAULT_MAX_BACK,
     /** LockApp attempts before giving up for this episode. */
@@ -46,6 +51,7 @@ data class EscalationConfig(
     companion object {
         val DEFAULT_DEBOUNCE: Duration = Duration.ofMillis(800)
         val DEFAULT_RECHECK: Duration = Duration.ofMillis(400)
+        val DEFAULT_MAX_RECHECK: Duration = Duration.ofMillis(2_000)
         const val DEFAULT_MAX_BACK = 2
         const val DEFAULT_MAX_LOCK = 3
         val DEFAULT_EPISODE_TIMEOUT: Duration = Duration.ofSeconds(5)
@@ -72,7 +78,9 @@ class ActionDecider(private val config: EscalationConfig = EscalationConfig()) {
         val reason: BlockReason,
         val attempts: Int,
         val lastActionAt: Duration,
-        val exhausted: Boolean
+        val exhausted: Boolean,
+        /** How long to wait for an action to take effect before escalating. */
+        val settle: Duration
     )
 
     data class Result(val decision: BlockDecision?, val health: HealthEvent? = null, val recheckIn: Duration? = null)
@@ -84,12 +92,14 @@ class ActionDecider(private val config: EscalationConfig = EscalationConfig()) {
      * @param limitTriggered true when this very evaluation pushed the user over the limit
      *   (unseen Short at the limit, or the counted Short reached it with "lock at N").
      */
+    @Suppress("LongParameterList") // the event's time and lag travel together; a wrapper adds nothing
     fun decide(
         state: BlockingState,
         packageName: String,
         detection: Detection,
         limitTriggered: Boolean,
-        now: Duration
+        now: Duration,
+        lag: Duration = Duration.ZERO
     ): Result {
         val wanted = wanted(state, detection, limitTriggered)
         val ongoing = episode?.takeIf {
@@ -104,9 +114,9 @@ class ActionDecider(private val config: EscalationConfig = EscalationConfig()) {
         if (ongoing == null ||
             ongoing.kind != kind
         ) {
-            return start(packageName, kind, reason, now, bypassDebounce = ongoing != null)
+            return start(packageName, kind, reason, now, lag, bypassDebounce = ongoing != null)
         }
-        return escalate(ongoing, now)
+        return escalate(ongoing, now, lag)
     }
 
     fun reset() {
@@ -151,11 +161,13 @@ class ActionDecider(private val config: EscalationConfig = EscalationConfig()) {
             -> null
         }
 
+    @Suppress("LongParameterList") // as decide()
     private fun start(
         packageName: String,
         kind: Kind,
         reason: BlockReason,
         now: Duration,
+        lag: Duration,
         bypassDebounce: Boolean
     ): Result {
         val sinceLast = lastActionAt?.let { now.minus(it) }
@@ -163,18 +175,21 @@ class ActionDecider(private val config: EscalationConfig = EscalationConfig()) {
             return Result(null, recheckIn = config.debounce.minus(sinceLast))
         }
         val action = if (kind == Kind.Lock) BlockAction.LockApp else BlockAction.Back
-        episode = Episode(packageName, kind, reason, attempts = 1, lastActionAt = now, exhausted = false)
+        val settle = settleFor(lag)
+        episode =
+            Episode(packageName, kind, reason, attempts = 1, lastActionAt = now, exhausted = false, settle = settle)
         lastActionAt = now
-        return Result(BlockDecision(action, reason), recheckIn = config.recheck)
+        return Result(BlockDecision(action, reason), recheckIn = settle)
     }
 
     private fun escalate(
         current: Episode,
-        now: Duration
+        now: Duration,
+        lag: Duration
     ): Result {
         if (current.exhausted) return Result(null)
         val since = now.minus(current.lastActionAt)
-        if (since < config.recheck) return Result(null, recheckIn = config.recheck.minus(since))
+        if (since < current.settle) return Result(null, recheckIn = current.settle.minus(since))
         val attempts = current.attempts + 1
         val action =
             when (current.kind) {
@@ -191,8 +206,13 @@ class ActionDecider(private val config: EscalationConfig = EscalationConfig()) {
             episode = current.copy(exhausted = true)
             return Result(null, health = HealthEvent.EscalationExhausted(current.packageName))
         }
-        episode = current.copy(attempts = attempts, lastActionAt = now)
+        val settle = maxOf(current.settle, settleFor(lag))
+        episode = current.copy(attempts = attempts, lastActionAt = now, settle = settle)
         lastActionAt = now
-        return Result(BlockDecision(action, current.reason), recheckIn = config.recheck)
+        return Result(BlockDecision(action, current.reason), recheckIn = settle)
     }
+
+    /** The usual re-check, or twice the event lag on a slow phone (capped). */
+    private fun settleFor(lag: Duration): Duration =
+        maxOf(config.recheck, minOf(lag.multipliedBy(2), config.maxRecheck))
 }

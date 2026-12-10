@@ -32,7 +32,7 @@ Shorts" signal is not used: it would be a false-positive generator.
 | Chrome | `com.android.chrome` | `url_bar` | **verified** 2026-12-01 and 2026-12-02 (Chrome 158: 73 ms); status text after the URL is ignored |
 | Brave | `com.brave.browser` | `url_bar` | **verified** 2026-12-01 |
 | Firefox | `org.mozilla.firefox` | Compose tag `ADDRESSBAR_URL_BOX` (description), legacy `mozac_browser_toolbar_url_view` | **verified** 2026-12-02, Firefox 160 on Pixel 4a: Short blocked in 269 ms, video untouched |
-| Samsung Browser | `com.sec.android.app.sbrowser` | `location_bar_edit_text` | **not supported** (2026-12-02): shows only the host and exposes no web content to accessibility services; the app says so in Settings |
+| Samsung Browser | `com.sec.android.app.sbrowser` | `location_bar_edit_text` | **not supported** on recent versions (2026-12-02): shows only the host and exposes no web content to accessibility services; the app says so in Settings. Version 29 (Galaxy S9, Android 10) shows the full address and is blocked (ADR-071) |
 | Edge | `com.microsoft.emmx` | `url_bar` (host only) + page element ids | **verified** 2026-12-02, Edge 158 on Pixel 4a: Short blocked in 101 ms, video untouched |
 | Opera | `com.opera.browser` | `url_field` | unverified guess — verify (P2) |
 | DuckDuckGo | `com.duckduckgo.mobile.android` | `omnibarTextInput` | unverified guess — verify (P2) |

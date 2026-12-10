@@ -88,7 +88,7 @@ class BlockerEngine(
         val state = states.of(result.platform ?: ShortsPlatform.YouTube)
 
         val usage = translate(track(event, result, state), states, result.platform, event.packageName)
-        val decided = decider.decide(state, event.packageName, result, usage.limitTriggered, event.at)
+        val decided = decider.decide(state, event.packageName, result, usage.limitTriggered, event.at, event.lag)
         val dwell = minWatch(state)?.let { tracker.nextCheckIn(event.at, it) }
         // A Short that plays without touching the screen sends no events; re-check while on Shorts
         // in allowance mode so all of its time counts, not only the moments the screen changed.

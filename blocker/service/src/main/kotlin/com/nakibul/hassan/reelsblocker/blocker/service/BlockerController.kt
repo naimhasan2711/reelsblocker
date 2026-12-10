@@ -30,6 +30,7 @@ import com.nakibul.hassan.reelsblocker.core.domain.usecase.RecordUsageEventUseCa
 import com.nakibul.hassan.reelsblocker.core.model.Audience
 import com.nakibul.hassan.reelsblocker.core.model.BlockingState
 import com.nakibul.hassan.reelsblocker.core.model.BlockingStates
+import com.nakibul.hassan.reelsblocker.core.model.LimitAction
 import com.nakibul.hassan.reelsblocker.core.model.PlatformShare
 import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import com.nakibul.hassan.reelsblocker.core.model.StatsDelta
@@ -248,6 +249,23 @@ constructor(
         }
     }
 
+    /** True when [packageName] is a YouTube app and YouTube is locked with "pause all of YouTube". */
+    fun locksAllOf(packageName: String): Boolean {
+        if (!isYouTubeApp(packageName)) return false
+        val youtube = states.youtube
+        return youtube is BlockingState.LockedOut && youtube.action == LimitAction.LockAllYouTube
+    }
+
+    /** A YouTube app (not a browser, which serves other sites too). */
+    fun isYouTubeApp(packageName: String): Boolean =
+        ruleSet.targetFor(packageName) is AppTarget && appPlatform(packageName) == ShortsPlatform.YouTube
+
+    /** Debug builds only: what happened to a floating YouTube player (ADR-071). */
+    fun logPictureInPicture(
+        packageName: String,
+        closed: Boolean
+    ) = logger.debug(TAG) { "pip pkg=$packageName closed=$closed" }
+
     fun stop() {
         scope?.cancel()
         scope = null
@@ -269,9 +287,12 @@ constructor(
         val host = host ?: return
         val query = host.openScreen(event.packageName) ?: return
         val started = System.nanoTime()
+        val lag = Duration.ofMillis(
+            deliveryDelayMillis + time.elapsedRealtime().minus(event.at).toMillis().coerceAtLeast(0)
+        )
         val output =
             try {
-                query.use { engine.onEvent(event, it, states, platforms) }
+                query.use { engine.onEvent(event.copy(lag = lag), it, states, platforms) }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (

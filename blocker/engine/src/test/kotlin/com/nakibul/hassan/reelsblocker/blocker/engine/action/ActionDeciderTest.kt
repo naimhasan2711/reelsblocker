@@ -185,4 +185,25 @@ class ActionDeciderTest {
         val limit = decide(counting(LimitAction.LockAllYouTube), reel, limit = true, pkg = ig).decision
         assertEquals(BlockDecision(BlockAction.Back, BlockReason.LimitReached), limit)
     }
+
+    @Test
+    fun `late events on a slow phone give BACK longer before escalating (ADR-071)`() {
+        val state = BlockingState.Active.AllShorts
+        // The first event arrived 900 ms late: wait 1.8 s for BACK to work, not 0.4 s.
+        val first = decider.decide(state, yt, short, false, now, lag = Duration.ofMillis(900))
+        assertEquals(BlockAction.Back, first.decision?.action)
+        assertEquals(Duration.ofMillis(1_800), first.recheckIn)
+        after(600)
+        // Stale events still show the Short (they predate BACK): no second BACK, no HOME.
+        assertNull(decider.decide(state, yt, short, false, now, lag = Duration.ofMillis(500)).decision)
+        after(1_200)
+        // Still a Short 1.8 s later: BACK really failed, so escalation goes on.
+        assertEquals(BlockAction.Back, decide(state, short).decision?.action)
+    }
+
+    @Test
+    fun `the wait for a late event is capped at two seconds`() {
+        val first = decider.decide(BlockingState.Active.AllShorts, yt, short, false, now, lag = Duration.ofSeconds(5))
+        assertEquals(Duration.ofSeconds(2), first.recheckIn)
+    }
 }
