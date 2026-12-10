@@ -14,6 +14,8 @@ import com.nakibul.hassan.reelsblocker.core.model.RulesOrigin
 import com.nakibul.hassan.reelsblocker.core.model.RulesStatus
 import com.nakibul.hassan.reelsblocker.core.network.RemoteRulesFetcher
 import com.nakibul.hassan.reelsblocker.core.network.RulesSignatureVerifier
+import java.time.LocalDate
+import java.time.ZoneOffset
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,7 +43,10 @@ constructor(
 ) : RuleSetSource,
     RulesUpdateRepository {
     private val bundled = BundledRules.load(appVersion.value)
-    private val stored = store.readEnvelope()?.let(::decodeTrusted)?.takeIf { it.version > bundled.version }
+    private val stored =
+        store.readEnvelope()?.let(::decodeTrusted)?.takeIf {
+            RuleSetLoader.acceptRemote(it, bundled, bundled, today()) is Outcome.Success
+        }
     private val active = MutableStateFlow(stored ?: bundled)
     private val statusState =
         MutableStateFlow(
@@ -58,6 +63,7 @@ constructor(
 
     override suspend fun checkForUpdate(): RulesCheckResult =
         mutex.withLock {
+            dropIfExpired()
             val text = fetcher.fetch() ?: return RulesCheckResult.FAILED
             val verified = verifier.verify(text)
             if (verified !is Outcome.Success) return RulesCheckResult.FAILED
@@ -82,12 +88,31 @@ constructor(
         text: String
     ): RulesCheckResult {
         if (candidate.version != envelopeVersion) return RulesCheckResult.FAILED
-        if (RuleSetLoader.accept(candidate, active.value) !is Outcome.Success) return RulesCheckResult.UP_TO_DATE
+        when (val accepted = RuleSetLoader.acceptRemote(candidate, active.value, bundled, today())) {
+            is Outcome.Success -> Unit
+
+            is Outcome.Failure ->
+                return if (accepted.error is RuleSetError.NotNewer) {
+                    RulesCheckResult.UP_TO_DATE
+                } else {
+                    RulesCheckResult.FAILED
+                }
+        }
         store.writeEnvelope(text)
         active.value = candidate
         statusState.update { it.copy(version = candidate.version, origin = RulesOrigin.REMOTE) }
         return RulesCheckResult.UPDATED
     }
+
+    /** Remote rules past their expiry date stop applying; the bundled rules take over (ADR-068). */
+    private fun dropIfExpired() {
+        val current = active.value
+        if (current === bundled || RuleSetLoader.isFresh(current, today())) return
+        active.value = bundled
+        statusState.update { it.copy(version = bundled.version, origin = RulesOrigin.BUNDLED) }
+    }
+
+    private fun today(): LocalDate = time.now().atZone(ZoneOffset.UTC).toLocalDate()
 
     /** Re-verifies a stored envelope: a tampered or outdated file is simply ignored. */
     private fun decodeTrusted(text: String): DetectionRuleSet? {

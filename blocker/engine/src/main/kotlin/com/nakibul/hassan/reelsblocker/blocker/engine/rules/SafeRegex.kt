@@ -17,6 +17,16 @@ object SafeRegex {
             Regex("""[*+?}]\+""") // possessive quantifiers
         )
 
+    /** A quantified group with alternatives, e.g. (a|ab)* or (a|a)+: overlapping branches backtrack. */
+    private val quantifiedAlternation = Regex("""\((?:[^()\\]|\\.)*\|(?:[^()\\]|\\.)*\)\s*[*+?{]""")
+
+    /** A counted repeat with a large bound, e.g. a{1,5000}: slow even without nesting. */
+    private val largeRepeat = Regex("""\{\d*,?(\d{3,})}""")
+
+    /** Unbounded quantifiers: *, + and {n,}. More than a few adjacent ones (.*.*.*) backtrack badly. */
+    private val unbounded = Regex("""(?<!\\)[*+]|\{\d+,}""")
+    private const val MAX_UNBOUNDED = 3
+
     /** A group that itself contains a quantifier and is followed by another quantifier, e.g. (a+)+ */
     private val nestedQuantifier = Regex("""\((?:[^()\\]|\\.)*[*+?}](?:[^()\\]|\\.)*\)\s*[*+?{]""")
 
@@ -25,6 +35,9 @@ object SafeRegex {
         if (pattern.length > MAX_PATTERN_LENGTH) return "pattern longer than $MAX_PATTERN_LENGTH"
         if (forbidden.any { it.containsMatchIn(pattern) }) return "unsupported construct"
         if (nestedQuantifier.containsMatchIn(pattern)) return "nested quantifier"
+        if (quantifiedAlternation.containsMatchIn(pattern)) return "quantified alternation"
+        if (largeRepeat.containsMatchIn(pattern)) return "repeat bound over 99"
+        if (unbounded.findAll(pattern).count() > MAX_UNBOUNDED) return "more than $MAX_UNBOUNDED unbounded quantifiers"
         return runCatching { Regex(pattern) }.exceptionOrNull()?.let { "invalid syntax" }
     }
 

@@ -22,7 +22,13 @@ data class DetectionRuleSet(
     val tiktok: SiteUrlRule? = null,
     val targets: List<TargetRule>,
     /** Kill switch: detector ids to disable in the field (e.g. "app-screen", "browser-url"). */
-    val disabledDetectors: Set<String> = emptySet()
+    val disabledDetectors: Set<String> = emptySet(),
+    /**
+     * Last day (ISO date, UTC) these rules may be used. Required for remote rules, so a leaked or
+     * stale signed file stops working by itself; the bundled rules ship with the app and have none
+     * (ADR-068).
+     */
+    val expiresOn: String? = null
 ) {
     val packages: Set<String> get() = targets.filter { it.enabled }.mapTo(linkedSetOf()) { it.packageName }
 

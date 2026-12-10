@@ -199,10 +199,15 @@ once a day while online, and when you tap **Settings > Detection rules**.
 What the app accepts: a valid Ed25519 signature from a key in `RulesPublicKeys` over
 `"reelsblocker-rules-v1
 " + payload`, a payload that passes `RuleSetValidator`, `minAppVersion` ≤ the app's
-versionCode, and a `version` strictly newer than the active rules. Anything else is ignored and the active
-rules stay. The accepted file is kept in `noBackupFilesDir` and re-verified on every start; a newer bundled
+versionCode, a `version` strictly newer than the active rules, only packages the bundled rules already
+list, and an `expiresOn` date that hasn't passed and is at most 400 days away (ADR-068; `sign` sets it,
+180 days by default, `--days` to change). Anything else is ignored and the active rules stay. Stored rules
+past their date stop applying and the bundled rules take over, so republish before the date. The accepted file is kept in `noBackupFilesDir` and re-verified on every start; a newer bundled
 rule set (after an app update) wins over an older stored one.
 
 **The private key** (`~/.reelsblocker/rules-signing-key.pem`) must never be committed. Back it up offline.
+`keygen` encrypts new keys with a passphrase; for a key made before ADR-068 run
+`python scripts/rules/sign_rules.py protect --key ~/.reelsblocker/rules-signing-key.pem` once (and
+re-copy the backup). `REELS_RULES_KEY_PASSPHRASE` skips the prompt.
 If it's lost, rules can't be updated until a release ships a new public key. If it leaks, ship a release
 that removes its key id from `RulesPublicKeys` and signs with a new one (key ids allow rotation).

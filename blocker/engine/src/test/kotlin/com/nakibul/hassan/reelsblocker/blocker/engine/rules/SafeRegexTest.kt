@@ -21,7 +21,9 @@ class SafeRegexTest {
     @ValueSource(
         strings = [
             "(a+)+", "(a*)*b", "(x+){2,}", """(\w+\s?)*$""", """(a)\1""", """(?<n>a)\k<n>""", "(?=a)", "(?!a)",
-            "(?<=a)b", "(?<!a)b", "(?>a+)", "a++", "a*+", "[unclosed", ""
+            "(?<=a)b", "(?<!a)b", "(?>a+)", "a++", "a*+", "[unclosed", "",
+            // ADR-068: overlapping alternatives, huge repeat bounds, chains of unbounded quantifiers
+            "(a|ab)*", "(a|a)+c", "a{1,5000}", "x{100}", ".*a.*b.*c.*d"
         ]
     )
     fun `risky or broken patterns are rejected`(pattern: String) {

@@ -1,6 +1,8 @@
 package com.nakibul.hassan.reelsblocker.blocker.engine.rules
 
 import com.nakibul.hassan.reelsblocker.core.common.result.Outcome
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
@@ -14,6 +16,12 @@ sealed interface RuleSetError {
 
     /** Rollback protection: only strictly newer versions are accepted (THREAT_MODEL T-4). */
     data class NotNewer(val current: Int, val candidate: Int) : RuleSetError
+
+    /** Remote rules may only name apps and browsers the app already knows (ADR-068). */
+    data class UnknownPackages(val packages: Set<String>) : RuleSetError
+
+    /** Remote rules without an expiry date, or past it (ADR-068). */
+    data object Expired : RuleSetError
 }
 
 /**
@@ -66,6 +74,48 @@ object RuleSetLoader {
             Outcome.Success(candidate)
         }
 
+    /**
+     * Extra checks for signed remote rules (ADR-068), after [accept]:
+     * - every package must already be in the bundled rules, which match the packages the manifest
+     *   and the accessibility config declare, so a leaked key can't point the service at another app;
+     * - the rules must carry an expiry date that hasn't passed, and isn't more than [MAX_LIFETIME_DAYS]
+     *   away, so a signed file can't stay valid forever.
+     */
+    fun acceptRemote(
+        candidate: DetectionRuleSet,
+        current: DetectionRuleSet?,
+        bundled: DetectionRuleSet,
+        today: LocalDate
+    ): Outcome<DetectionRuleSet, RuleSetError> {
+        val newer = accept(candidate, current)
+        if (newer !is Outcome.Success) return newer
+        val unknown = candidate.packages - bundled.packages
+        return when {
+            unknown.isNotEmpty() -> Outcome.Failure(RuleSetError.UnknownPackages(unknown))
+            !isFresh(candidate, today) -> Outcome.Failure(RuleSetError.Expired)
+            else -> newer
+        }
+    }
+
+    /** Whether remote [ruleSet] may still be used on [today]. */
+    fun isFresh(
+        ruleSet: DetectionRuleSet,
+        today: LocalDate
+    ): Boolean {
+        val expires = ruleSet.expiresOn?.let(::parseDate) ?: return false
+        return !expires.isBefore(today) && !expires.isAfter(today.plusDays(MAX_LIFETIME_DAYS))
+    }
+
+    internal fun parseDate(text: String): LocalDate? =
+        try {
+            LocalDate.parse(text)
+        } catch (_: DateTimeParseException) {
+            null
+        }
+
+    /** A signed rules file is valid for at most this long. */
+    const val MAX_LIFETIME_DAYS = 400L
+
     fun encode(ruleSet: DetectionRuleSet): String = json.encodeToString(DetectionRuleSet.serializer(), ruleSet)
 
     /** Rule documents are small; anything bigger is rejected before parsing. */
@@ -107,6 +157,7 @@ object RuleSetValidator {
         buildList {
             if (ruleSet.version < 1) add("version must be >= 1")
             if (ruleSet.minAppVersion < 1) add("minAppVersion must be >= 1")
+            ruleSet.expiresOn?.let { if (RuleSetLoader.parseDate(it) == null) add("expiresOn must be an ISO date") }
             addAll(siteProblems("youtube", ruleSet.youtube, ALLOWED_YOUTUBE_HOSTS))
             ruleSet.instagram?.let { addAll(siteProblems("instagram", it, ALLOWED_INSTAGRAM_HOSTS)) }
             ruleSet.facebook?.let { addAll(siteProblems("facebook", it, ALLOWED_FACEBOOK_HOSTS)) }

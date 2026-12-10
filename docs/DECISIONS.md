@@ -591,3 +591,19 @@ Five fixes from the December 2026 review:
   doesn't match falls back to the address-bar search, ADR-040). Samsung Internet stays unsupported:
   it exposes no page content. Facebook Lite and Instagram Lite draw their own UI without
   accessibility nodes, so they can't be detected.
+
+### ADR-068 — Remote rules hardening and an honest threat model
+- **Known packages only.** `RuleSetLoader.acceptRemote` refuses remote rules that name any package
+  the bundled rules don't (`UnknownPackages`). The bundled list matches the manifest's `<queries>` and
+  the accessibility config, so even a leaked signing key can't point the service at another app.
+  New apps or browsers ship in a release.
+- **Signed rules expire.** Remote rules must carry `expiresOn` (ISO date, UTC), not past and at most
+  400 days away. Stored rules past it stop applying at the next check and the bundled rules take
+  over. `sign_rules.py sign` stamps it (180 days by default, `--days`).
+- **Stricter regex guard.** `SafeRegex` also rejects quantified alternation (`(a|ab)*`), repeat
+  bounds over 99 and more than three unbounded quantifiers (`.*a.*b.*c.*`).
+- **Passphrase on the signing key.** `keygen` encrypts new keys; `protect` encrypts an existing
+  one in place. `REELS_RULES_KEY_PASSPHRASE` avoids the prompt.
+- **THREAT_MODEL matches the code.** PINs use PBKDF2-HMAC-SHA256 (120 000 iterations), not
+  Argon2id; `secure.pb` / `pin.pb` aren't encrypted at rest; there's no certificate pinning
+  (ADR-049), BiometricPrompt, tamper detection or Play Integrity. Those are marked planned.

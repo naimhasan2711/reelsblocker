@@ -31,11 +31,15 @@ class UpdatableRuleSetSourceTest {
 
     private fun rules(
         version: Int,
-        minApp: Int = 1
+        minApp: Int = 1,
+        expiresOn: String? = "2026-06-30"
     ): String =
         BundledRules.text()
             .replaceFirst(Regex(""""version":\s*\d+"""), "\"version\": $version")
-            .replaceFirst(Regex(""""minAppVersion":\s*\d+"""), "\"minAppVersion\": $minApp")
+            .replaceFirst(
+                Regex(""""minAppVersion":\s*\d+"""),
+                "\"minAppVersion\": $minApp" + (expiresOn?.let { ", \"expiresOn\": \"$it\"" } ?: "")
+            )
 
     private fun signed(
         json: String,
@@ -57,6 +61,25 @@ class UpdatableRuleSetSourceTest {
         assertEquals(BundledRules.load().version, source.status.value.version)
         assertNull(source.status.value.lastCheckedAt)
     }
+
+    @Test
+    fun rulesWithoutExpiryOrPastItAreRefusedAndDroppedOnceExpired() =
+        runTest {
+            served = signed(rules(7, expiresOn = null))
+            assertEquals(RulesCheckResult.FAILED, source().checkForUpdate())
+
+            served = signed(rules(7, expiresOn = "2026-01-20"))
+            val source = source()
+            assertEquals(RulesCheckResult.UPDATED, source.checkForUpdate())
+            assertEquals(7, source.rules.value.version)
+
+            // A month later the stored rules have expired: the bundled rules take over again.
+            time.advance(java.time.Duration.ofDays(30))
+            served = null
+            source.checkForUpdate()
+            assertEquals(BundledRules.load().version, source.rules.value.version)
+            assertEquals(RulesOrigin.BUNDLED, source().status.value.origin)
+        }
 
     @Test
     fun newerSignedRulesAreAppliedStoredAndReloaded() =

@@ -73,6 +73,24 @@ class RuleSetLoaderTest {
     }
 
     @Test
+    fun `remote rules may only name known packages and must carry a near expiry date`() {
+        val today = java.time.LocalDate.of(2026, 12, 10)
+        val fresh = bundled.copy(version = 7, expiresOn = "2027-06-30")
+        assertEquals(Outcome.Success(fresh), RuleSetLoader.acceptRemote(fresh, bundled, bundled, today))
+
+        val banking = BrowserTarget("com.example.bank", urlBarIds = listOf("url_bar"))
+        val widened = fresh.copy(targets = fresh.targets + banking)
+        assertEquals(
+            Outcome.Failure(RuleSetError.UnknownPackages(setOf("com.example.bank"))),
+            RuleSetLoader.acceptRemote(widened, bundled, bundled, today)
+        )
+        val expired = Outcome.Failure(RuleSetError.Expired)
+        assertEquals(expired, RuleSetLoader.acceptRemote(fresh.copy(expiresOn = null), bundled, bundled, today))
+        assertEquals(expired, RuleSetLoader.acceptRemote(fresh.copy(expiresOn = "2026-12-09"), bundled, bundled, today))
+        assertEquals(expired, RuleSetLoader.acceptRemote(fresh.copy(expiresOn = "2030-01-01"), bundled, bundled, today))
+    }
+
+    @Test
     fun `remote rules can't widen what counts as YouTube`() {
         val evil = bundled.copy(youtube = bundled.youtube.copy(hostSuffixes = listOf("youtube.com", "mybank.com")))
         assertTrue(problemsOf(evil).any { "mybank.com" in it })
