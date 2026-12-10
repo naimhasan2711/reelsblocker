@@ -644,7 +644,7 @@ Five fixes from the December 2026 review:
 - **Floating YouTube players are never read**, so a vertical ad in picture-in-picture no longer
   counts as a Short. Under "pause all of YouTube", the lock closes any floating YouTube player with
   the window's accessibility "dismiss" action (media keys don't stop YouTube's ads), and so does
-  any later event from one. Closing was only partly verified on the S9: YouTube there stopped
-  offering picture-in-picture for new videos during the test.
+  any later event from one. Device-verified on a vivo V2405A (Android 17): a lock triggered in
+  Chrome closed a floating YouTube video 47 ms later (`pip ... closed=true`, no pinned task left).
 - **Docs:** Samsung Internet 29 shows the full address and is blocked fine; the "not supported"
   note in DETECTION_RULES applies to newer versions that show only the host.
