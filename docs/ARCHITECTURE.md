@@ -42,11 +42,9 @@ graph TD
         fHome[":feature:home"]
         fOnb[":feature:onboarding"]
         fSched[":feature:schedule"]
-        fAllow[":feature:allowance"]
         fLock[":feature:lock"]
         fStats[":feature:stats"]
         fSet[":feature:settings"]
-        fBlocked[":feature:blocked"]
     end
 
     subgraph blocker
@@ -68,11 +66,11 @@ graph TD
         cTest[":core:testing"]
     end
 
-    app --> fHome & fOnb & fSched & fAllow & fLock & fStats & fSet & fBlocked
+    app --> fHome & fOnb & fSched & fLock & fStats & fSet
     app --> bSvc
     app --> cData
 
-    fHome & fOnb & fSched & fAllow & fLock & fStats & fSet & fBlocked --> cUi & cDs & cDomain & cModel
+    fHome & fOnb & fSched & fLock & fStats & fSet --> cUi & cDs & cDomain & cModel
 
     cUi --> cDs & cModel
     cDomain --> cModel & cCommon
@@ -86,9 +84,9 @@ graph TD
     cTest -.test only.-> cDomain & bEng & cModel
 ```
 
-**Change vs. the brief:** one extra feature module, `:feature:blocked`, holds the full-screen Blocked
-screen (Section 6.3). It is launched by the service via an explicit intent declared in `:app`, so the
-service doesn't depend on a feature module (ADR-019).
+**Change vs. the brief:** the Blocked screen is an accessibility overlay drawn by `:blocker:service`
+itself (ADR-010b), and allowance mode lives in `:feature:home`, so the brief's `:feature:blocked` and
+`:feature:allowance` modules were removed as empty (ADR-066).
 
 ### 2.1 Dependency rules (enforced)
 

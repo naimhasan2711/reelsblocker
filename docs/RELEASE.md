@@ -11,6 +11,8 @@
 - **Play App Signing** holds the app signing key. We only hold the **upload key**.
 - The upload keystore lives only in the protected `play-release` GitHub environment as
   `UPLOAD_KEYSTORE_B64` plus password/alias secrets. It is never committed (`.gitignore`, gitleaks).
+- A release build without the key (`REELS_UPLOAD_STORE_FILE` and its passwords) fails instead of
+  producing an unsigned APK/AAB. For an unsigned local release pass `-Preels.allowUnsigned=true`.
 
 ## Pipeline
 

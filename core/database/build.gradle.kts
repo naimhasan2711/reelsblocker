@@ -12,4 +12,10 @@ dependencies {
     api(libs.androidx.room.runtime)
 
     testImplementation(project(":core:testing"))
+    testImplementation(libs.androidx.test.ext.junit)
+}
+
+android {
+    // The exported schemas, for StatsMigrationTest.
+    sourceSets["test"].assets.srcDir("$projectDir/schemas")
 }

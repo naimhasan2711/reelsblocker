@@ -30,11 +30,9 @@ dependencies {
         ":feature:home",
         ":feature:onboarding",
         ":feature:schedule",
-        ":feature:allowance",
         ":feature:lock",
         ":feature:stats",
         ":feature:settings",
-        ":feature:blocked",
         ":blocker:engine",
         ":blocker:service",
     ).forEach { kover(project(it)) }

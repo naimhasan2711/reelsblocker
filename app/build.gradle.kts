@@ -6,19 +6,23 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
+/** Whether the upload signing key is configured (set in signingConfigs below). */
+var hasUploadKey = false
+
 android {
     namespace = "com.nakibul.hassan.reelsblocker"
 
     defaultConfig {
         applicationId = "com.nakibul.hassan.reelsblocker"
         // versionCode scheme: MAJOR*1_000_000 + MINOR*10_000 + PATCH*100 + BUILD (docs/RELEASE.md)
-        versionCode = 4_000
+        versionCode = 40_000
         versionName = "0.4.0"
     }
 
     signingConfigs {
         // Upload key comes only from CI secrets (THREAT_MODEL E3). Never commit keystores.
         val storePath = providers.environmentVariable("REELS_UPLOAD_STORE_FILE").orNull
+        hasUploadKey = storePath != null
         if (storePath != null) {
             create("upload") {
                 storeFile = file(storePath)
@@ -36,6 +40,23 @@ android {
         }
         release {
             signingConfig = signingConfigs.findByName("upload")
+        }
+    }
+}
+
+// A release built without the upload key used to come out silently unsigned. Now it fails, unless
+// -Preels.allowUnsigned=true says an unsigned local release is what you want.
+val allowUnsigned = providers.gradleProperty("reels.allowUnsigned").orNull == "true"
+tasks.matching { it.name == "packageRelease" || it.name == "signReleaseBundle" }.configureEach {
+    // Plain values, so the task action holds no reference to the build script (configuration cache).
+    val signed = hasUploadKey
+    val unsignedOk = allowUnsigned
+    doFirst {
+        if (!signed && !unsignedOk) {
+            throw GradleException(
+                "No upload key: set REELS_UPLOAD_STORE_FILE and its passwords (docs/RELEASE.md), " +
+                    "or pass -Preels.allowUnsigned=true for an unsigned local build."
+            )
         }
     }
 }

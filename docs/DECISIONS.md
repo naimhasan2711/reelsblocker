@@ -557,3 +557,20 @@ Five fixes from the December 2026 review:
 - **Blocked screen** follows the user's Reduce motion, Reduce transparency and wallpaper-color
   settings (and the system's Remove animations), and TalkBack reads its countdown as
   "1 hour 23 minutes" rather than "1:22:59". `blocker:service` now depends on `core:ui`.
+
+### ADR-066 — Engineering cleanup: migration tests, empty modules, release safety
+- **Room migration tests.** `StatsMigrationTest` (Robolectric) builds a version 1 database from the
+  exported schema, migrates it to the latest and checks the stats survive with the new per-app
+  columns at zero, and validates every single step against its schema. Schemas are test assets.
+- **Empty modules removed.** `:feature:allowance` and `:feature:blocked` had no code: allowance mode
+  lives in `:feature:home`, and the Blocked screen is the service's overlay (ADR-010b).
+- **HomeScreen split.** The 1,003-line file is now `HomeScreen.kt` plus `HomeHero.kt`,
+  `HomeBanners.kt`, `HomeCards.kt` and `HomeDialogs.kt`; no behaviour change.
+- **Unsigned releases fail.** `packageRelease` / `signReleaseBundle` stop with a message when the
+  upload key isn't configured, unless `-Preels.allowUnsigned=true`.
+- **versionCode follows the documented scheme:** 0.4.0 is 40_000 (was 4_000).
+- **Compose stability config** lists only the read-only `List`, `Set` and `Map`, not every
+  `kotlin.collections` type (which made mutable collections count as stable).
+- **PIN setup is deliberately not restored after process death.** Restoring it would write the
+  first-entered PIN into the saved-instance state, which the system stores outside the app; starting
+  setup again is the safer behaviour.
