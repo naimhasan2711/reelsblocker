@@ -433,6 +433,12 @@ private fun AboutSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = ReelsTokens.spacing.sm)
             )
+            // Required by the store listing's trademark rules (docs/PLAY_COMPLIANCE.md).
+            Text(
+                stringResource(R.string.feature_settings_not_affiliated),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

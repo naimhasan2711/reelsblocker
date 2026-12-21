@@ -73,7 +73,7 @@ internal fun AppCard(
             title = stringResource(title),
             subtitle = subtitle,
             icon = icon,
-            leading = appLogo(platform, appIcon),
+            leading = appLogo(appIcon),
             checked = checked,
             enabled = !last,
             onCheckedChange = { onEvent(HomeEvent.SetPlatform(platform, it)) }
@@ -124,30 +124,13 @@ internal fun AppCard(
 }
 
 /**
- * The app's own icon, cropped round. TikTok, when it isn't installed, gets the bundled round logo;
- * the others fall back to the row's plain icon.
+ * The installed app's own icon, cropped round. No brand artwork ships in the APK (Play trademark
+ * rules, docs/PLAY_COMPLIANCE.md): an app that isn't installed keeps the row's plain icon.
  */
-private fun appLogo(
-    platform: ShortsPlatform,
-    installed: ImageBitmap?
-): (@Composable () -> Unit)? {
-    val round = Modifier.size(ReelsSizes.badge).clip(CircleShape)
-    return when {
-        installed != null -> {
-            { Image(installed, contentDescription = null, modifier = round) }
-        }
-
-        platform == ShortsPlatform.TikTok -> {
-            {
-                Image(
-                    painterResource(R.drawable.feature_home_logo_tiktok),
-                    contentDescription = null,
-                    modifier = round
-                )
-            }
-        }
-
-        else -> null
+private fun appLogo(installed: ImageBitmap?): (@Composable () -> Unit)? {
+    if (installed == null) return null
+    return {
+        Image(installed, contentDescription = null, modifier = Modifier.size(ReelsSizes.badge).clip(CircleShape))
     }
 }
 

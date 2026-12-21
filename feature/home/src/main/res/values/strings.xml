@@ -90,7 +90,7 @@
 
 
     <string name="feature_home_disclosure_title">How Reels Blocker works</string>
-    <string name="feature_home_disclosure_body">Reels Blocker uses Android\'s Accessibility Service to see which screen the YouTube, Instagram and Facebook apps show (by their internal screen IDs, or for Facebook its screen labels), whether TikTok is open, and the address bar of supported browsers. That is how it tells a Short or Reel apart from a normal video or post, and then presses Back or Home for you.\n\nEverything happens on your phone. Reels Blocker never stores or sends what you see or type.\n\nOn the next screen, open \"Reels Blocker\" and turn it on.</string>
+    <string name="feature_home_disclosure_body">Reels Blocker uses Android\'s Accessibility Service to see which screen the YouTube, Instagram and Facebook apps show (by their internal screen IDs, or for Facebook its screen labels), whether TikTok is open, and the address bar of supported browsers. That is how it tells a Short or Reel apart from a normal video or post, and then presses Back or Home for you. If you block YouTube channels, it also reads the channel name shown on a YouTube video or channel page to compare it with your list.\n\nEverything happens on your phone. Reels Blocker never stores or sends what you see or type.\n\nOn the next screen, open \"Reels Blocker\" and turn it on.</string>
     <string name="feature_home_disclosure_agree">Agree &amp; continue</string>
     <string name="feature_home_disclosure_not_now">Not now</string>
 

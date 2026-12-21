@@ -67,6 +67,7 @@
     <string name="feature_settings_version_name">Version %1$s</string>
     <string name="feature_settings_privacy">Privacy</string>
     <string name="feature_settings_privacy_desc">Everything stays on your phone. Reels Blocker has no account, no ads and no tracking, and it never stores what you watch.</string>
+    <string name="feature_settings_not_affiliated">Not affiliated with, endorsed by, or sponsored by Google, YouTube, Meta, Instagram, Facebook or TikTok. Their names only say which apps Reels Blocker works with.</string>
     <string name="feature_settings_licenses">Open-source licenses</string>
     <string name="feature_settings_licenses_desc">Plus Jakarta Sans font (SIL Open Font License 1.1)</string>
 </resources>

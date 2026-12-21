@@ -6,5 +6,6 @@ plugins {
 dependencies {
     api(project(":core:designsystem"))
     api(project(":core:model"))
+    implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
 }
