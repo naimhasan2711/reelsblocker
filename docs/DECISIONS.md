@@ -663,7 +663,7 @@ Five fixes from the December 2026 review:
   gone.
 
 ### ADR-073 — Block YouTube channels by name
-- **What:** Settings → Blocked channels opens its own screen (add field, "Blocked · n of 50" list with
+- **What:** Home → YouTube card → Blocked channels (moved from Settings so it sits with YouTube's other controls) opens its own screen (add field, "Blocked · n of 50" list with
   a monogram per channel, Undo after unblocking) and holds up to 50 names. In the YouTube app, a blocked channel's
   video page or channel page gets BACK (then the usual BACK, HOME escalation) with the message
   "You blocked this channel". It applies whenever YouTube's state is live, whatever the mode, and

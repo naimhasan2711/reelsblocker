@@ -20,6 +20,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSegmented
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSizes
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.SettingsRow
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.SwitchRow
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ValueStepper
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
@@ -37,7 +38,8 @@ import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 internal fun AppCard(
     platform: ShortsPlatform,
     state: HomeUiState,
-    onEvent: (HomeEvent) -> Unit
+    onEvent: (HomeEvent) -> Unit,
+    onOpenChannels: () -> Unit = {}
 ) {
     val spacing = ReelsTokens.spacing
     val colors = MaterialTheme.colorScheme
@@ -91,6 +93,25 @@ internal fun AppCard(
                 )
                 ModePicker(state.policy.modeFor(platform), platform, onEvent)
             }
+        }
+        // Channels are blocked whenever protection is on, even with YouTube's Shorts switch off (ADR-073).
+        if (platform == ShortsPlatform.YouTube) {
+            HorizontalDivider(
+                color = colors.onSurface.copy(alpha = DIVIDER_ALPHA),
+                modifier = Modifier.padding(top = spacing.md)
+            )
+            val channels = state.policy.blockedChannels.size
+            SettingsRow(
+                title = stringResource(R.string.feature_home_channels),
+                subtitle =
+                    if (channels == 0) {
+                        stringResource(R.string.feature_home_channels_none)
+                    } else {
+                        pluralStringResource(R.plurals.feature_home_channels_count, channels, channels)
+                    },
+                icon = ReelsIcons.Block,
+                onClick = onOpenChannels
+            )
         }
     }
 }

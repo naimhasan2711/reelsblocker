@@ -17,11 +17,6 @@
     <string name="feature_settings_reset_value">Limits start over at %1$s</string>
     <string name="feature_settings_reset_picker">Daily reset time</string>
     <string name="feature_settings_channels">Blocked channels</string>
-    <string name="feature_settings_channels_none">Block a YouTube channel by name</string>
-    <plurals name="feature_settings_channels_count">
-        <item quantity="one">%d channel blocked in YouTube</item>
-        <item quantity="other">%d channels blocked in YouTube</item>
-    </plurals>
     <string name="feature_settings_channels_intro">Videos and pages of these channels close in the YouTube app whenever protection is on, in every mode.</string>
     <string name="feature_settings_channels_field">Channel name</string>
     <string name="feature_settings_channels_hint">As shown under a video, not the @handle</string>

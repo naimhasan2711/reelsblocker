@@ -202,6 +202,29 @@ class HomeScreenTest {
     }
 
     @Test
+    fun youTubeCardOpensBlockedChannelsWithItsCount() {
+        var opened = 0
+        compose.setContent {
+            ReelsTheme {
+                HomeScreen(
+                    state =
+                        HomeUiState(
+                            loading = false,
+                            state = BlockingState.Active.AllShorts,
+                            policy = BlockingPolicy(enabled = true, blockedChannels = listOf("A", "B")),
+                            health = ProtectionHealth(serviceEnabled = true, serviceRunning = true)
+                        ),
+                    onEvent = { events += it },
+                    onOpenChannels = { opened++ }
+                )
+            }
+        }
+        compose.onNodeWithText("2 channels blocked").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Blocked channels").performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test
     fun messageIsShownAndAcknowledged() {
         show(HomeUiState(loading = false, message = HomeMessage.CommitmentActive))
         compose.onNodeWithText("commitment lock is active", substring = true).assertIsDisplayed()

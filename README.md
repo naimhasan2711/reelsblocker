@@ -30,7 +30,7 @@ detection rules, so blocking keeps working when YouTube or Instagram changes its
   profiles keep working.
 - **Apps and browsers:** the YouTube and Instagram apps, and Chrome, Firefox and Edge (tested on devices), plus rules for Brave,
   Opera, Vivaldi, DuckDuckGo and Kiwi. Samsung Internet hides the page address, so it isn't supported.
-- **Blocked YouTube channels:** add a channel by name in Settings and its videos and channel page
+- **Blocked YouTube channels:** add a channel by name from the YouTube card on Home and its videos and channel page
   close in the YouTube app, whatever the mode (browsers aren't covered yet).
 - **Schedules:** block only during work hours, bedtime or any days and times you choose.
 - **PIN lock:** a PIN is required to turn blocking off or make it weaker.

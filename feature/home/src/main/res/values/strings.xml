@@ -116,4 +116,10 @@
     <string name="feature_home_hero_all_both">Shorts &amp; Reels are blocked</string>
     <string name="feature_home_status_all_both">Every Short and Reel is blocked</string>
     <string name="feature_home_status_app">%1$s: %2$s</string>
+    <string name="feature_home_channels">Blocked channels</string>
+    <string name="feature_home_channels_none">Block a YouTube channel by name</string>
+    <plurals name="feature_home_channels_count">
+        <item quantity="one">%d channel blocked</item>
+        <item quantity="other">%d channels blocked</item>
+    </plurals>
 </resources>

@@ -301,12 +301,14 @@ fun ReelsNavHost(
                 navController.navigate(HomeRoute) { popUpTo<OnboardingRoute> { inclusive = true } }
             }
         )
-        homeScreen(onOpenLock = { navController.navigate(LockRoute) })
+        homeScreen(
+            onOpenLock = { navController.navigate(LockRoute) },
+            onOpenChannels = { navController.navigate(BlockedChannelsRoute) }
+        )
         statsScreen()
         settingsScreen(
             onOpenSchedules = { navController.navigate(ScheduleRoute) },
-            onOpenLock = { navController.navigate(LockRoute) },
-            onOpenChannels = { navController.navigate(BlockedChannelsRoute) }
+            onOpenLock = { navController.navigate(LockRoute) }
         )
         scheduleScreen(onBack = navController::popBackStack)
         lockScreen(onBack = navController::popBackStack)

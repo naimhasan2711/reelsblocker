@@ -62,6 +62,7 @@ internal val DELAY_PRESETS = listOf(0, 5, 15, 30, 60, 120)
 @Composable
 fun HomeScreenRoute(
     onOpenLock: () -> Unit = {},
+    onOpenChannels: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -80,7 +81,7 @@ fun HomeScreenRoute(
             HomeEffect.OpenLock -> onOpenLock()
         }
     }
-    HomeScreen(state = state, onEvent = viewModel::onEvent)
+    HomeScreen(state = state, onEvent = viewModel::onEvent, onOpenChannels = onOpenChannels)
 }
 
 @Composable
@@ -88,7 +89,8 @@ fun HomeScreen(
     state: HomeUiState,
     onEvent: (HomeEvent) -> Unit,
     modifier: Modifier = Modifier,
-    emergencyWaitSeconds: Int = EMERGENCY_WAIT_SECONDS
+    emergencyWaitSeconds: Int = EMERGENCY_WAIT_SECONDS,
+    onOpenChannels: () -> Unit = {}
 ) {
     val snackbar = remember { SnackbarHostState() }
     val messageText = state.message?.let { messageText(it) }
@@ -109,7 +111,7 @@ fun HomeScreen(
                 CircularProgressIndicator()
             }
         } else {
-            HomeContent(state, onEvent, Modifier.padding(padding))
+            HomeContent(state, onEvent, Modifier.padding(padding), onOpenChannels)
         }
     }
     if (state.showDisclosure) DisclosureDialog(onEvent)
@@ -123,7 +125,8 @@ fun HomeScreen(
 internal fun HomeContent(
     state: HomeUiState,
     onEvent: (HomeEvent) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenChannels: () -> Unit = {}
 ) {
     val spacing = ReelsTokens.spacing
     val window = LocalReelsWindow.current
@@ -148,7 +151,7 @@ internal fun HomeContent(
                         HeroCard(state, onEvent)
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.md)) {
-                        SettingsColumn(state, onEvent)
+                        SettingsColumn(state, onEvent, onOpenChannels)
                     }
                 }
             }
@@ -158,7 +161,7 @@ internal fun HomeContent(
                 HealthBanner(state.health, onFix = { onEvent(HomeEvent.FixProtection) })
                 ParentPinBanner(state.needsParentPin, onEvent)
                 HeroCard(state, onEvent)
-                SettingsColumn(state, onEvent)
+                SettingsColumn(state, onEvent, onOpenChannels)
             }
         }
         Spacer(Modifier.height(LocalBottomBarInset.current))
@@ -168,10 +171,11 @@ internal fun HomeContent(
 @Composable
 internal fun SettingsColumn(
     state: HomeUiState,
-    onEvent: (HomeEvent) -> Unit
+    onEvent: (HomeEvent) -> Unit,
+    onOpenChannels: () -> Unit = {}
 ) {
     SectionHeader(stringResource(R.string.feature_home_apps_label))
-    ShortsPlatform.entries.forEach { AppCard(it, state, onEvent) }
+    ShortsPlatform.entries.forEach { AppCard(it, state, onEvent, onOpenChannels) }
     PrivacyNote()
 }
 

@@ -9,6 +9,9 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object HomeRoute
 
-fun NavGraphBuilder.homeScreen(onOpenLock: () -> Unit = {}) {
-    composable<HomeRoute> { HomeScreenRoute(onOpenLock = onOpenLock) }
+fun NavGraphBuilder.homeScreen(
+    onOpenLock: () -> Unit = {},
+    onOpenChannels: () -> Unit = {}
+) {
+    composable<HomeRoute> { HomeScreenRoute(onOpenLock = onOpenLock, onOpenChannels = onOpenChannels) }
 }

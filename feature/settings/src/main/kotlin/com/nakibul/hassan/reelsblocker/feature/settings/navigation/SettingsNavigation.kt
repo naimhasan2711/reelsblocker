@@ -9,17 +9,16 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object SettingsRoute
 
-/** Blocked YouTube channels (ADR-073), a sub-screen of Settings. */
+/** Blocked YouTube channels (ADR-073), opened from Home's YouTube card. */
 @Serializable
 data object BlockedChannelsRoute
 
 fun NavGraphBuilder.settingsScreen(
     onOpenSchedules: () -> Unit,
-    onOpenLock: () -> Unit,
-    onOpenChannels: () -> Unit
+    onOpenLock: () -> Unit
 ) {
     composable<SettingsRoute> {
-        SettingsScreenRoute(onOpenSchedules = onOpenSchedules, onOpenLock = onOpenLock, onOpenChannels = onOpenChannels)
+        SettingsScreenRoute(onOpenSchedules = onOpenSchedules, onOpenLock = onOpenLock)
     }
 }
 
