@@ -2,6 +2,7 @@ package com.nakibul.hassan.reelsblocker.core.datastore
 
 import com.nakibul.hassan.reelsblocker.core.model.Audience
 import com.nakibul.hassan.reelsblocker.core.model.BlockMode
+import com.nakibul.hassan.reelsblocker.core.model.BlockedChannels
 import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
 import com.nakibul.hassan.reelsblocker.core.model.LimitAction
 import com.nakibul.hassan.reelsblocker.core.model.LimitTrigger
@@ -132,7 +133,8 @@ internal fun BlockingPolicy.toStored() =
                 emergencyUnlocksPerPeriod = lock.emergencyUnlocksPerPeriod,
                 audience = lock.audience.name
             ),
-        excludedPlatforms = (ShortsPlatform.entries - platforms).map { it.name }
+        excludedPlatforms = (ShortsPlatform.entries - platforms).map { it.name },
+        blockedChannels = blockedChannels
     )
 
 internal fun StoredPolicy.toModel() =
@@ -153,7 +155,9 @@ internal fun StoredPolicy.toModel() =
         // Unknown names are ignored; a tampered "everything excluded" falls back to blocking all.
         platforms =
             (ShortsPlatform.entries.toSet() - excludedPlatforms.mapNotNull(::platformOrNull).toSet())
-                .ifEmpty { ShortsPlatform.entries.toSet() }
+                .ifEmpty { ShortsPlatform.entries.toSet() },
+        // Re-normalized so a hand-edited or older store can't hold blank, huge or duplicate names.
+        blockedChannels = blockedChannels.fold(emptyList(), BlockedChannels::add)
     )
 
 private fun platformOrNull(name: String): ShortsPlatform? = ShortsPlatform.entries.firstOrNull { it.name == name }

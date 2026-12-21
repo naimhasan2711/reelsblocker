@@ -78,7 +78,9 @@ import com.nakibul.hassan.reelsblocker.feature.onboarding.navigation.OnboardingR
 import com.nakibul.hassan.reelsblocker.feature.onboarding.navigation.onboardingScreen
 import com.nakibul.hassan.reelsblocker.feature.schedule.navigation.ScheduleRoute
 import com.nakibul.hassan.reelsblocker.feature.schedule.navigation.scheduleScreen
+import com.nakibul.hassan.reelsblocker.feature.settings.navigation.BlockedChannelsRoute
 import com.nakibul.hassan.reelsblocker.feature.settings.navigation.SettingsRoute
+import com.nakibul.hassan.reelsblocker.feature.settings.navigation.blockedChannelsScreen
 import com.nakibul.hassan.reelsblocker.feature.settings.navigation.settingsScreen
 import com.nakibul.hassan.reelsblocker.feature.stats.navigation.StatsRoute
 import com.nakibul.hassan.reelsblocker.feature.stats.navigation.statsScreen
@@ -303,16 +305,20 @@ fun ReelsNavHost(
         statsScreen()
         settingsScreen(
             onOpenSchedules = { navController.navigate(ScheduleRoute) },
-            onOpenLock = { navController.navigate(LockRoute) }
+            onOpenLock = { navController.navigate(LockRoute) },
+            onOpenChannels = { navController.navigate(BlockedChannelsRoute) }
         )
         scheduleScreen(onBack = navController::popBackStack)
         lockScreen(onBack = navController::popBackStack)
+        blockedChannelsScreen(onBack = navController::popBackStack)
     }
 }
 
 /** Schedules and Lock are pushed over Settings; everything else is a tab or the onboarding. */
 private fun NavBackStackEntry.isSubScreen(): Boolean =
-    destination.hasRoute(ScheduleRoute::class) || destination.hasRoute(LockRoute::class)
+    destination.hasRoute(ScheduleRoute::class) ||
+        destination.hasRoute(LockRoute::class) ||
+        destination.hasRoute(BlockedChannelsRoute::class)
 
 /** Sub-screens slide in from the end edge (mirrored in RTL); tab switches cross-fade. */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(duration: Int): EnterTransition =

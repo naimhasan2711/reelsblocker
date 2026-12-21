@@ -172,8 +172,10 @@ constructor(
         }
         newScope.launch {
             var applied: DetectionRuleSet? = null
-            combine(rules.rules, observePolicy().map { it.platforms }.distinctUntilChanged(), ::Pair)
-                .collect { (latest, chosen) ->
+            val choices = observePolicy().map { it.platforms to it.blockedChannels }.distinctUntilChanged()
+            combine(rules.rules, choices, ::Pair)
+                .collect { (latest, choice) ->
+                    val (chosen, channels) = choice
                     if (latest !== applied) {
                         applied = latest
                         ruleSet = latest
@@ -181,7 +183,8 @@ constructor(
                         health.onRulesChanged()
                     }
                     platforms = chosen
-                    watched = watchedPackages(latest, chosen)
+                    engine?.blockedChannels = channels
+                    watched = watchedPackages(latest, chosen, channels.isNotEmpty())
                     host.setTargetPackages(watched)
                 }
         }
@@ -230,13 +233,20 @@ constructor(
         }
     }
 
-    /** A switched-off app's own package isn't watched at all; browsers stay (they serve every site). */
+    /**
+     * A switched-off app's own package isn't watched at all; browsers stay (they serve every site).
+     * YouTube stays watched while channels are blocked, even with its Shorts allowed (ADR-073).
+     */
     private fun watchedPackages(
         rules: DetectionRuleSet,
-        chosen: Set<ShortsPlatform>
+        chosen: Set<ShortsPlatform>,
+        channelsBlocked: Boolean
     ): Set<String> =
         rules.packages.filterTo(linkedSetOf()) { pkg ->
-            rules.targetFor(pkg) !is AppTarget || appPlatform(pkg) in chosen
+            val platform = appPlatform(pkg)
+            rules.targetFor(pkg) !is AppTarget ||
+                platform in chosen ||
+                (channelsBlocked && platform == ShortsPlatform.YouTube)
         }
 
     /** The scroll info, only when the scroll came from a Shorts feed container; reads the source id lazily. */
@@ -351,7 +361,8 @@ constructor(
         decision: BlockDecision,
         platform: ShortsPlatform?
     ) {
-        if (decision.action != BlockAction.Back || decision.reason == BlockReason.LimitReached) return
+        // Limits and blocked channels (ADR-073) aren't blocked Shorts.
+        if (decision.action != BlockAction.Back || decision.reason in NOT_A_BLOCKED_SHORT) return
         val now = time.elapsedRealtime()
         val last = lastBlockAt[packageName]
         lastBlockAt[packageName] = now
@@ -422,6 +433,7 @@ constructor(
         const val TAG = "BlockerController"
         val EPISODE_WINDOW: Duration = Duration.ofSeconds(2)
         val CHECKPOINT_INTERVAL: Duration = Duration.ofMinutes(15)
+        val NOT_A_BLOCKED_SHORT = setOf(BlockReason.LimitReached, BlockReason.ChannelBlocked)
     }
 }
 

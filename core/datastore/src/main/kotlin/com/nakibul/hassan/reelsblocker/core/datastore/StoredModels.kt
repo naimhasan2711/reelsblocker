@@ -7,7 +7,8 @@ import kotlinx.serialization.protobuf.ProtoNumber
 /*
  * On-disk schema (ADR-032). Protocol Buffers wire format via kotlinx.serialization: field numbers
  * are the contract, so never reuse or renumber them; add new fields with new numbers and defaults.
- * Contains settings and numbers only — never titles, URLs or video IDs (THREAT_MODEL I1).
+ * Contains settings and numbers only — never titles, URLs or video IDs (THREAT_MODEL I1). The only
+ * text is what the user typed as settings: blocked channel names (ADR-073).
  */
 
 @OptIn(ExperimentalSerializationApi::class)
@@ -78,7 +79,9 @@ data class StoredPolicy(
     /** Facebook's mode (ADR-058); absent in older stores, which then use [mode]. */
     @ProtoNumber(9) val facebookMode: StoredMode? = null,
     /** TikTok's mode (ADR-059); absent in older stores, which then use [mode]. */
-    @ProtoNumber(10) val tiktokMode: StoredMode? = null
+    @ProtoNumber(10) val tiktokMode: StoredMode? = null,
+    /** Blocked YouTube channel names the user typed (ADR-073): settings, not viewing history. */
+    @ProtoNumber(11) val blockedChannels: List<String> = emptyList()
 )
 
 @OptIn(ExperimentalSerializationApi::class)

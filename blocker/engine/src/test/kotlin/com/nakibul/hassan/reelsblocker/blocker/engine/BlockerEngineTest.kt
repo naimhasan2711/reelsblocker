@@ -326,4 +326,33 @@ class BlockerEngineTest {
         val atLimit = step(EventKind.VIEW_SCROLLED)
         assertEquals(BlockDecision(BlockAction.Back, BlockReason.LimitReached), atLimit.decision)
     }
+
+    @Test
+    fun `a blocked channel's video gets BACK in every live mode, even with YouTube switched off (ADR-073)`() {
+        engine.blockedChannels = listOf("fixture channel")
+        val allowance = BlockingState.Active.Allowance(Duration.ofMinutes(10), Duration.ofMinutes(15), warning = false)
+        val output =
+            engine.onEvent(
+                event(Fixture.YouTubeWatchChannel),
+                Fixture.YouTubeWatchChannel.screen(),
+                allowance,
+                platforms = setOf(ShortsPlatform.Instagram)
+            )
+        assertEquals(BlockDecision(BlockAction.Back, BlockReason.ChannelBlocked), output.decision)
+        assertTrue(output.usageEvents.isEmpty())
+
+        now = now.plusSeconds(10)
+        val page = run(Fixture.YouTubeChannelPage, BlockingState.Active.AllShorts)
+        assertEquals(BlockDecision(BlockAction.Back, BlockReason.ChannelBlocked), page.decision)
+    }
+
+    @Test
+    fun `blocked channels follow the master switch and schedules, and other videos play`() {
+        engine.blockedChannels = listOf("Fixture Channel")
+        assertNull(run(Fixture.YouTubeWatchChannel, BlockingState.OutsideSchedule).decision)
+        assertNull(run(Fixture.YouTubeWatchChannel, BlockingState.Off).decision)
+
+        engine.blockedChannels = listOf("Someone Else")
+        assertNull(run(Fixture.YouTubeWatchChannel, BlockingState.Active.AllShorts).decision)
+    }
 }

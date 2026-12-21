@@ -47,6 +47,26 @@ enum class Fixture(
         expectShort = true,
         expectYouTubeSurface = true
     ),
+
+    /**
+     * A video page and a channel page (with the mini player over it), captured 2026-12-21 on the same
+     * vivo with YouTube 21.50.522. The channel's public name is replaced by "Fixture Channel" and
+     * every other label is scrubbed to its shape (blocked channels, ADR-073).
+     */
+    YouTubeWatchChannel(
+        "youtube-21.50.522_watch-channel",
+        YOUTUBE,
+        "21.50.522",
+        expectShort = false,
+        expectYouTubeSurface = true
+    ),
+    YouTubeChannelPage(
+        "youtube-21.50.522_channel-page",
+        YOUTUBE,
+        "21.50.522",
+        expectShort = false,
+        expectYouTubeSurface = true
+    ),
     ChromeShorts("chrome_shorts", CHROME, "unknown", expectShort = true, expectYouTubeSurface = true),
     ChromeWatch("chrome_watch", CHROME, "unknown", expectShort = false, expectYouTubeSurface = true),
     ChromeYouTubeHome("chrome_youtube-home", CHROME, "unknown", expectShort = false, expectYouTubeSurface = true),

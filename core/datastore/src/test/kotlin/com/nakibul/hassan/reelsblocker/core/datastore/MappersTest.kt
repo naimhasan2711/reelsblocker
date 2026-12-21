@@ -38,6 +38,15 @@ class MappersTest {
     private fun BlockingPolicy.roundTrip() = toStored().toModel()
 
     @Test
+    fun blockedChannelsRoundTripAndBadStoredNamesAreDropped() {
+        val policy = BlockingPolicy(blockedChannels = listOf("Fixture Channel", "Another"))
+        assertEquals(policy, policy.roundTrip())
+        val stored =
+            StoredPolicy(blockedChannels = listOf(" ", "@Fixture  Channel", "fixture channel", "x".repeat(101)))
+        assertEquals(listOf("Fixture Channel"), stored.toModel().blockedChannels)
+    }
+
+    @Test
     fun fullPolicyRoundTrips() {
         val policy =
             BlockingPolicy(

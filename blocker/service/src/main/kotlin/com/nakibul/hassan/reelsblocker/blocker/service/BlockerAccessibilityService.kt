@@ -200,6 +200,7 @@ class BlockerAccessibilityService :
         val app = platform ?: ShortsPlatform.YouTube
         main.post {
             val focused = rootInActiveWindow?.packageName?.toString() == packageName
+            if (decision.reason == BlockReason.ChannelBlocked) stopChannelVideo(packageName)
             when {
                 // Picture-in-picture: silence it, but never cover the screen the user is actually using.
                 !focused && isInPictureInPicture(packageName) -> pauseMedia()
@@ -215,6 +216,8 @@ class BlockerAccessibilityService :
             }
             when {
                 decision.reason == BlockReason.ShortBlocked -> showFeedback(R.string.blocker_shorts_blocked_toast)
+
+                decision.reason == BlockReason.ChannelBlocked -> showFeedback(R.string.blocker_channel_blocked_toast)
 
                 // Shorts-only limits close the Short with BACK and no Blocked screen: say why, or
                 // the Short just vanishing looks like a glitch (found on device, ADR-070).
@@ -263,6 +266,28 @@ class BlockerAccessibilityService :
             )
         }
 
+    /**
+     * A blocked channel's video keeps playing after BACK: YouTube shrinks it to the mini player, or
+     * into a floating window when BACK leaves the app (device-verified on the vivo, ADR-073). Pause it
+     * now, and once YouTube has moved it, close the floating window or the mini player, where it could
+     * otherwise be played again without opening its page.
+     */
+    private fun stopChannelVideo(packageName: String) {
+        pauseMedia()
+        main.postDelayed({
+            closePictureInPicture()
+            closeMiniPlayer(packageName)
+        }, FLOATING_PLAYER_DELAY_MS)
+    }
+
+    private fun closeMiniPlayer(packageName: String) {
+        val root = windowRootOf(packageName) ?: return
+        root
+            .findAccessibilityNodeInfosByViewId("$packageName:id/$MINI_PLAYER_CLOSE")
+            .firstOrNull { it.isVisibleToUser }
+            ?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+    }
+
     private fun pauseMedia() {
         val audio = getSystemService(AudioManager::class.java) ?: return
         audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE))
@@ -284,5 +309,9 @@ class BlockerAccessibilityService :
 
     private companion object {
         const val TOAST_INTERVAL_MS = 3_000L
+        const val FLOATING_PLAYER_DELAY_MS = 700L
+
+        /** The mini player's close button (YouTube 21.50.522, vivo dump, ADR-073). */
+        const val MINI_PLAYER_CLOSE = "modern_miniplayer_close"
     }
 }

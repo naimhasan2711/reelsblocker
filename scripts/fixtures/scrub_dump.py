@@ -9,7 +9,11 @@ Privacy rules (THREAT_MODEL I1/I2, docs/DETECTION_RULES.md):
     deterministic fake ID so the URL shape is preserved.
 - Non-empty values become "[text]" / "[desc]" so the presence of a label is still testable.
 
-Usage: scrub_dump.py <raw.xml> <out.xml>
+- `--channel REAL=FAKE` (blocked channels, ADR-073): a label that contains the public channel name
+  REAL keeps its shape with REAL replaced by FAKE and every digit replaced by 0, so the tests can
+  check which labels carry a channel name without committing real titles or counts.
+
+Usage: scrub_dump.py [--channel REAL=FAKE] <raw.xml> <out.xml>
 """
 import hashlib
 import re
@@ -43,16 +47,37 @@ def scrub_time_bar(value: str) -> str:
     return value if re.fullmatch(r"[0-9a-zA-Z ]{0,80}", value) else "[desc]"
 
 
+CHANNEL = None  # (real, fake) from --channel
+
+
+def keep_channel(value: str) -> str | None:
+    if CHANNEL is None or not value:
+        return None
+    real, fake = CHANNEL
+    if not re.search(re.escape(real), value, re.IGNORECASE):
+        return None
+    # Keep only the parts that matter: the name's position and the separators around it.
+    replaced = re.sub(re.escape(real), "\0", value, flags=re.IGNORECASE)
+    pieces = replaced.split("\0")
+    shaped = [re.sub(r"\d", "0", re.sub(r"[^\W\d_]+", "x", piece)) for piece in pieces]
+    return fake.join(shaped)
+
+
 def scrub_node(node: ET.Element, in_time_bar: bool) -> None:
     rid = node.get("resource-id", "")
     in_time_bar = in_time_bar or rid.endswith(TIME_BAR_SUFFIX)
     text = node.get("text", "")
     desc = node.get("content-desc", "")
-    if rid.endswith(URL_BAR_SUFFIXES):
+    kept_text, kept_desc = keep_channel(text), keep_channel(desc)
+    if kept_text is not None:
+        node.set("text", kept_text)
+    elif rid.endswith(URL_BAR_SUFFIXES):
         node.set("text", scrub_url(text))
     else:
         node.set("text", text if text in KEEP_LABELS else ("[text]" if text else ""))
-    if in_time_bar:
+    if kept_desc is not None:
+        node.set("content-desc", kept_desc)
+    elif in_time_bar:
         # The description sits on an unnamed SeekBar inside the reel_time_bar subtree.
         node.set("content-desc", scrub_time_bar(desc))
     else:
@@ -71,4 +96,9 @@ def main(src: str, dst: str) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    args = sys.argv[1:]
+    if args and args[0] == "--channel":
+        real, fake = args[1].split("=", 1)
+        CHANNEL = (real, fake)
+        args = args[2:]
+    main(args[0], args[1])

@@ -3,6 +3,7 @@ package com.nakibul.hassan.reelsblocker.blocker.service.screen
 import android.os.Build
 import android.view.accessibility.AccessibilityNodeInfo
 import com.nakibul.hassan.reelsblocker.blocker.engine.rules.TextSource
+import com.nakibul.hassan.reelsblocker.blocker.engine.screen.NodeLabel
 import com.nakibul.hassan.reelsblocker.blocker.engine.screen.ScreenQuery
 
 /** A screen query that must be closed to release the accessibility nodes it obtained. */
@@ -138,6 +139,27 @@ class AccessibilityScreenQuery(private val root: NodeView) : ClosableScreenQuery
         findText(text).firstNotNullOfOrNull { node ->
             node.contentDescription?.toString()?.takeIf { it.contains(text, ignoreCase = true) }
         }
+
+    override fun findLabels(text: String): List<NodeLabel> =
+        findText(text).map { NodeLabel(it.text?.toString().orEmpty(), it.contentDescription?.toString().orEmpty()) }
+
+    /** Breadth-first under the id's first visible node, at most [MAX_SCAN_NODES] nodes, no web views. */
+    override fun labelsUnder(fullViewId: String): List<NodeLabel> {
+        val start = find(fullViewId).firstOrNull() ?: return emptyList()
+        val labels = mutableListOf<NodeLabel>()
+        val queue = ArrayDeque<NodeView>().apply { add(start) }
+        var visited = 0
+        while (queue.isNotEmpty() && visited < MAX_SCAN_NODES) {
+            val node = queue.removeFirst()
+            visited++
+            if (node.className?.contains(WEB_VIEW) == true || !node.isVisibleToUser) continue
+            val text = node.text?.toString().orEmpty()
+            val description = node.contentDescription?.toString().orEmpty()
+            if (text.isNotEmpty() || description.isNotEmpty()) labels += NodeLabel(text, description)
+            enqueueChildren(node, queue)
+        }
+        return labels
+    }
 
     private fun findText(text: String): List<NodeView> =
         byText.getOrPut(text) {

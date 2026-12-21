@@ -409,6 +409,10 @@ accessibility service a foreground service (`specialUse` type on Android 14+), w
 managers are much less likely to close. It is a Settings switch, stored as phone default / on / off;
 the default is on for brands whose manager closes apps (not Samsung, whose sleeping apps are fixed in
 battery settings). If a phone refuses the foreground start, blocking carries on without it.
+**Recents (device-verified on the vivo, 2026-12-21):** swiping Reels Blocker out of Recents turns its
+accessibility switch off even while the keep-alive service runs and the process survives. vivo
+writes the setting itself, so no in-app fix exists. The vivo guide's lock step now says why it matters,
+and the "blocking stopped" alert still fires.
 
 ### ADR-057 — Stats chart: watched or blocked, with readable dates
 The daily chart plotted only Shorts and Reels *watched*. With blocking on, almost all history is
@@ -657,3 +661,39 @@ Five fixes from the December 2026 review:
 - **Daily time steps land on multiples of 5**, with 1 minute as the floor: 1 → 5 → 10 and
   15 → 10 → 5 → 1. Plain adding gave 1, 6, 11, 16…, so after going down to 1 the round values were
   gone.
+
+### ADR-073 — Block YouTube channels by name
+- **What:** Settings → Blocked channels opens its own screen (add field, "Blocked · n of 50" list with
+  a monogram per channel, Undo after unblocking) and holds up to 50 names. In the YouTube app, a blocked channel's
+  video page or channel page gets BACK (then the usual BACK, HOME escalation) with the message
+  "You blocked this channel". It applies whenever YouTube's state is live, whatever the mode, and
+  even with YouTube's Shorts switched off; it follows the master switch and schedules. It is not
+  counted as a blocked Short.
+- **Names, not handles:** YouTube draws the `@handle` but leaves it out of the accessibility tree
+  (dumped on a vivo V2405A, YouTube 21.50.522). The display name is there: the owner's avatar on a
+  video page ("<name> 6.77M subscribers") and the channel page's title text and header
+  ("<name>, Verified"). The user types the name as shown; a leading "@" is dropped, case is ignored.
+- **Matching:** only on a video page (`video_metadata_layout`) or a page with channel tabs
+  (`tabs_bar_text_tab_view`). On a channel page the platform's own text search finds the title; on a
+  video page that search misses the avatar's description, so the labels under `watch_list` are read
+  with one bounded walk (about 70 nodes, capped at 200) shared by every name. A label counts when it *starts* with the name followed by nothing, a comma, or a space and a digit,
+  and has no further " - " card separator. So a recommended video from a blocked channel doesn't close the
+  video above it, and blocking "Mr" doesn't match "Mr Beast 300M subscribers". One " - " right after
+  the name continues a dashed channel name: "CoComelon" matches "Cocomelon - Nursery Rhymes, Official
+  Artist Channel 204M subscribers" (vivo, 2026-12-21); cards carry several separators. A channel
+  page's title text must equal the name; its header description follows the label rule.
+- **Stopping the video:** BACK alone left the video playing: YouTube shrank it to a floating
+  window on the home screen. For a blocked channel the service now pauses media before BACK and,
+  0.7 s later, closes any floating YouTube player (as "pause all of YouTube" does, ADR-071) and taps
+  the in-app mini player's close button (`modern_miniplayer_close`), where the paused video could
+  otherwise be played again without opening its page.
+- **Device-verified** on the vivo V2405A (Android 17, YouTube 21.50.522): the channel page and a
+  video page each closed with "You blocked this channel", no floating window was left, and
+  YouTube's media session was inactive afterwards.
+- **Guarding:** adding a channel only tightens protection and is always allowed; removing one goes
+  through the PIN and commitment lock like any relaxing change.
+- **Privacy:** the names are settings the user typed, stored in the policy (`StoredPolicy` field 11)
+  and backed up with it. Screen text read for matching stays inside one evaluation and only a
+  yes/no leaves the matcher (THREAT_MODEL I1).
+- **Not covered yet:** browsers, the Shorts player, other languages (untested; the name itself
+  doesn't change, but the label shape might), and names that two channels share exactly.

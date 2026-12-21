@@ -24,7 +24,9 @@ data class BlockingPolicy(
     val schedules: List<Schedule> = emptyList(),
     val lock: LockSettings = LockSettings(),
     /** Which apps' short videos are blocked (ADR-052). Never empty: at least one stays on. */
-    val platforms: Set<ShortsPlatform> = ShortsPlatform.entries.toSet()
+    val platforms: Set<ShortsPlatform> = ShortsPlatform.entries.toSet(),
+    /** YouTube channels blocked by display name, whatever the mode (ADR-073). */
+    val blockedChannels: List<String> = emptyList()
 ) {
     init {
         require(platforms.isNotEmpty()) { "at least one platform must be blocked" }

@@ -71,4 +71,20 @@ interface ScreenQuery {
 
     /** The first visible native node description that contains [text] (ADR-058). */
     fun findDescription(text: String): String? = null
+
+    /**
+     * Text and description of every visible native node whose text or description contains [text],
+     * ignoring case: the platform's own search, no tree walk in our code (blocked channels, ADR-073).
+     */
+    fun findLabels(text: String): List<NodeLabel> = emptyList()
+
+    /**
+     * Text and description of the visible native nodes under the node with [fullViewId], breadth-first
+     * over a bounded number of nodes. For labels the platform search misses: YouTube's video page
+     * describes the owner's avatar in a way `findAccessibilityNodeInfosByText` doesn't see (ADR-073).
+     */
+    fun labelsUnder(fullViewId: String): List<NodeLabel> = emptyList()
 }
+
+/** What one node shows: its text and its accessibility description (either may be empty). */
+data class NodeLabel(val text: String, val description: String)

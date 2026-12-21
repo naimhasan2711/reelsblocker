@@ -25,7 +25,10 @@ enum class BlockReason {
     LimitReached,
 
     /** A lock is active. */
-    LockedOut
+    LockedOut,
+
+    /** A video or page of a channel the user blocked (ADR-073). */
+    ChannelBlocked
 }
 
 data class BlockDecision(val action: BlockAction, val reason: BlockReason)
@@ -91,6 +94,8 @@ class ActionDecider(private val config: EscalationConfig = EscalationConfig()) {
     /**
      * @param limitTriggered true when this very evaluation pushed the user over the limit
      *   (unseen Short at the limit, or the counted Short reached it with "lock at N").
+     * @param channelBlocked true when a blocked channel is on screen (ADR-073): BACK, whatever the mode,
+     *   unless a lock already wants more.
      */
     @Suppress("LongParameterList") // the event's time and lag travel together; a wrapper adds nothing
     fun decide(
@@ -99,9 +104,12 @@ class ActionDecider(private val config: EscalationConfig = EscalationConfig()) {
         detection: Detection,
         limitTriggered: Boolean,
         now: Duration,
-        lag: Duration = Duration.ZERO
+        lag: Duration = Duration.ZERO,
+        channelBlocked: Boolean = false
     ): Result {
-        val wanted = wanted(state, detection, limitTriggered)
+        val wanted =
+            wanted(state, detection, limitTriggered)
+                ?: (Kind.Escalating to BlockReason.ChannelBlocked).takeIf { channelBlocked }
         val ongoing = episode?.takeIf {
             it.packageName == packageName &&
                 now.minus(it.lastActionAt) <= config.episodeTimeout

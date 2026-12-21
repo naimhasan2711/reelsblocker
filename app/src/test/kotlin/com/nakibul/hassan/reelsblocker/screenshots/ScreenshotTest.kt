@@ -29,6 +29,8 @@ import com.nakibul.hassan.reelsblocker.feature.schedule.ScheduleUiState
 import com.nakibul.hassan.reelsblocker.feature.settings.DeviceInfo
 import com.nakibul.hassan.reelsblocker.feature.settings.SettingsScreen
 import com.nakibul.hassan.reelsblocker.feature.settings.SettingsUiState
+import com.nakibul.hassan.reelsblocker.feature.settings.channels.BlockedChannelsScreen
+import com.nakibul.hassan.reelsblocker.feature.settings.channels.BlockedChannelsUiState
 import com.nakibul.hassan.reelsblocker.feature.stats.StatsScreen
 import com.nakibul.hassan.reelsblocker.feature.stats.StatsUiState
 import com.nakibul.hassan.reelsblocker.navigation.ReelsFrame
@@ -83,6 +85,20 @@ class ScreenshotTest {
     @Test fun settings() = shot("phone_settings_dark") { SettingsFramed() }
 
     @Test fun schedules() = shot("phone_schedules_light", dark = false) { ScheduleScreen(SCHEDULES, {}, {}) }
+
+    @Test fun channels() =
+        shot("phone_channels_dark") {
+            BlockedChannelsScreen(
+                BlockedChannelsUiState(listOf("Fixture Channel", "Morning Show", "Late Night Clips"), loading = false),
+                {},
+                {}
+            )
+        }
+
+    @Test fun channelsEmpty() =
+        shot("phone_channels_empty_light", dark = false) {
+            BlockedChannelsScreen(BlockedChannelsUiState(loading = false), {}, {})
+        }
 
     @Test fun lock() = shot("phone_lock_dark") { LockScreen(LockUiState(pinSet = true), {}, {}) }
 

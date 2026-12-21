@@ -5,10 +5,13 @@ import com.nakibul.hassan.reelsblocker.blocker.engine.action.BlockDecision
 import com.nakibul.hassan.reelsblocker.blocker.engine.action.EscalationConfig
 import com.nakibul.hassan.reelsblocker.blocker.engine.action.EventThrottle
 import com.nakibul.hassan.reelsblocker.blocker.engine.action.HealthEvent
+import com.nakibul.hassan.reelsblocker.blocker.engine.detect.ChannelMatcher
 import com.nakibul.hassan.reelsblocker.blocker.engine.detect.Detection
 import com.nakibul.hassan.reelsblocker.blocker.engine.detect.DetectionEngine
 import com.nakibul.hassan.reelsblocker.blocker.engine.detect.ShortFingerprinter
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.AppTarget
 import com.nakibul.hassan.reelsblocker.blocker.engine.rules.DetectionRuleSet
+import com.nakibul.hassan.reelsblocker.blocker.engine.rules.appPlatform
 import com.nakibul.hassan.reelsblocker.blocker.engine.screen.ScreenEvent
 import com.nakibul.hassan.reelsblocker.blocker.engine.screen.ScreenQuery
 import com.nakibul.hassan.reelsblocker.blocker.engine.track.ShortsSessionTracker
@@ -56,6 +59,10 @@ class BlockerEngine(
     private val tracker = ShortsSessionTracker()
     private val decider = ActionDecider(escalation)
     private val throttle = EventThrottle()
+    private val channelMatcher = ChannelMatcher()
+
+    /** YouTube channels blocked by name (ADR-073), set by the service from the policy. */
+    var blockedChannels: List<String> = emptyList()
 
     val ruleSet: DetectionRuleSet get() = detection.ruleSet
 
@@ -83,12 +90,17 @@ class BlockerEngine(
             return EngineOutput.NONE
         }
         if (!throttle.allow(event)) return EngineOutput.NONE
-        val result = detection.evaluate(event.packageName, query)?.onlyFor(platforms) ?: return EngineOutput.NONE
+        val channelBlocked = isBlockedChannel(event.packageName, query, states.youtube)
+        val result =
+            detection.evaluate(event.packageName, query)?.onlyFor(platforms)
+                ?: CHANNEL_SCREEN.takeIf { channelBlocked }
+                ?: return EngineOutput.NONE
         // A browser page that is neither site has no platform; YouTube's state then only ends episodes.
         val state = states.of(result.platform ?: ShortsPlatform.YouTube)
 
         val usage = translate(track(event, result, state), states, result.platform, event.packageName)
-        val decided = decider.decide(state, event.packageName, result, usage.limitTriggered, event.at, event.lag)
+        val decided =
+            decider.decide(state, event.packageName, result, usage.limitTriggered, event.at, event.lag, channelBlocked)
         val dwell = minWatch(state)?.let { tracker.nextCheckIn(event.at, it) }
         // A Short that plays without touching the screen sends no events; re-check while on Shorts
         // in allowance mode so all of its time counts, not only the moments the screen changed.
@@ -155,6 +167,23 @@ class BlockerEngine(
         return Translation(usage, platforms, health, limitTriggered)
     }
 
+    /**
+     * A blocked channel's video or page in the YouTube app (browsers aren't covered yet). Follows the
+     * master switch and schedules like everything else: not while YouTube's state is idle.
+     */
+    private fun isBlockedChannel(
+        packageName: String,
+        query: ScreenQuery,
+        youtube: BlockingState
+    ): Boolean =
+        blockedChannels.isNotEmpty() &&
+            youtube !is BlockingState.Off &&
+            youtube !is BlockingState.Pending &&
+            youtube != BlockingState.OutsideSchedule &&
+            ruleSet.targetFor(packageName) is AppTarget &&
+            appPlatform(packageName) == ShortsPlatform.YouTube &&
+            channelMatcher.matches(packageName, query, blockedChannels)
+
     /** A switched-off app's Short is just a screen: not counted, not blocked, never locked. */
     private fun Detection.onlyFor(platforms: Set<ShortsPlatform>): Detection =
         if (platform == null || platform in platforms) {
@@ -199,5 +228,9 @@ class BlockerEngine(
     private companion object {
         /** How often watch time is sampled while a Short plays untouched (allowance mode). */
         val WATCH_TICK: Duration = Duration.ofSeconds(5)
+
+        /** Stands in when the detector had nothing to say about a blocked channel's screen. */
+        val CHANNEL_SCREEN =
+            Detection(isShort = false, isYouTubeSurface = true, score = 0.0, platform = ShortsPlatform.YouTube)
     }
 }

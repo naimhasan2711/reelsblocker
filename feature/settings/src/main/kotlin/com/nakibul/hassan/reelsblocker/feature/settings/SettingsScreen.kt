@@ -72,6 +72,7 @@ import com.nakibul.hassan.reelsblocker.core.ui.readableDuration
 fun SettingsRoute(
     onOpenSchedules: () -> Unit,
     onOpenLock: () -> Unit,
+    onOpenChannels: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -99,6 +100,7 @@ fun SettingsRoute(
         onEvent = viewModel::onEvent,
         onOpenSchedules = onOpenSchedules,
         onOpenLock = onOpenLock,
+        onOpenChannels = onOpenChannels,
         onOpenBattery = { context.openBatterySettings() },
         onOpenKeepAlive = { context.openKeepAliveSettings(Build.MANUFACTURER) },
         onOpenNotifications = { context.openNotificationSettings() },
@@ -121,7 +123,8 @@ fun SettingsScreen(
     onOpenNotifications: () -> Unit,
     licenseText: () -> String,
     modifier: Modifier = Modifier,
-    onOpenKeepAlive: () -> Unit = {}
+    onOpenKeepAlive: () -> Unit = {},
+    onOpenChannels: () -> Unit = {}
 ) {
     val snackbar = remember { SnackbarHostState() }
     val commitmentText = stringResource(UiR.string.core_ui_commitment_active)
@@ -165,7 +168,7 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(vertical = ReelsTokens.spacing.sm).semantics { heading() }
             )
-            ProtectionSection(state, onEvent, onOpenSchedules, onOpenLock)
+            ProtectionSection(state, onEvent, ProtectionLinks(onOpenSchedules, onOpenLock, onOpenChannels))
             ReliabilitySection(
                 state.preferences.protectionAlerts,
                 state.preferences.keepAliveOn(device.manufacturer),
@@ -208,12 +211,18 @@ private fun Section(
 @Composable
 private fun RowDivider() = HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
 
+/** Sub-screens opened from the Protection section. */
+private class ProtectionLinks(
+    val onOpenSchedules: () -> Unit,
+    val onOpenLock: () -> Unit,
+    val onOpenChannels: () -> Unit
+)
+
 @Composable
 private fun ProtectionSection(
     state: SettingsUiState,
     onEvent: (SettingsEvent) -> Unit,
-    onOpenSchedules: () -> Unit,
-    onOpenLock: () -> Unit
+    links: ProtectionLinks
 ) {
     Section(stringResource(R.string.feature_settings_section_protection)) {
         val schedules = state.policy.schedules.size
@@ -226,7 +235,7 @@ private fun ProtectionSection(
                     pluralStringResource(R.plurals.feature_settings_schedules_count, schedules, schedules)
                 },
             icon = ReelsIcons.Calendar,
-            onClick = onOpenSchedules
+            onClick = links.onOpenSchedules
         )
         RowDivider()
         SettingsRow(
@@ -244,7 +253,7 @@ private fun ProtectionSection(
                     else -> stringResource(R.string.feature_settings_lock_none)
                 },
             icon = ReelsIcons.Lock,
-            onClick = onOpenLock
+            onClick = links.onOpenLock
         )
         RowDivider()
         SettingsRow(
@@ -252,6 +261,19 @@ private fun ProtectionSection(
             subtitle = stringResource(R.string.feature_settings_reset_value, formatTime(state.policy.dailyResetTime)),
             icon = ReelsIcons.Schedule,
             onClick = { onEvent(SettingsEvent.ShowResetPicker(true)) }
+        )
+        RowDivider()
+        val channels = state.policy.blockedChannels.size
+        SettingsRow(
+            title = stringResource(R.string.feature_settings_channels),
+            subtitle =
+                if (channels == 0) {
+                    stringResource(R.string.feature_settings_channels_none)
+                } else {
+                    pluralStringResource(R.plurals.feature_settings_channels_count, channels, channels)
+                },
+            icon = ReelsIcons.Block,
+            onClick = links.onOpenChannels
         )
     }
 }

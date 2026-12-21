@@ -42,7 +42,7 @@
     <string name="core_ui_keep_done">Done</string>
     <string name="core_ui_keep_vivo_1">Settings › Battery › Background power consumption management › Reels Blocker › Allow</string>
     <string name="core_ui_keep_vivo_2">Settings › Apps › Auto-start (or i Manager › App manager › Auto-start): turn on Reels Blocker</string>
-    <string name="core_ui_keep_vivo_3">Open recent apps and swipe down on Reels Blocker (or tap its lock icon) so it stays locked</string>
+    <string name="core_ui_keep_vivo_3">Lock Reels Blocker in recent apps: open recents and swipe down on its card (or tap the lock icon). On vivo, swiping it away turns blocking off</string>
     <string name="core_ui_keep_xiaomi_1">Settings › Apps › Manage apps › Reels Blocker › Autostart: on</string>
     <string name="core_ui_keep_xiaomi_2">On the same page: Battery saver › No restrictions</string>
     <string name="core_ui_keep_xiaomi_3">Open recent apps, press and hold Reels Blocker and tap the lock</string>

@@ -16,6 +16,26 @@
     <string name="feature_settings_reset">Daily reset</string>
     <string name="feature_settings_reset_value">Limits start over at %1$s</string>
     <string name="feature_settings_reset_picker">Daily reset time</string>
+    <string name="feature_settings_channels">Blocked channels</string>
+    <string name="feature_settings_channels_none">Block a YouTube channel by name</string>
+    <plurals name="feature_settings_channels_count">
+        <item quantity="one">%d channel blocked in YouTube</item>
+        <item quantity="other">%d channels blocked in YouTube</item>
+    </plurals>
+    <string name="feature_settings_channels_intro">Videos and pages of these channels close in the YouTube app whenever protection is on, in every mode.</string>
+    <string name="feature_settings_channels_field">Channel name</string>
+    <string name="feature_settings_channels_hint">As shown under a video, not the @handle</string>
+    <string name="feature_settings_channels_duplicate">Already blocked</string>
+    <string name="feature_settings_channels_add">Block channel</string>
+    <string name="feature_settings_channels_section">Blocked · %1$d of %2$d</string>
+    <string name="feature_settings_channels_row_subtitle">YouTube channel</string>
+    <string name="feature_settings_channels_remove">Unblock %1$s</string>
+    <string name="feature_settings_channels_unblocked">Unblocked %1$s</string>
+    <string name="feature_settings_channels_undo">Undo</string>
+    <string name="feature_settings_channels_full">You can block up to %1$d channels</string>
+    <string name="feature_settings_channels_empty_title">No blocked channels</string>
+    <string name="feature_settings_channels_empty_body">Add a channel above and its videos will close as soon as they open.</string>
+    <string name="feature_settings_channels_note">Works in the YouTube app. Ads before a video still play, and browsers aren\'t covered yet.</string>
 
     <string name="feature_settings_section_reliability">Reliability</string>
     <string name="feature_settings_alerts">Protection alerts</string>

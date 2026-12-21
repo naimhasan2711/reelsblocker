@@ -1,9 +1,12 @@
 package com.nakibul.hassan.reelsblocker.core.testing
 
 import com.nakibul.hassan.reelsblocker.blocker.engine.rules.TextSource
+import com.nakibul.hassan.reelsblocker.blocker.engine.screen.NodeLabel
 import com.nakibul.hassan.reelsblocker.blocker.engine.screen.ScreenQuery
 
 /** Hand-built screen for engine tests; counts lookups so tests can assert the cheap path. */
+// One optional list per ScreenQuery lookup, set by name in tests; a builder would only add ceremony.
+@Suppress("LongParameterList")
 class FakeScreenQuery(
     var viewIds: Set<String> = emptySet(),
     var texts: Map<String, String> = emptyMap(),
@@ -15,7 +18,9 @@ class FakeScreenQuery(
     /** HTML element ids present in the page's web view. */
     var webElementIds: Set<String> = emptySet(),
     /** Descriptions of visible nodes, for apps without view ids (Facebook). */
-    var visibleDescriptions: List<String> = emptyList()
+    var visibleDescriptions: List<String> = emptyList(),
+    /** Text and description of visible nodes, for the platform text search (blocked channels). */
+    var labels: List<NodeLabel> = emptyList()
 ) : ScreenQuery {
     var lookups: Int = 0
         private set
@@ -51,6 +56,20 @@ class FakeScreenQuery(
     override fun findDescription(text: String): String? {
         lookups++
         return visibleDescriptions.firstOrNull { it.contains(text, ignoreCase = true) }
+    }
+
+    override fun findLabels(text: String): List<NodeLabel> {
+        lookups++
+        return labels.filter {
+            it.text.contains(text, ignoreCase = true) ||
+                it.description.contains(text, ignoreCase = true)
+        }
+    }
+
+    /** The fake has no tree: every label counts as being under any id that is present. */
+    override fun labelsUnder(fullViewId: String): List<NodeLabel> {
+        lookups++
+        return if (fullViewId in viewIds) labels else emptyList()
     }
 
     override fun findEditableText(accept: (String) -> Boolean): String? {

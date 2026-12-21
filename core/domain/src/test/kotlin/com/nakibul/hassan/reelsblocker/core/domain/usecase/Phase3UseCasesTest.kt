@@ -8,6 +8,7 @@ import com.nakibul.hassan.reelsblocker.core.domain.protection.ProtectionDecision
 import com.nakibul.hassan.reelsblocker.core.domain.protection.ProtectionGuard
 import com.nakibul.hassan.reelsblocker.core.domain.time.TrustedClock
 import com.nakibul.hassan.reelsblocker.core.model.BlockMode
+import com.nakibul.hassan.reelsblocker.core.model.BlockedChannels
 import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
 import com.nakibul.hassan.reelsblocker.core.model.DailyStats
 import com.nakibul.hassan.reelsblocker.core.model.LockSettings
@@ -148,6 +149,29 @@ class Phase3UseCasesTest {
                 session.grant()
                 assertEquals(Outcome.Success(Unit), setUnlocks(99))
                 assertEquals(LockSettings.MAX_EMERGENCY_UNLOCKS, policies.policy.value.lock.emergencyUnlocksPerPeriod)
+            }
+
+        @Test
+        fun `blocking a channel is always allowed and normalized, unblocking is guarded (ADR-073)`() =
+            runTest {
+                val add = AddBlockedChannelUseCase(policies)
+                val remove = RemoveBlockedChannelUseCase(guarded)
+                lockWithPin()
+                policies.update { it.copy(enabled = true) }
+                add("  @Fixture   Channel ")
+                add("fixture channel")
+                add("   ")
+                add("x".repeat(BlockedChannels.MAX_NAME_LENGTH + 1))
+                assertEquals(listOf("Fixture Channel"), policies.policy.value.blockedChannels)
+
+                assertEquals(Outcome.Failure(ProtectionDecision.NeedsAuthentication), remove("Fixture Channel"))
+                assertEquals(listOf("Fixture Channel"), policies.policy.value.blockedChannels)
+                session.grant()
+                assertEquals(Outcome.Success(Unit), remove("Fixture Channel"))
+                assertTrue(policies.policy.value.blockedChannels.isEmpty())
+
+                repeat(BlockedChannels.MAX_CHANNELS + 5) { add("Channel $it") }
+                assertEquals(BlockedChannels.MAX_CHANNELS, policies.policy.value.blockedChannels.size)
             }
 
         @Test

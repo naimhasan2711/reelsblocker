@@ -1,6 +1,7 @@
 package com.nakibul.hassan.reelsblocker.core.testing.fixtures
 
 import com.nakibul.hassan.reelsblocker.blocker.engine.rules.TextSource
+import com.nakibul.hassan.reelsblocker.blocker.engine.screen.NodeLabel
 import com.nakibul.hassan.reelsblocker.blocker.engine.screen.ScreenQuery
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
@@ -66,6 +67,24 @@ class UiAutomatorScreen private constructor(private val nodes: List<FixtureNode>
             .flatMap { it.flatten() }
             .map { it.contentDescription }
             .firstOrNull { it.contains(text, ignoreCase = true) }
+
+    override fun findLabels(text: String): List<NodeLabel> =
+        nodes
+            .flatMap { it.flatten() }
+            .filter {
+                it.text.contains(text, ignoreCase = true) ||
+                    it.contentDescription.contains(text, ignoreCase = true)
+            }
+            .map { NodeLabel(it.text, it.contentDescription) }
+
+    override fun labelsUnder(fullViewId: String): List<NodeLabel> =
+        nodes
+            .flatMap { it.flatten() }
+            .firstOrNull { it.resourceId == fullViewId }
+            ?.flatten()
+            .orEmpty()
+            .filter { it.text.isNotEmpty() || it.contentDescription.isNotEmpty() }
+            .map { NodeLabel(it.text, it.contentDescription) }
 
     private fun FixtureNode.flatten(): List<FixtureNode> = listOf(this) + children.flatMap { it.flatten() }
 

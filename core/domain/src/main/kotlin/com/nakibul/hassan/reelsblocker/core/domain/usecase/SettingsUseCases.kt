@@ -8,6 +8,7 @@ import com.nakibul.hassan.reelsblocker.core.domain.protection.ProtectionGuard
 import com.nakibul.hassan.reelsblocker.core.domain.repository.PolicyRepository
 import com.nakibul.hassan.reelsblocker.core.domain.time.TrustedClock
 import com.nakibul.hassan.reelsblocker.core.model.Audience
+import com.nakibul.hassan.reelsblocker.core.model.BlockedChannels
 import com.nakibul.hassan.reelsblocker.core.model.BlockingPolicy
 import com.nakibul.hassan.reelsblocker.core.model.LockSettings
 import com.nakibul.hassan.reelsblocker.core.model.Schedule
@@ -122,4 +123,21 @@ constructor(
             update(transform)
         }
     }
+}
+
+/** Blocks a YouTube channel by name (ADR-073). Only adds protection, so it is never guarded. */
+class AddBlockedChannelUseCase
+@Inject
+constructor(private val policies: PolicyRepository) {
+    suspend operator fun invoke(name: String) {
+        policies.update { it.copy(blockedChannels = BlockedChannels.add(it.blockedChannels, name)) }
+    }
+}
+
+/** Unblocks a channel. Relaxes protection, so the PIN and any commitment lock apply (F10). */
+class RemoveBlockedChannelUseCase
+@Inject
+constructor(private val update: GuardedPolicyUpdate) {
+    suspend operator fun invoke(name: String) =
+        update { policy -> policy.copy(blockedChannels = policy.blockedChannels.filterNot { it == name }) }
 }
