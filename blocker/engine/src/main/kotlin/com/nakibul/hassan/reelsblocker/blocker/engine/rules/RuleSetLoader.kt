@@ -194,6 +194,8 @@ object RuleSetValidator {
             rule.webShortsIds.filterNot { tagPattern.matches(it) }.forEach { add("invalid web id '$it'") }
         }
 
+    // A flat checklist of independent rule checks, one line each: splitting it would scatter the rules.
+    @Suppress("CyclomaticComplexMethod", "ComplexCondition")
     private fun targetProblems(target: TargetRule): List<String> =
         buildList {
             val pkg = target.packageName
@@ -235,6 +237,8 @@ object RuleSetValidator {
             }
         }
 
+    // A flat checklist of independent rule checks, one line each: splitting it would scatter the rules.
+    @Suppress("CyclomaticComplexMethod")
     private fun signalProblems(target: AppTarget): List<String> =
         buildList {
             val pkg = target.packageName

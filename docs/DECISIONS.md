@@ -693,7 +693,23 @@ Five fixes from the December 2026 review:
 - **Guarding:** adding a channel only tightens protection and is always allowed; removing one goes
   through the PIN and commitment lock like any relaxing change.
 - **Privacy:** the names are settings the user typed, stored in the policy (`StoredPolicy` field 11)
-  and backed up with it. Screen text read for matching stays inside one evaluation and only a
+  and, like the rest of `settings.pb`, never backed up (ADR-062). Screen text read for matching stays inside one evaluation and only a
   yes/no leaves the matcher (THREAT_MODEL I1).
 - **Not covered yet:** browsers, the Shorts player, other languages (untested; the name itself
   doesn't change, but the label shape might), and names that two channels share exactly.
+
+### ADR-074 — Release readiness: alert, Recents tip, CI, 1.0.0
+- **Alert opens Accessibility:** when the service was switched off, the "Shorts aren't being blocked"
+  notification now opens Android's Accessibility settings directly and says what to tap. When the
+  phone stopped the service instead, it still opens the app, whose banner explains the battery fix.
+- **Recents tip:** on brands whose cleaner closes apps (`PhoneBrand.closesBackgroundApps`: vivo,
+  Xiaomi, OPPO, Huawei), Home shows a one-time "Lock Reels Blocker in recent apps" banner once
+  protection runs, because swiping the card away turns the service off (vivo, ADR-056). "Got it"
+  stores `AppPreferences.recentsTipSeen` (`StoredPreferences` field 7).
+- **CI:** `.github/workflows/ci.yml` runs ktlint, detekt, the debug build and every unit test on each
+  push and pull request. Screenshot goldens are recorded on Windows, so CI compares them for
+  information only and uploads the diffs. The three long-standing detekt findings were cleared
+  (unused imports; two flat rule checklists and the layout file suppressed with reasons).
+- **Play:** `versionName` 1.0.0 (`versionCode` 1 000 000) and the first "What's new" text in
+  `fastlane/metadata/android/en-US/changelogs/`. Store paperwork: `docs/PLAY_COMPLIANCE.md`,
+  `docs/PRIVACY_POLICY.md`. The minified release build was installed and onboarded on the vivo.

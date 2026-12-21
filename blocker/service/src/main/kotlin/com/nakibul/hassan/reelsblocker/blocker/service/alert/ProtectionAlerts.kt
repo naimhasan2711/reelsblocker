@@ -5,8 +5,10 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -41,7 +43,11 @@ object ProtectionAlertRule {
         }
 }
 
-/** Posts and clears the "protection is off" notification. Tapping it opens the app. */
+/**
+ * Posts and clears the "protection is off" notification. When the service was switched off, tapping
+ * it opens Android's Accessibility settings straight away (one tap fewer to fix it); when the phone
+ * stopped it, tapping opens the app, whose banner explains the battery fix.
+ */
 @Singleton
 class ProtectionAlertNotifier
 @Inject
@@ -54,8 +60,16 @@ constructor(@ApplicationContext private val context: Context) {
                 ProtectionProblem.ServiceDisabled -> R.string.blocker_alert_disabled
                 ProtectionProblem.ServiceStopped -> R.string.blocker_alert_stopped
             }
+        val target =
+            when (problem) {
+                ProtectionProblem.ServiceDisabled ->
+                    Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+                ProtectionProblem.ServiceStopped ->
+                    context.packageManager.getLaunchIntentForPackage(context.packageName)
+            }
         val launch =
-            context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
+            target?.let {
                 PendingIntent.getActivity(
                     context,
                     0,

@@ -225,6 +225,31 @@ class HomeScreenTest {
     }
 
     @Test
+    fun recentsTipShowsOnceProtectionRunsOnPhonesThatCloseApps() {
+        var manufacturer by mutableStateOf("vivo")
+        var state by mutableStateOf(
+            HomeUiState(
+                loading = false,
+                state = BlockingState.Active.AllShorts,
+                policy = BlockingPolicy(enabled = true),
+                health = ProtectionHealth(serviceEnabled = true, serviceRunning = true),
+                recentsTipSeen = false
+            )
+        )
+        compose.setContent { ReelsTheme { RecentsTip(state, onEvent = { events += it }, manufacturer = manufacturer) } }
+        compose.onNodeWithText("Got it").performClick()
+        assertTrue(HomeEvent.RecentsTipSeen in events)
+        manufacturer = "samsung"
+        compose.onNodeWithText("Got it").assertDoesNotExist()
+        manufacturer = "vivo"
+        state = state.copy(health = ProtectionHealth(serviceEnabled = false))
+        compose.onNodeWithText("Got it").assertDoesNotExist()
+        state =
+            state.copy(health = ProtectionHealth(serviceEnabled = true, serviceRunning = true), recentsTipSeen = true)
+        compose.onNodeWithText("Got it").assertDoesNotExist()
+    }
+
+    @Test
     fun messageIsShownAndAcknowledged() {
         show(HomeUiState(loading = false, message = HomeMessage.CommitmentActive))
         compose.onNodeWithText("commitment lock is active", substring = true).assertIsDisplayed()

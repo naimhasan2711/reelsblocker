@@ -17,7 +17,8 @@ internal fun StoredPreferences.toModel() =
                 KEEP_ALIVE_ON -> true
                 KEEP_ALIVE_OFF -> false
                 else -> null
-            }
+            },
+        recentsTipSeen = recentsTipSeen
     )
 
 internal fun AppPreferences.toStored() =
@@ -32,7 +33,8 @@ internal fun AppPreferences.toStored() =
                 true -> KEEP_ALIVE_ON
                 false -> KEEP_ALIVE_OFF
                 null -> 0
-            }
+            },
+        recentsTipSeen = recentsTipSeen
     )
 
 private const val KEEP_ALIVE_ON = 1

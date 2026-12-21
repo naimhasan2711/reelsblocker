@@ -129,3 +129,31 @@ internal fun ParentPinBanner(
         }
     )
 }
+
+/**
+ * Once protection runs on a phone whose cleaner closes apps (vivo, Xiaomi, OPPO, Huawei): swiping
+ * Reels Blocker away in Recents switches its accessibility service off (device-verified on the vivo,
+ * ADR-056), so ask the user to lock it there. Shown until "Got it".
+ */
+@Composable
+internal fun RecentsTip(
+    state: HomeUiState,
+    onEvent: (HomeEvent) -> Unit,
+    manufacturer: String = Build.MANUFACTURER
+) {
+    val brand = PhoneBrand.of(manufacturer)
+    if (state.recentsTipSeen || !state.health.isHealthy || brand?.closesBackgroundApps != true) return
+    StatusBanner(
+        title = stringResource(R.string.feature_home_recents_tip_title),
+        body = stringResource(R.string.feature_home_recents_tip_body),
+        tone = StatusTone.Warning,
+        action = {
+            Button(
+                onClick = { onEvent(HomeEvent.RecentsTipSeen) },
+                modifier = Modifier.padding(
+                    top = ReelsTokens.spacing.sm
+                ).heightIn(min = ReelsTokens.spacing.minTouchTarget)
+            ) { Text(stringResource(R.string.feature_home_recents_tip_ok)) }
+        }
+    )
+}

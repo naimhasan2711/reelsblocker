@@ -146,6 +146,7 @@ internal fun HomeContent(
                 Header(state.forChild)
                 HealthBanner(state.health, onFix = { onEvent(HomeEvent.FixProtection) })
                 ParentPinBanner(state.needsParentPin, onEvent)
+                RecentsTip(state, onEvent)
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.lg)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.md)) {
                         HeroCard(state, onEvent)
@@ -160,6 +161,7 @@ internal fun HomeContent(
                 Header(state.forChild)
                 HealthBanner(state.health, onFix = { onEvent(HomeEvent.FixProtection) })
                 ParentPinBanner(state.needsParentPin, onEvent)
+                RecentsTip(state, onEvent)
                 HeroCard(state, onEvent)
                 SettingsColumn(state, onEvent, onOpenChannels)
             }

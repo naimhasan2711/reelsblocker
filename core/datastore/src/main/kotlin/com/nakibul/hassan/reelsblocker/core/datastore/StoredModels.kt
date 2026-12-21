@@ -120,7 +120,8 @@ data class StoredPreferences(
     @ProtoNumber(4) val protectionAlertsOff: Boolean = false,
     @ProtoNumber(5) val reduceTransparency: Boolean = false,
     /** Keep-alive notification (ADR-056): 0 = phone default, 1 = on, 2 = off. */
-    @ProtoNumber(6) val keepAlive: Int = 0
+    @ProtoNumber(6) val keepAlive: Int = 0,
+    @ProtoNumber(7) val recentsTipSeen: Boolean = false
 )
 
 /** PIN hash and attempt bookkeeping (`datastore/pin.pb`, never backed up). No PIN when [hash] is empty. */

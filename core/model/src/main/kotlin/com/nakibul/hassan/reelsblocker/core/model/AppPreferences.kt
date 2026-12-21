@@ -15,5 +15,7 @@ data class AppPreferences(
      * Quiet notification that keeps the blocker in the foreground (ADR-056). Null: on for phones whose
      * battery manager closes background apps, see [keepAliveOn].
      */
-    val keepAliveNotification: Boolean? = null
+    val keepAliveNotification: Boolean? = null,
+    /** The one-time "lock it in Recents" tip on Home was acknowledged (vivo and similar, ADR-056). */
+    val recentsTipSeen: Boolean = false
 )

@@ -1,3 +1,6 @@
+// The shared layout building blocks (rows, chips, segmented control, banners) live together on purpose.
+@file:Suppress("TooManyFunctions")
+
 package com.nakibul.hassan.reelsblocker.core.designsystem.component
 
 import androidx.annotation.DrawableRes

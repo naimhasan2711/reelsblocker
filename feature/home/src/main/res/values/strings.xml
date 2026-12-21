@@ -122,4 +122,7 @@
         <item quantity="one">%d channel blocked</item>
         <item quantity="other">%d channels blocked</item>
     </plurals>
+    <string name="feature_home_recents_tip_title">Lock Reels Blocker in recent apps</string>
+    <string name="feature_home_recents_tip_body">On this phone, swiping Reels Blocker away in recent apps turns blocking off. Open recent apps and swipe down on its card, or tap its lock icon.</string>
+    <string name="feature_home_recents_tip_ok">Got it</string>
 </resources>

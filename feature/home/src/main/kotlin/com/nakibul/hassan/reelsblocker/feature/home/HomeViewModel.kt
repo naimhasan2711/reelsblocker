@@ -7,6 +7,7 @@ import com.nakibul.hassan.reelsblocker.core.domain.auth.AuthSession
 import com.nakibul.hassan.reelsblocker.core.domain.auth.PinGate
 import com.nakibul.hassan.reelsblocker.core.domain.protection.EmergencyUnlockDenied
 import com.nakibul.hassan.reelsblocker.core.domain.protection.ProtectionDecision
+import com.nakibul.hassan.reelsblocker.core.domain.repository.PreferencesRepository
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.EmergencyUnlockUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObserveBlockingStateUseCase
 import com.nakibul.hassan.reelsblocker.core.domain.usecase.ObservePolicyUseCase
@@ -57,7 +58,9 @@ data class HomeUiState(
     val showDisclosure: Boolean = false,
     val message: HomeMessage? = null,
     val pinPrompt: PinPromptState = PinPromptState(),
-    val showEmergency: Boolean = false
+    val showEmergency: Boolean = false,
+    /** The one-time Recents tip was acknowledged; true by default so it never flashes while loading. */
+    val recentsTipSeen: Boolean = true
 ) {
     /** Emergency unlock is offered only while a limit lock runs and no commitment forbids it (F23). */
     val emergencyAvailable: Boolean
@@ -138,6 +141,9 @@ sealed interface HomeEvent {
 
     data class ShowEmergency(val show: Boolean) : HomeEvent
 
+    /** "Got it" on the Recents tip: it never shows again. */
+    data object RecentsTipSeen : HomeEvent
+
     data object ConfirmEmergency : HomeEvent
 }
 
@@ -161,7 +167,8 @@ constructor(
     private val setPlatform: SetPlatformBlockedUseCase,
     private val emergencyUnlock: EmergencyUnlockUseCase,
     private val session: AuthSession,
-    private val gate: PinGate
+    private val gate: PinGate,
+    private val preferences: PreferencesRepository
 ) : ViewModel() {
     private data class Local(
         val delayMinutes: Int = 0,
@@ -196,7 +203,8 @@ constructor(
                 pinPrompt = prompt,
                 showEmergency = local.showEmergency
             )
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), HomeUiState())
+        }.combine(preferences.preferences) { ui, prefs -> ui.copy(recentsTipSeen = prefs.recentsTipSeen) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), HomeUiState())
 
     fun onEvent(event: HomeEvent) {
         when (event) {
@@ -250,6 +258,9 @@ constructor(
                 }
 
             HomeEvent.ConfirmEmergency -> unlock()
+
+            HomeEvent.RecentsTipSeen ->
+                viewModelScope.launch { preferences.update { it.copy(recentsTipSeen = true) } }
         }
     }
 

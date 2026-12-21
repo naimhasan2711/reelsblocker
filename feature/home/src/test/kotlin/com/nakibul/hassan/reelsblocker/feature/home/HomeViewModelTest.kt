@@ -22,6 +22,7 @@ import com.nakibul.hassan.reelsblocker.core.model.LockSettings
 import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
 import com.nakibul.hassan.reelsblocker.core.testing.FakePinRepository
 import com.nakibul.hassan.reelsblocker.core.testing.FakePolicyRepository
+import com.nakibul.hassan.reelsblocker.core.testing.FakePreferencesRepository
 import com.nakibul.hassan.reelsblocker.core.testing.FakeProtectionHealthRepository
 import com.nakibul.hassan.reelsblocker.core.testing.FakeTimeChangeSignal
 import com.nakibul.hassan.reelsblocker.core.testing.FakeTimeSource
@@ -54,6 +55,7 @@ class HomeViewModelTest {
     private val pins = FakePinRepository()
     private val counters = FakeUsageCounterRepository()
     private val session = AuthSession(pins, time)
+    private val preferences = FakePreferencesRepository()
 
     // Lazy: the view model must be created after MainDispatcherRule has replaced Dispatchers.Main.
     private val viewModel by lazy {
@@ -73,7 +75,8 @@ class HomeViewModelTest {
             setPlatform = SetPlatformBlockedUseCase(policies, guard),
             emergencyUnlock = EmergencyUnlockUseCase(policies, counters, UsageCounterReducer(clock), guard),
             session = session,
-            gate = PinGate(VerifyPinUseCase(pins, clock, session))
+            gate = PinGate(VerifyPinUseCase(pins, clock, session)),
+            preferences = preferences
         )
     }
 
@@ -83,6 +86,16 @@ class HomeViewModelTest {
     }
 
     private val ui get() = viewModel.uiState.value
+
+    @Test
+    fun recentsTipIsRememberedOnceSeen() =
+        runTest {
+            subscribe()
+            assertFalse(ui.recentsTipSeen)
+            viewModel.onEvent(HomeEvent.RecentsTipSeen)
+            assertTrue(ui.recentsTipSeen)
+            assertTrue(preferences.preferences.value.recentsTipSeen)
+        }
 
     @Test
     fun turningOnWithDelayStartsPending() =

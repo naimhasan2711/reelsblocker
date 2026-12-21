@@ -1,0 +1,7 @@
+First release of Reels Blocker.
+• Blocks YouTube Shorts, Instagram and Facebook Reels, and TikTok, in their apps and in browsers
+• Block all, allow a few a day, or allow a few minutes a day, per app
+• Block chosen YouTube channels
+• Schedules, a PIN lock and a commitment lock, plus a mode for a child's phone
+• Stats of what was blocked
+Everything stays on your phone: no account, no ads, no tracking.
