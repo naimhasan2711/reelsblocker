@@ -232,6 +232,7 @@ internal fun HeroCard(
                 progress = visual.progress,
                 color = visual.color,
                 size = if (LocalReelsWindow.current.shortHeight) ReelsSizes.heroRingCompact else ReelsSizes.heroRing,
+                glowing = !notWorking && state.state is BlockingState.Active,
                 modifier = Modifier.breathing(!notWorking && state.state is BlockingState.Active.AllShorts)
             ) { HeroRingContent(visual) }
             // Polite live region: TalkBack announces a change of state (limit reached, locked, back on)

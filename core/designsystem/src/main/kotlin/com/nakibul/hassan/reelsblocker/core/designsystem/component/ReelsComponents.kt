@@ -1,8 +1,14 @@
 package com.nakibul.hassan.reelsblocker.core.designsystem.component
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,10 +38,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -210,7 +219,8 @@ fun SectionHeader(
 
 /**
  * Circular progress with rounded ends and a track; [progress] in 0..1. Content sits in the middle.
- * Animates changes unless reduce-motion is on.
+ * Animates changes unless reduce-motion is on. While [glowing] (protection running) the halo pulses
+ * and a highlight travels round the arc, read only at draw time so the ring never recomposes for it.
  */
 @Composable
 fun ProgressRing(
@@ -220,6 +230,7 @@ fun ProgressRing(
     size: Dp = ReelsSizes.heroRing,
     stroke: Dp = ReelsSizes.heroRingStroke,
     trackColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = GLASS_FILL_ALPHA),
+    glowing: Boolean = false,
     content: @Composable BoxScope.() -> Unit
 ) {
     val motion = ReelsTokens.motion
@@ -228,6 +239,23 @@ fun ProgressRing(
         animationSpec = if (motion.reduced) snap() else motion.gentle(),
         label = "progress"
     )
+    val live = glowing && !motion.reduced
+    val glow = rememberInfiniteTransition(label = "glow")
+    val pulse =
+        glow.animateFloat(
+            initialValue = 0f,
+            targetValue = if (live) 1f else 0f,
+            animationSpec = infiniteRepeatable(tween(GLOW_PULSE_MS, easing = motion.standard), RepeatMode.Reverse),
+            label = "glowPulse"
+        )
+    val spin =
+        glow.animateFloat(
+            initialValue = 0f,
+            targetValue = if (live) FULL_CIRCLE else 0f,
+            animationSpec = infiniteRepeatable(tween(GLOW_SPIN_MS, easing = LinearEasing)),
+            label = "glowSpin"
+        )
+    val highlight = lerp(color, Color.White, HIGHLIGHT_MIX)
     Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val width = stroke.toPx()
@@ -235,9 +263,26 @@ fun ProgressRing(
             val arcSize = Size(this.size.width - width, this.size.height - width)
             drawArc(trackColor, 0f, FULL_CIRCLE, false, Offset(inset, inset), arcSize, style = Stroke(width))
             if (animated > 0f) {
+                val beat = if (live) pulse.value else 0f
+                if (live) {
+                    // A wide outer halo that swells and fades: the ring "breathes light". Stacked
+                    // strokes, widest faintest, fade it out softly instead of ending in a hard edge.
+                    val reach = width * (OUTER_GLOW_WIDTH + PULSE_WIDTH * beat)
+                    HALO_LAYERS.forEach { layer ->
+                        drawArc(
+                            color = color.copy(alpha = OUTER_GLOW_ALPHA * (0.4f + beat)),
+                            startAngle = START_ANGLE,
+                            sweepAngle = FULL_CIRCLE * animated,
+                            useCenter = false,
+                            topLeft = Offset(inset, inset),
+                            size = arcSize,
+                            style = Stroke(reach * layer, cap = StrokeCap.Round)
+                        )
+                    }
+                }
                 // Soft halo under the arc: the signature ember glow.
                 drawArc(
-                    color = color.copy(alpha = GLOW_ALPHA),
+                    color = color.copy(alpha = GLOW_ALPHA + PULSE_ALPHA * beat),
                     startAngle = START_ANGLE,
                     sweepAngle = FULL_CIRCLE * animated,
                     useCenter = false,
@@ -254,6 +299,27 @@ fun ProgressRing(
                     size = arcSize,
                     style = Stroke(width, cap = StrokeCap.Round)
                 )
+                if (live) {
+                    // A bright spot travelling round the arc: the gradient turns, the arc stays put.
+                    val turn = spin.value
+                    rotate(turn) {
+                        drawArc(
+                            brush =
+                                Brush.sweepGradient(
+                                    0f to Color.Transparent,
+                                    SHINE_HEAD to highlight,
+                                    SHINE_TAIL to Color.Transparent,
+                                    1f to Color.Transparent
+                                ),
+                            startAngle = START_ANGLE - turn,
+                            sweepAngle = FULL_CIRCLE * animated,
+                            useCenter = false,
+                            topLeft = Offset(inset, inset),
+                            size = arcSize,
+                            style = Stroke(width, cap = StrokeCap.Round)
+                        )
+                    }
+                }
             }
         }
         content()
@@ -407,6 +473,16 @@ private const val CARD_RADIUS = 24
 private const val CIRCLE_RADIUS = 24
 private const val GLOW_ALPHA = 0.18f
 private const val GLOW_WIDTH = 2.2f
+private const val PULSE_ALPHA = 0.16f
+private const val OUTER_GLOW_ALPHA = 0.045f
+private val HALO_LAYERS = listOf(1f, 0.8f, 0.6f, 0.4f)
+private const val OUTER_GLOW_WIDTH = 3.4f
+private const val PULSE_WIDTH = 1.6f
+private const val GLOW_PULSE_MS = 1_800
+private const val GLOW_SPIN_MS = 3_600
+private const val HIGHLIGHT_MIX = 0.55f
+private const val SHINE_HEAD = 0.07f
+private const val SHINE_TAIL = 0.14f
 private const val GLOW_ELEVATION = 14
 private const val FULL_CIRCLE = 360f
 private const val START_ANGLE = -90f

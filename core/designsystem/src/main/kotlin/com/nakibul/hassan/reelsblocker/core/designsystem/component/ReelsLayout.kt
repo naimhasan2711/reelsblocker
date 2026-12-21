@@ -291,13 +291,15 @@ fun SwitchRow(
     modifier: Modifier = Modifier,
     @DrawableRes icon: Int? = null,
     subtitle: String? = null,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    leading: (@Composable () -> Unit)? = null
 ) {
     RowFrame(
         modifier.switchRowSemantics(checked, enabled, onCheckedChange),
         icon,
         title,
-        subtitle
+        subtitle,
+        leading
     ) {
         ReelsSwitch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
     }
@@ -309,6 +311,7 @@ private fun RowFrame(
     @DrawableRes icon: Int?,
     title: String,
     subtitle: String?,
+    leading: (@Composable () -> Unit)? = null,
     trailing: @Composable () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -321,9 +324,9 @@ private fun RowFrame(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)
     ) {
-        if (icon !=
-            null
-        ) {
+        if (leading != null) {
+            leading()
+        } else if (icon != null) {
             IconBadge(
                 icon = icon,
                 container = colors.onSurface.copy(alpha = GLASS_FILL_ALPHA),

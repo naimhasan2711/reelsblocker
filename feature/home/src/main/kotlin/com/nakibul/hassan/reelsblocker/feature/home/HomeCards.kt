@@ -1,18 +1,22 @@
 package com.nakibul.hassan.reelsblocker.feature.home
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -27,6 +31,7 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
 import com.nakibul.hassan.reelsblocker.core.model.BlockMode
 import com.nakibul.hassan.reelsblocker.core.model.LimitAction
 import com.nakibul.hassan.reelsblocker.core.model.ShortsPlatform
+import com.nakibul.hassan.reelsblocker.core.ui.rememberAppIcon
 
 // Per-app cards, the mode picker and the privacy note.
 
@@ -62,11 +67,13 @@ internal fun AppCard(
                 Triple(R.string.feature_home_app_tiktok, R.string.feature_home_app_tiktok_desc, ReelsIcons.Music)
         }
     val subtitle = if (live) statusText(state.states.of(platform), platform) else stringResource(description)
+    val appIcon = rememberAppIcon(packagesOf(platform), ReelsSizes.badge)
     ReelsCard {
         SwitchRow(
             title = stringResource(title),
             subtitle = subtitle,
             icon = icon,
+            leading = appLogo(platform, appIcon),
             checked = checked,
             enabled = !last,
             onCheckedChange = { onEvent(HomeEvent.SetPlatform(platform, it)) }
@@ -115,6 +122,47 @@ internal fun AppCard(
         }
     }
 }
+
+/**
+ * The app's own icon, cropped round. TikTok, when it isn't installed, gets the bundled round logo;
+ * the others fall back to the row's plain icon.
+ */
+private fun appLogo(
+    platform: ShortsPlatform,
+    installed: ImageBitmap?
+): (@Composable () -> Unit)? {
+    val round = Modifier.size(ReelsSizes.badge).clip(CircleShape)
+    return when {
+        installed != null -> {
+            { Image(installed, contentDescription = null, modifier = round) }
+        }
+
+        platform == ShortsPlatform.TikTok -> {
+            {
+                Image(
+                    painterResource(R.drawable.feature_home_logo_tiktok),
+                    contentDescription = null,
+                    modifier = round
+                )
+            }
+        }
+
+        else -> null
+    }
+}
+
+/** The apps behind each card, for their launcher icons (TikTok ships under several names). */
+internal fun packagesOf(platform: ShortsPlatform): List<String> =
+    when (platform) {
+        ShortsPlatform.YouTube -> listOf("com.google.android.youtube")
+
+        ShortsPlatform.Instagram -> listOf("com.instagram.android")
+
+        ShortsPlatform.Facebook -> listOf("com.facebook.katana")
+
+        ShortsPlatform.TikTok ->
+            listOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill", "com.zhiliaoapp.musically.go")
+    }
 
 @Composable
 internal fun ModePicker(
