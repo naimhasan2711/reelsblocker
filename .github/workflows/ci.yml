@@ -46,7 +46,7 @@ jobs:
       - name: Summarize failures
         if: failure()
         run: >
-          grep -E "\.kts?:[0-9]+|^e: |What went wrong|^> |FAILED|Exception" gradle.log
+          grep -E "\.kts?:[0-9]+|On artifact|checksum|from repository|^e: |What went wrong|^> |FAILED|Exception" gradle.log
           | grep -v "Run with --" | head -40
           | while IFS= read -r line; do echo "::error::${line}"; done
 
