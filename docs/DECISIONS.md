@@ -713,3 +713,17 @@ Five fixes from the December 2026 review:
 - **Play:** `versionName` 1.0.0 (`versionCode` 1 000 000) and the first "What's new" text in
   `fastlane/metadata/android/en-US/changelogs/`. Store paperwork: `docs/PLAY_COMPLIANCE.md`,
   `docs/PRIVACY_POLICY.md`. The minified release build was installed and onboarded on the vivo.
+
+### ADR-075 — Ten micro-interactions
+- **What:** toggle squash (`ReelsSwitch`), hold to confirm (emergency unlock), liquid heart (streak card on
+  Stats, full at 7 days), expanding search (Blocked channels), skeleton handoff (Home, Stats), gliding pill
+  (dock and `ReelsSegmented`), origin-aware menu (each blocked channel: Find on YouTube, Unblock), magnetic
+  press (`PrimaryButton`, `ProgressButton`), button to progress (Settings, rules check) and scroll-speed tilt
+  (cards on Home and Stats).
+- **Where:** `core/designsystem/component/`: `ReelsPhysics`, `ReelsActionButtons`, `LiquidHeart`,
+  `ReelsMenu`, `ExpandingSearch`, `Skeleton`.
+- **Rules:** "Reduce motion" turns the movement off or into a short fade. Hold to confirm is a plain button
+  for TalkBack, switch access and keyboards, which can't hold. Skeletons wait 120 ms, so a normal fast load
+  shows none. The menu and search add a step to unblocking, which already asked for the PIN.
+- **Fixed on the way:** the rules check result was cleared before its message was shown, which cut the
+  message off.

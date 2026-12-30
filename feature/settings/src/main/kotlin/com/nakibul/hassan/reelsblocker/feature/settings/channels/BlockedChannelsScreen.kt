@@ -1,5 +1,10 @@
 package com.nakibul.hassan.reelsblocker.feature.settings.channels
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -48,13 +54,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ExpandingSearch
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.HeroIcon
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.MenuAction
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.OriginMenu
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSnackbarHost
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsTopBar
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.SearchLabels
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.SectionHeader
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.readableWidth
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
@@ -217,11 +228,40 @@ private fun ChannelList(
     channels: List<String>,
     onEvent: (BlockedChannelsEvent) -> Unit
 ) {
-    SectionHeader(
-        stringResource(R.string.feature_settings_channels_section, channels.size, BlockedChannels.MAX_CHANNELS)
-    )
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val closeSearch = {
+        query = ""
+        searching = false
+    }
+    BackHandler(enabled = searching, onBack = closeSearch)
+    ExpandingSearch(
+        query = query,
+        expanded = searching,
+        labels =
+            SearchLabels(
+                hint = stringResource(R.string.feature_settings_channels_search),
+                open = stringResource(R.string.feature_settings_channels_search),
+                close = stringResource(R.string.feature_settings_channels_search_close)
+            ),
+        onQueryChange = { query = it },
+        onExpandedChange = { searching = it }
+    ) {
+        SectionHeader(
+            stringResource(R.string.feature_settings_channels_section, channels.size, BlockedChannels.MAX_CHANNELS)
+        )
+    }
+    val shown = channels.filter { it.contains(query.trim(), ignoreCase = true) }
+    if (shown.isEmpty()) {
+        Text(
+            stringResource(R.string.feature_settings_channels_no_match, query.trim()),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        return
+    }
     ReelsCard {
-        channels.forEachIndexed { index, channel ->
+        shown.forEachIndexed { index, channel ->
             if (index > 0) {
                 HorizontalDivider(
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = DIVIDER_ALPHA),
@@ -238,6 +278,8 @@ private fun ChannelRow(
     channel: String,
     onRemove: () -> Unit
 ) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = ReelsTokens.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
@@ -257,13 +299,40 @@ private fun ChannelRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        IconButton(onClick = onRemove) {
-            Icon(
-                painterResource(ReelsIcons.Delete),
-                contentDescription = stringResource(R.string.feature_settings_channels_remove, channel),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+        Box {
+            IconButton(onClick = { menuOpen = true }) {
+                Icon(
+                    painterResource(ReelsIcons.More),
+                    contentDescription = stringResource(R.string.feature_settings_channels_options, channel),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            OriginMenu(
+                expanded = menuOpen,
+                onDismiss = { menuOpen = false },
+                actions =
+                    listOf(
+                        MenuAction(stringResource(R.string.feature_settings_channels_find), ReelsIcons.Search) {
+                            context.findOnYouTube(channel)
+                        },
+                        MenuAction(
+                            stringResource(R.string.feature_settings_channels_unblock),
+                            ReelsIcons.Delete,
+                            onRemove
+                        )
+                    )
             )
         }
+    }
+}
+
+/** Opens YouTube's search for the name, to check that it is spelled as the channel spells it. */
+private fun Context.findOnYouTube(channel: String) {
+    val search = "https://www.youtube.com/results?search_query=${Uri.encode(channel)}".toUri()
+    try {
+        startActivity(Intent(Intent.ACTION_VIEW, search))
+    } catch (_: ActivityNotFoundException) {
+        // No YouTube app and no browser: nowhere to look it up.
     }
 }
 

@@ -44,4 +44,5 @@
         <item quantity="one">%d blocked</item>
         <item quantity="other">%d blocked</item>
     </plurals>
+    <string name="feature_stats_heart">Streak heart: %1$d of %2$d days full</string>
 </resources>

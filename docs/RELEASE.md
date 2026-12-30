@@ -34,3 +34,9 @@ Internal → closed testing → production at **1 % → 5 % → 20 % → 50 % �
 1. Halt the rollout in Play Console.
 2. If the problem is detection-related, ship a fixed signed rule set first (no app release needed).
 3. Otherwise release a fixed build with a higher `versionCode` (Play can't downgrade).
+
+## GitHub release
+
+1. Copy the build to `apk/ReelsBlocker.apk`, write `.github/release-notes/v<version>.md`, commit and push.
+2. When CI is green: `git tag -a v<version> -m "Reels Blocker <version>"`, then `git push origin v<version>`.
+   `.github/workflows/release.yml` publishes the release with that APK.

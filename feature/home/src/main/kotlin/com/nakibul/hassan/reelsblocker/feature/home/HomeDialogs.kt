@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.HoldToConfirmButton
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.IconBadge
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
@@ -71,15 +72,17 @@ internal fun EmergencyUnlockDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onEvent(HomeEvent.ConfirmEmergency) }, enabled = wait == 0 && matches) {
-                Text(
+            // Held, not tapped (ADR-075): one more moment to change your mind.
+            HoldToConfirmButton(
+                text =
                     if (wait > 0) {
                         stringResource(R.string.feature_home_emergency_wait, wait)
                     } else {
                         stringResource(R.string.feature_home_emergency_confirm)
-                    }
-                )
-            }
+                    },
+                onConfirm = { onEvent(HomeEvent.ConfirmEmergency) },
+                enabled = wait == 0 && matches
+            )
         },
         dismissButton = {
             TextButton(onClick = {

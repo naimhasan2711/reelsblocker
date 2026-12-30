@@ -37,14 +37,18 @@ import com.nakibul.hassan.reelsblocker.core.designsystem.component.BarDatum
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.GLASS_FILL_ALPHA
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.HeroIcon
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.IconBadge
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.LiquidHeart
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalBottomBarInset
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalReelsWindow
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ProvideScrollTilt
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSegmented
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSizes
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.RollingText
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.SectionHeader
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.SkeletonBlock
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.SkeletonHandoff
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.StatTile
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.readableWidth
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
@@ -75,73 +79,106 @@ fun StatsScreen(
         color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground
     ) {
-        Column(
-            modifier =
-                Modifier
-                    // Same insets a Scaffold would apply: never draw under the status or navigation bar.
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = ReelsTokens.spacing.lg, vertical = ReelsTokens.spacing.sm),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+        val scroll = rememberScrollState()
+        ProvideScrollTilt(scroll) {
             Column(
-                modifier = if (LocalReelsWindow.current.twoPane) {
-                    Modifier.widthIn(
-                        max = WIDE_MAX_WIDTH.dp
-                    )
-                } else {
-                    Modifier.readableWidth()
-                },
-                verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)
+                modifier =
+                    Modifier
+                        // Same insets a Scaffold would apply: never draw under the status or navigation bar.
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .verticalScroll(scroll)
+                        .padding(horizontal = ReelsTokens.spacing.lg, vertical = ReelsTokens.spacing.sm),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    text = stringResource(R.string.feature_stats_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(vertical = ReelsTokens.spacing.sm).semantics { heading() }
-                )
-                RangeSelector(state.range, onEvent)
-                val summary = state.summary
-                if (summary == null || state.isEmpty) {
-                    if (!state.loading) EmptyState()
-                } else {
-                    StreakCard(summary.streakDays)
-                    Totals(summary)
-                    val blocked = state.metric == ChartMetric.Blocked
-                    val title =
-                        if (blocked) R.string.feature_stats_chart_title_blocked else R.string.feature_stats_chart_title
-                    val none =
-                        if (blocked) R.string.feature_stats_chart_none_blocked else R.string.feature_stats_chart_none
-                    SectionHeader(stringResource(title))
-                    ReelsCard {
-                        ReelsSegmented(
-                            options =
-                                listOf(
-                                    stringResource(R.string.feature_stats_metric_watched),
-                                    stringResource(R.string.feature_stats_metric_blocked)
-                                ),
-                            selected = ChartMetric.entries.indexOf(state.metric),
-                            onSelect = { onEvent(StatsEvent.SelectMetric(ChartMetric.entries[it])) },
-                            modifier = Modifier.padding(bottom = ReelsTokens.spacing.md)
+                Column(
+                    modifier = if (LocalReelsWindow.current.twoPane) {
+                        Modifier.widthIn(
+                            max = WIDE_MAX_WIDTH.dp
                         )
-                        val total = if (blocked) summary.totalBlocked else summary.totalWatched
-                        if (total == 0) {
-                            // An all-zero chart is an empty box; say what it means instead.
-                            Text(
-                                stringResource(none),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        } else {
-                            DailyChart(summary.days, state.metric, state.selected, onEvent)
-                        }
-                    }
+                    } else {
+                        Modifier.readableWidth()
+                    },
+                    verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)
+                ) {
+                    Text(
+                        text = stringResource(R.string.feature_stats_title),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.padding(vertical = ReelsTokens.spacing.sm).semantics { heading() }
+                    )
+                    RangeSelector(state.range, onEvent)
+                    SkeletonHandoff(state.loading, skeleton = { StatsSkeleton() }) { StatsContent(state, onEvent) }
                 }
+                Spacer(Modifier.height(LocalBottomBarInset.current))
             }
-            Spacer(Modifier.height(LocalBottomBarInset.current))
         }
     }
 }
+
+/** Everything under the range selector. */
+@Composable
+private fun StatsContent(
+    state: StatsUiState,
+    onEvent: (StatsEvent) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)) {
+        val summary = state.summary
+        if (summary == null || state.isEmpty) {
+            EmptyState()
+        } else {
+            StreakCard(summary.streakDays)
+            Totals(summary)
+            val blocked = state.metric == ChartMetric.Blocked
+            val title =
+                if (blocked) R.string.feature_stats_chart_title_blocked else R.string.feature_stats_chart_title
+            val none =
+                if (blocked) R.string.feature_stats_chart_none_blocked else R.string.feature_stats_chart_none
+            SectionHeader(stringResource(title))
+            ReelsCard {
+                ReelsSegmented(
+                    options =
+                        listOf(
+                            stringResource(R.string.feature_stats_metric_watched),
+                            stringResource(R.string.feature_stats_metric_blocked)
+                        ),
+                    selected = ChartMetric.entries.indexOf(state.metric),
+                    onSelect = { onEvent(StatsEvent.SelectMetric(ChartMetric.entries[it])) },
+                    modifier = Modifier.padding(bottom = ReelsTokens.spacing.md)
+                )
+                val total = if (blocked) summary.totalBlocked else summary.totalWatched
+                if (total == 0) {
+                    // An all-zero chart is an empty box; say what it means instead.
+                    Text(
+                        stringResource(none),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    DailyChart(summary.days, state.metric, state.selected, onEvent)
+                }
+            }
+        }
+    }
+}
+
+/** The streak, the four totals and the chart, as grey blocks. */
+@Composable
+private fun StatsSkeleton() {
+    Column(verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)) {
+        SkeletonBlock(Modifier.fillMaxWidth().height(SKELETON_STREAK.dp))
+        repeat(2) {
+            Row(horizontalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.md)) {
+                repeat(2) { SkeletonBlock(Modifier.weight(1f).height(SKELETON_TILE.dp)) }
+            }
+        }
+        SkeletonBlock(Modifier.fillMaxWidth().height(SKELETON_CHART.dp))
+    }
+}
+
+private const val SKELETON_STREAK = 92
+private const val SKELETON_TILE = 132
+private const val SKELETON_CHART = 260
+private const val FULL_HEART_DAYS = 7
 
 @Composable
 private fun RangeSelector(
@@ -169,7 +206,7 @@ private fun StreakCard(days: Int) {
                 content = if (days > 0) colors.onPrimary else colors.onSurfaceVariant,
                 size = ReelsSizes.badgeLarge
             )
-            Column(verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.xxs)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ReelsTokens.spacing.xxs)) {
                 if (days > 0) {
                     RollingText(
                         pluralStringResource(R.plurals.feature_stats_streak, days, days),
@@ -192,6 +229,16 @@ private fun StreakCard(days: Int) {
                     )
                 }
             }
+            // Fills over a week's streak.
+            LiquidHeart(
+                level = days.toFloat() / FULL_HEART_DAYS,
+                description =
+                    stringResource(
+                        R.string.feature_stats_heart,
+                        days.coerceAtMost(FULL_HEART_DAYS),
+                        FULL_HEART_DAYS
+                    )
+            )
         }
     }
 }

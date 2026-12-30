@@ -2,6 +2,7 @@ package com.nakibul.hassan.reelsblocker.core.designsystem.component
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -29,8 +30,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -39,6 +43,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
@@ -55,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
 import kotlin.math.PI
 import kotlin.math.sin
+import kotlinx.coroutines.delay
 
 /**
  * Capsule on/off switch in the liquid glass style (ADR-050): a frosted track when off, a glowing
@@ -88,6 +94,18 @@ fun ReelsSwitch(
             ),
         label = "switchProgress"
     )
+    // Toggle squash (ADR-075): landing presses the thumb flat against the end, then it springs round.
+    val squash = remember { Animatable(0f) }
+    var settled by remember { mutableStateOf(checked) }
+    LaunchedEffect(checked) {
+        if (settled == checked) return@LaunchedEffect
+        settled = checked
+        if (reduced) return@LaunchedEffect
+        squash.snapTo(0f)
+        delay(SQUASH_DELAY_MILLIS)
+        squash.animateTo(1f, tween(SQUASH_MILLIS))
+        squash.animateTo(0f, spring(SQUASH_DAMPING, SQUASH_STIFFNESS))
+    }
     val offTrack = colors.onSurface.copy(alpha = OFF_TRACK_ALPHA)
     // The off track's edge is the outline color at full strength: at 14 % onSurface it was about
     // 1.3:1 on the light theme, too faint to see where the switch is (WCAG 1.4.11 asks for 3:1).
@@ -135,9 +153,12 @@ fun ReelsSwitch(
                     .size((SWITCH_HEIGHT - 2 * THUMB_INSET).dp)
                     .graphicsLayer {
                         translationX = travelPx * progress
-                        // A slight stretch mid-slide gives the thumb some weight.
-                        // Pressing widens it a little too, like a finger pushing on it.
-                        scaleX = 1f + THUMB_STRETCH * sin(PI.toFloat() * progress) + pressGrow
+                        // It stretches along the way and thins a little, as if it kept its volume. Pressing
+                        // widens it too. Both grow from the end it leans on, so it stays inside the track.
+                        val stretch = if (reduced) 0f else sin(PI.toFloat() * progress)
+                        scaleX = 1f + THUMB_STRETCH * stretch + pressGrow - THUMB_SQUASH * squash.value
+                        scaleY = 1f - THUMB_THIN * stretch + THUMB_BULGE * squash.value
+                        transformOrigin = TransformOrigin(progress, 0.5f)
                         shadowElevation = THUMB_ELEVATION.dp.toPx()
                         shape = CircleShape
                     }.background(Color.White, CircleShape)
@@ -336,7 +357,14 @@ private const val THUMB_INSET = 3
 private const val THUMB_ELEVATION = 3
 private const val SWITCH_MILLIS = 280
 private const val SWITCH_REDUCED_MILLIS = 160
-private const val THUMB_STRETCH = 0.12f
+private const val THUMB_STRETCH = 0.36f
+private const val THUMB_THIN = 0.14f
+private const val THUMB_SQUASH = 0.22f
+private const val THUMB_BULGE = 0.10f
+private const val SQUASH_DELAY_MILLIS = 190L
+private const val SQUASH_MILLIS = 80
+private const val SQUASH_DAMPING = 0.38f
+private const val SQUASH_STIFFNESS = 420f
 private const val THUMB_PRESS_GROW = 0.14f
 private const val SWITCH_GLOW = 10
 private const val OFF_TRACK_ALPHA = 0.16f

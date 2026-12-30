@@ -116,6 +116,12 @@ object ReelsIcons {
 
     @DrawableRes val LockOpen = R.drawable.ic_reels_lock_open
 
+    @DrawableRes val Search = R.drawable.ic_reels_search
+
+    @DrawableRes val More = R.drawable.ic_reels_more
+
+    @DrawableRes val Close = R.drawable.ic_reels_close
+
     /** Generic video glyph for YouTube Shorts (no brand logos). */
     @DrawableRes val PlayVideo = R.drawable.ic_reels_play_video
 
@@ -163,6 +169,7 @@ fun ReelsCard(
         modifier =
             modifier
                 .fillMaxWidth()
+                .scrollTilt()
                 // Liquid glass over the ember backdrop; selected cards get orange glass and an orange rim.
                 .glass(CARD_RADIUS, tint = if (selected) colors.primary.copy(alpha = SELECTED_GLASS) else null)
                 .then(if (selected) Modifier.border(ReelsSizes.borderSelected, colors.primary, shape) else Modifier)

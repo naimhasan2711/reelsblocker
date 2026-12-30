@@ -24,7 +24,6 @@
     <string name="feature_settings_channels_add">Block channel</string>
     <string name="feature_settings_channels_section">Blocked · %1$d of %2$d</string>
     <string name="feature_settings_channels_row_subtitle">YouTube channel</string>
-    <string name="feature_settings_channels_remove">Unblock %1$s</string>
     <string name="feature_settings_channels_unblocked">Unblocked %1$s</string>
     <string name="feature_settings_channels_undo">Undo</string>
     <string name="feature_settings_channels_full">You can block up to %1$d channels</string>
@@ -42,8 +41,8 @@
     <string name="feature_settings_battery">Battery</string>
     <string name="feature_settings_battery_ok">No battery restrictions</string>
     <string name="feature_settings_rules">Detection rules</string>
-    <string name="feature_settings_rules_bundled">Version %1$d, built in. Tap to check for updates</string>
-    <string name="feature_settings_rules_remote">Version %1$d, updated online. Tap to check again</string>
+    <string name="feature_settings_rules_bundled">Version %1$d, built in</string>
+    <string name="feature_settings_rules_remote">Version %1$d, updated online</string>
     <string name="feature_settings_rules_checking">Checking for new rules…</string>
     <string name="feature_settings_rules_updated">Updated to rules version %1$d</string>
     <string name="feature_settings_rules_current">Rules are up to date</string>
@@ -70,4 +69,11 @@
     <string name="feature_settings_not_affiliated">Not affiliated with, endorsed by, or sponsored by Google, YouTube, Meta, Instagram, Facebook or TikTok. Their names only say which apps Reels Blocker works with.</string>
     <string name="feature_settings_licenses">Open-source licenses</string>
     <string name="feature_settings_licenses_desc">Plus Jakarta Sans font (SIL Open Font License 1.1)</string>
+    <string name="feature_settings_rules_check">Check for updates</string>
+    <string name="feature_settings_channels_search">Search blocked channels</string>
+    <string name="feature_settings_channels_search_close">Close search</string>
+    <string name="feature_settings_channels_no_match">No blocked channel matches “%1$s”</string>
+    <string name="feature_settings_channels_options">Options for %1$s</string>
+    <string name="feature_settings_channels_find">Find on YouTube</string>
+    <string name="feature_settings_channels_unblock">Unblock</string>
 </resources>

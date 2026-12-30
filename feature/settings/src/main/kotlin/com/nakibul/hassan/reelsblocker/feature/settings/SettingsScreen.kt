@@ -39,7 +39,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nakibul.hassan.reelsblocker.core.designsystem.R as DesignR
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ButtonProgress
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.InfoRow
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalBottomBarInset
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ProgressButton
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsCard
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSnackbarHost
@@ -67,6 +70,7 @@ import com.nakibul.hassan.reelsblocker.core.ui.openBatterySettings
 import com.nakibul.hassan.reelsblocker.core.ui.openKeepAliveSettings
 import com.nakibul.hassan.reelsblocker.core.ui.openNotificationSettings
 import com.nakibul.hassan.reelsblocker.core.ui.readableDuration
+import kotlinx.coroutines.delay
 
 @Composable
 fun SettingsRoute(
@@ -134,8 +138,9 @@ fun SettingsScreen(
         }
     LaunchedEffect(rulesMessage) {
         if (rulesMessage != null) {
-            onEvent(SettingsEvent.RulesResultShown)
+            // Cleared after it was shown: clearing first restarted this effect and cut the message off.
             snackbar.showSnackbar(rulesMessage)
+            onEvent(SettingsEvent.RulesResultShown)
         }
     }
     LaunchedEffect(state.commitmentBlocked) {
@@ -174,7 +179,7 @@ fun SettingsScreen(
                 onEvent,
                 ReliabilityActions(onOpenBattery, onOpenNotifications, onOpenKeepAlive)
             )
-            RulesSection(state.rules, state.rulesChecking) { onEvent(SettingsEvent.CheckRules) }
+            RulesSection(state.rules, state.rulesChecking, state.rulesResult) { onEvent(SettingsEvent.CheckRules) }
             AppearanceSection(state, device, onEvent)
             AboutSection(device, onEvent)
             Spacer(Modifier.height(LocalBottomBarInset.current))
@@ -343,10 +348,27 @@ private fun ReliabilitySection(
 private fun RulesSection(
     rules: RulesStatus,
     checking: Boolean,
+    result: RulesCheckResult?,
     onCheck: () -> Unit
 ) {
+    // The button keeps its check or cross for a moment, then turns back into a button.
+    var resultShown by remember { mutableStateOf(false) }
+    LaunchedEffect(result) {
+        resultShown = false
+        if (result != null) {
+            delay(RESULT_MARK_MILLIS)
+            resultShown = true
+        }
+    }
+    val progress =
+        when {
+            checking -> ButtonProgress.Running
+            result == null || resultShown -> ButtonProgress.Idle
+            result == RulesCheckResult.FAILED -> ButtonProgress.Failed
+            else -> ButtonProgress.Done
+        }
     Section(stringResource(R.string.feature_settings_rules)) {
-        SettingsRow(
+        InfoRow(
             title = stringResource(R.string.feature_settings_rules),
             subtitle =
                 when {
@@ -357,8 +379,21 @@ private fun RulesSection(
 
                     else -> stringResource(R.string.feature_settings_rules_bundled, rules.version)
                 },
-            icon = ReelsIcons.Shield,
-            onClick = onCheck
+            icon = ReelsIcons.Shield
+        )
+        ProgressButton(
+            text = stringResource(R.string.feature_settings_rules_check),
+            progress = progress,
+            statusText =
+                stringResource(
+                    when (progress) {
+                        ButtonProgress.Failed -> R.string.feature_settings_rules_failed
+                        ButtonProgress.Done -> R.string.feature_settings_rules_current
+                        else -> R.string.feature_settings_rules_checking
+                    }
+                ),
+            onClick = onCheck,
+            modifier = Modifier.padding(top = ReelsTokens.spacing.sm)
         )
     }
 }
@@ -464,6 +499,7 @@ private fun LicensesDialog(
 }
 
 private const val LICENSE_MAX_HEIGHT = 420
+private const val RESULT_MARK_MILLIS = 1_400L
 
 @Preview(name = "Dark", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
 @Preview(name = "Light")

@@ -3,7 +3,6 @@ package com.nakibul.hassan.reelsblocker.feature.home
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -39,9 +37,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.IconBadge
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalBottomBarInset
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalReelsWindow
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.ProvideScrollTilt
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsIcons
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ReelsSnackbarHost
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.SectionHeader
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.SkeletonBlock
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.SkeletonHandoff
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.readableWidth
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTheme
 import com.nakibul.hassan.reelsblocker.core.designsystem.theme.ReelsTokens
@@ -106,12 +107,8 @@ fun HomeScreen(
         contentColor = MaterialTheme.colorScheme.onBackground,
         snackbarHost = { ReelsSnackbarHost(snackbar) }
     ) { padding ->
-        if (state.loading) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
-        } else {
-            HomeContent(state, onEvent, Modifier.padding(padding), onOpenChannels)
+        SkeletonHandoff(state.loading, skeleton = { HomeSkeleton() }, modifier = Modifier.padding(padding)) {
+            HomeContent(state, onEvent, onOpenChannels = onOpenChannels)
         }
     }
     if (state.showDisclosure) DisclosureDialog(onEvent)
@@ -130,45 +127,68 @@ internal fun HomeContent(
 ) {
     val spacing = ReelsTokens.spacing
     val window = LocalReelsWindow.current
-    Column(
-        modifier =
-            modifier
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = spacing.lg, vertical = spacing.sm),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        if (window.twoPane) {
-            // Large screens: status on the left, settings on the right.
-            Column(
-                Modifier.widthIn(max = TWO_PANE_MAX_WIDTH.dp),
-                verticalArrangement = Arrangement.spacedBy(spacing.md)
-            ) {
-                Header(state.forChild)
-                HealthBanner(state.health, onFix = { onEvent(HomeEvent.FixProtection) })
-                ParentPinBanner(state.needsParentPin, onEvent)
-                RecentsTip(state, onEvent)
-                Row(horizontalArrangement = Arrangement.spacedBy(spacing.lg)) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.md)) {
-                        HeroCard(state, onEvent)
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.md)) {
-                        SettingsColumn(state, onEvent, onOpenChannels)
+    val scroll = rememberScrollState()
+    ProvideScrollTilt(scroll) {
+        Column(
+            modifier =
+                modifier
+                    .verticalScroll(scroll)
+                    .padding(horizontal = spacing.lg, vertical = spacing.sm),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            if (window.twoPane) {
+                // Large screens: status on the left, settings on the right.
+                Column(
+                    Modifier.widthIn(max = TWO_PANE_MAX_WIDTH.dp),
+                    verticalArrangement = Arrangement.spacedBy(spacing.md)
+                ) {
+                    Header(state.forChild)
+                    HealthBanner(state.health, onFix = { onEvent(HomeEvent.FixProtection) })
+                    ParentPinBanner(state.needsParentPin, onEvent)
+                    RecentsTip(state, onEvent)
+                    Row(horizontalArrangement = Arrangement.spacedBy(spacing.lg)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.md)) {
+                            HeroCard(state, onEvent)
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.md)) {
+                            SettingsColumn(state, onEvent, onOpenChannels)
+                        }
                     }
                 }
+            } else {
+                Column(Modifier.readableWidth(), verticalArrangement = Arrangement.spacedBy(spacing.md)) {
+                    Header(state.forChild)
+                    HealthBanner(state.health, onFix = { onEvent(HomeEvent.FixProtection) })
+                    ParentPinBanner(state.needsParentPin, onEvent)
+                    RecentsTip(state, onEvent)
+                    HeroCard(state, onEvent)
+                    SettingsColumn(state, onEvent, onOpenChannels)
+                }
             }
-        } else {
-            Column(Modifier.readableWidth(), verticalArrangement = Arrangement.spacedBy(spacing.md)) {
-                Header(state.forChild)
-                HealthBanner(state.health, onFix = { onEvent(HomeEvent.FixProtection) })
-                ParentPinBanner(state.needsParentPin, onEvent)
-                RecentsTip(state, onEvent)
-                HeroCard(state, onEvent)
-                SettingsColumn(state, onEvent, onOpenChannels)
-            }
+            Spacer(Modifier.height(LocalBottomBarInset.current))
         }
-        Spacer(Modifier.height(LocalBottomBarInset.current))
     }
 }
+
+/** Home's shape while its first state loads: the header, the hero card and the first app cards. */
+@Composable
+private fun HomeSkeleton() {
+    val spacing = ReelsTokens.spacing
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = spacing.lg, vertical = spacing.sm).readableWidth(),
+        verticalArrangement = Arrangement.spacedBy(spacing.md)
+    ) {
+        SkeletonBlock(Modifier.fillMaxWidth(SKELETON_HEADER_WIDTH).height(SKELETON_HEADER.dp))
+        SkeletonBlock(Modifier.fillMaxWidth().height(SKELETON_HERO.dp))
+        repeat(SKELETON_CARDS) { SkeletonBlock(Modifier.fillMaxWidth().height(SKELETON_CARD.dp)) }
+    }
+}
+
+private const val SKELETON_HEADER_WIDTH = 0.7f
+private const val SKELETON_HEADER = 56
+private const val SKELETON_HERO = 400
+private const val SKELETON_CARD = 180
+private const val SKELETON_CARDS = 2
 
 @Composable
 internal fun SettingsColumn(

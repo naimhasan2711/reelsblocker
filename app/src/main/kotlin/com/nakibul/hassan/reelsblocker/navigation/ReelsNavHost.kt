@@ -6,6 +6,7 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -40,7 +41,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -60,6 +60,7 @@ import androidx.navigation.compose.rememberNavController
 import com.nakibul.hassan.reelsblocker.R
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.GlassBackdrop
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.GlassState
+import com.nakibul.hassan.reelsblocker.core.designsystem.component.GlidingPill
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalBottomBarInset
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.LocalReelsWindow
 import com.nakibul.hassan.reelsblocker.core.designsystem.component.ProvideGlassAccessibility
@@ -169,7 +170,7 @@ private fun NavHostController.openTopLevel(route: Any) =
 
 /**
  * Floating liquid-glass dock (ADR-047): a capsule above the system navigation area, with content
- * refracting through it. The selected tab gets an orange pill; the whole item is the touch target.
+ * refracting through it. An orange pill glides to the selected tab (ADR-075); the whole item is the touch target.
  */
 @Composable
 private fun ReelsDock(
@@ -179,7 +180,7 @@ private fun ReelsDock(
     modifier: Modifier
 ) {
     val press = remember { MutableInteractionSource() }
-    Row(
+    Box(
         modifier =
             modifier
                 .navigationBarsPadding()
@@ -188,12 +189,22 @@ private fun ReelsDock(
                 .fillMaxWidth()
                 .height(DOCK_HEIGHT.dp)
                 .glassSurface(glass, cornerRadius = DOCK_HEIGHT / 2, interactionSource = press)
-                .padding(horizontal = DOCK_INNER_PADDING.dp)
-                .selectableGroup(),
-        verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = DOCK_INNER_PADDING.dp),
+        contentAlignment = Alignment.Center
     ) {
-        TopLevel.entries.forEach { item ->
-            DockItem(item, item == selected, press) { onSelect(item) }
+        GlidingPill(TopLevel.entries.indexOf(selected), TopLevel.entries.size) {
+            Box(
+                Modifier
+                    .align(Alignment.Center)
+                    .fillMaxWidth()
+                    .height(DOCK_ITEM_HEIGHT.dp)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = SELECTED_PILL_ALPHA), CircleShape)
+            )
+        }
+        Row(Modifier.fillMaxWidth().selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+            TopLevel.entries.forEach { item ->
+                DockItem(item, item == selected, press) { onSelect(item) }
+            }
         }
     }
 }
@@ -206,14 +217,16 @@ private fun RowScope.DockItem(
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val content = if (selected) colors.primary else colors.onSurface.copy(alpha = UNSELECTED_ALPHA)
+    val content by animateColorAsState(
+        if (selected) colors.primary else colors.onSurface.copy(alpha = UNSELECTED_ALPHA),
+        label = "dockItem"
+    )
     Column(
         modifier =
             Modifier
                 .weight(1f)
                 .height(DOCK_ITEM_HEIGHT.dp)
                 .clip(CircleShape)
-                .background(if (selected) colors.primary.copy(alpha = SELECTED_PILL_ALPHA) else Color.Transparent)
                 .selectable(
                     selected = selected,
                     interactionSource = interactionSource,

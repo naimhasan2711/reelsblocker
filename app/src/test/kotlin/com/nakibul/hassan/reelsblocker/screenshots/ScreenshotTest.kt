@@ -54,11 +54,11 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = PHONE)
-class ScreenshotTest {
+abstract class ScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun shot(
+    protected fun shot(
         name: String,
         dark: Boolean = true,
         solidBars: Boolean = false,
@@ -70,108 +70,11 @@ class ScreenshotTest {
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
 
-    // region Phone, dark and light
-
-    @Test fun homeLimitDark() = shot("phone_home_limit_dark") { HomeFramed() }
-
-    @Test fun homeLimitLight() = shot("phone_home_limit_light", dark = false) { HomeFramed() }
-
-    @Test fun homeSolidBars() = shot("phone_home_limit_solid_bars_dark", solidBars = true) { HomeFramed() }
-
-    @Test fun homeLocked() = shot("phone_home_locked_light", dark = false) { HomeFramed(LOCKED) }
-
-    @Test fun stats() = shot("phone_stats_dark") { ReelsFrame(TopLevel.Stats, {}) { StatsScreen(STATS, {}, it) } }
-
-    @Test fun settings() = shot("phone_settings_dark") { SettingsFramed() }
-
-    @Test fun schedules() = shot("phone_schedules_light", dark = false) { ScheduleScreen(SCHEDULES, {}, {}) }
-
-    @Test fun channels() =
-        shot("phone_channels_dark") {
-            BlockedChannelsScreen(
-                BlockedChannelsUiState(listOf("Fixture Channel", "Morning Show", "Late Night Clips"), loading = false),
-                {},
-                {}
-            )
-        }
-
-    @Test fun channelsEmpty() =
-        shot("phone_channels_empty_light", dark = false) {
-            BlockedChannelsScreen(BlockedChannelsUiState(loading = false), {}, {})
-        }
-
-    @Test fun lock() = shot("phone_lock_dark") { LockScreen(LockUiState(pinSet = true), {}, {}) }
-
-    @Test fun onboardingWelcome() = shot("phone_onboarding_welcome_dark") {
-        OnboardingScreen(OnboardingUiState(), {}, "vivo")
-    }
-
-    @Test fun overlay() = shot("phone_blocked_overlay_dark") { Overlay() }
-
-    // endregion
-
-    // region 200 % font
-
-    @Config(fontScale = 2f)
-    @Test
-    fun homeLargeFont() = shot("font200_home_limit_dark") { HomeFramed() }
-
-    @Config(fontScale = 2f)
-    @Test
-    fun statsLargeFont() = shot("font200_stats_dark") { ReelsFrame(TopLevel.Stats, {}) { StatsScreen(STATS, {}, it) } }
-
-    @Config(fontScale = 2f)
-    @Test
-    fun settingsLargeFont() = shot("font200_settings_dark") { SettingsFramed() }
-
-    @Config(fontScale = 2f)
-    @Test
-    fun lockLargeFont() = shot("font200_lock_dark") { LockScreen(LockUiState(pinSet = true), {}, {}) }
-
-    @Config(fontScale = 2f)
-    @Test
-    fun onboardingLargeFont() =
-        shot("font200_onboarding_mode_dark") {
-            OnboardingScreen(OnboardingUiState(page = OnboardingPage.entries.lastIndex), {}, "vivo")
-        }
-
-    @Config(fontScale = 2f)
-    @Test
-    fun overlayLargeFont() = shot("font200_blocked_overlay_dark") { Overlay() }
-
-    // endregion
-
-    // region Tablet and landscape
-
-    @Config(qualifiers = TABLET)
-    @Test
-    fun tabletHome() = shot("tablet_home_limit_dark") { HomeFramed() }
-
-    @Config(qualifiers = TABLET)
-    @Test
-    fun tabletStats() = shot("tablet_stats_light", dark = false) {
-        ReelsFrame(TopLevel.Stats, {}) { StatsScreen(STATS, {}, it) }
-    }
-
-    @Config(qualifiers = TABLET)
-    @Test
-    fun tabletSettings() = shot("tablet_settings_dark") { SettingsFramed() }
-
-    @Config(qualifiers = LANDSCAPE)
-    @Test
-    fun landscapeHome() = shot("landscape_home_limit_dark") { HomeFramed() }
-
-    @Config(qualifiers = LANDSCAPE)
-    @Test
-    fun landscapeOverlay() = shot("landscape_blocked_overlay_dark") { Overlay() }
-
-    // endregion
+    @Composable
+    protected fun HomeFramed(state: HomeUiState = LIMIT) = ReelsFrame(TopLevel.Home, {}) { HomeScreen(state, {}, it) }
 
     @Composable
-    private fun HomeFramed(state: HomeUiState = LIMIT) = ReelsFrame(TopLevel.Home, {}) { HomeScreen(state, {}, it) }
-
-    @Composable
-    private fun SettingsFramed() =
+    protected fun SettingsFramed() =
         ReelsFrame(TopLevel.Settings, {}) {
             SettingsScreen(
                 state =
@@ -195,11 +98,11 @@ class ScreenshotTest {
         }
 
     @Composable
-    private fun Overlay() = BlockedOverlayContent(lockInfo = {
+    protected fun Overlay() = BlockedOverlayContent(lockInfo = {
         LockInfo(Duration.ofMinutes(83), lockAllYouTube = true)
     }, onClose = {})
 
-    private companion object {
+    protected companion object {
         const val SETTLE_MS = 2_000L
         val HEALTHY = ProtectionHealth(serviceEnabled = true, serviceRunning = true)
         val LIMIT =
@@ -245,6 +148,100 @@ class ScreenshotTest {
                     )
             )
     }
+}
+
+/** Phone, dark and light. One class per group, so the groups run at the same time (see `maxParallelForks`). */
+class PhoneScreenshotTest : ScreenshotTest() {
+    @Test fun homeLimitDark() = shot("phone_home_limit_dark") { HomeFramed() }
+
+    @Test fun homeLimitLight() = shot("phone_home_limit_light", dark = false) { HomeFramed() }
+
+    @Test fun homeSolidBars() = shot("phone_home_limit_solid_bars_dark", solidBars = true) { HomeFramed() }
+
+    @Test fun homeLocked() = shot("phone_home_locked_light", dark = false) { HomeFramed(LOCKED) }
+
+    @Test fun stats() = shot("phone_stats_dark") { ReelsFrame(TopLevel.Stats, {}) { StatsScreen(STATS, {}, it) } }
+
+    @Test fun settings() = shot("phone_settings_dark") { SettingsFramed() }
+
+    @Test fun schedules() = shot("phone_schedules_light", dark = false) { ScheduleScreen(SCHEDULES, {}, {}) }
+
+    @Test fun channels() =
+        shot("phone_channels_dark") {
+            BlockedChannelsScreen(
+                BlockedChannelsUiState(listOf("Fixture Channel", "Morning Show", "Late Night Clips"), loading = false),
+                {},
+                {}
+            )
+        }
+
+    @Test fun channelsEmpty() =
+        shot("phone_channels_empty_light", dark = false) {
+            BlockedChannelsScreen(BlockedChannelsUiState(loading = false), {}, {})
+        }
+
+    @Test fun lock() = shot("phone_lock_dark") { LockScreen(LockUiState(pinSet = true), {}, {}) }
+
+    @Test fun onboardingWelcome() = shot("phone_onboarding_welcome_dark") {
+        OnboardingScreen(OnboardingUiState(), {}, "vivo")
+    }
+
+    @Test fun overlay() = shot("phone_blocked_overlay_dark") { Overlay() }
+}
+
+/** 200 % font. */
+class LargeFontScreenshotTest : ScreenshotTest() {
+    @Config(fontScale = 2f)
+    @Test
+    fun homeLargeFont() = shot("font200_home_limit_dark") { HomeFramed() }
+
+    @Config(fontScale = 2f)
+    @Test
+    fun statsLargeFont() = shot("font200_stats_dark") { ReelsFrame(TopLevel.Stats, {}) { StatsScreen(STATS, {}, it) } }
+
+    @Config(fontScale = 2f)
+    @Test
+    fun settingsLargeFont() = shot("font200_settings_dark") { SettingsFramed() }
+
+    @Config(fontScale = 2f)
+    @Test
+    fun lockLargeFont() = shot("font200_lock_dark") { LockScreen(LockUiState(pinSet = true), {}, {}) }
+
+    @Config(fontScale = 2f)
+    @Test
+    fun onboardingLargeFont() =
+        shot("font200_onboarding_mode_dark") {
+            OnboardingScreen(OnboardingUiState(page = OnboardingPage.entries.lastIndex), {}, "vivo")
+        }
+
+    @Config(fontScale = 2f)
+    @Test
+    fun overlayLargeFont() = shot("font200_blocked_overlay_dark") { Overlay() }
+}
+
+/** Tablet and landscape. */
+class WideScreenshotTest : ScreenshotTest() {
+    @Config(qualifiers = TABLET)
+    @Test
+    fun tabletHome() = shot("tablet_home_limit_dark") { HomeFramed() }
+
+    @Config(qualifiers = TABLET)
+    @Test
+    fun tabletStats() = shot("tablet_stats_light", dark = false) {
+        ReelsFrame(TopLevel.Stats, {}) { StatsScreen(STATS, {}, it) }
+    }
+
+    @Config(qualifiers = TABLET)
+    @Test
+    fun tabletSettings() = shot("tablet_settings_dark") { SettingsFramed() }
+
+    @Config(qualifiers = LANDSCAPE)
+    @Test
+    fun landscapeHome() = shot("landscape_home_limit_dark") { HomeFramed() }
+
+    @Config(qualifiers = LANDSCAPE)
+    @Test
+    fun landscapeOverlay() = shot("landscape_blocked_overlay_dark") { Overlay() }
 }
 
 private const val PHONE = "w393dp-h851dp-xxhdpi"

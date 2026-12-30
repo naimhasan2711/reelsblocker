@@ -100,7 +100,7 @@
     <string name="feature_home_emergency_phrase">I choose to watch now</string>
     <string name="feature_home_emergency_field">Type the sentence</string>
     <string name="feature_home_emergency_wait">Wait %1$d s</string>
-    <string name="feature_home_emergency_confirm">Unlock</string>
+    <string name="feature_home_emergency_confirm">Hold to unlock</string>
     <string name="feature_home_emergency_done">Unlocked. Your count starts again from zero.</string>
     <string name="feature_home_emergency_none_left">No emergency unlocks left today</string>
     <string name="feature_home_emergency_parent">Unlock with parent PIN</string>

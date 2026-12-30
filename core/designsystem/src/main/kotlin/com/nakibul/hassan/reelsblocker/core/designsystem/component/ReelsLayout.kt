@@ -5,6 +5,7 @@ package com.nakibul.hassan.reelsblocker.core.designsystem.component
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -87,7 +89,9 @@ fun PrimaryButton(
     val press = remember { MutableInteractionSource() }
     Box(
         modifier =
-            (if (enabled) modifier.glow(CircleShape) else modifier)
+            modifier
+                .magnetic(enabled)
+                .then(if (enabled) Modifier.glow(CircleShape) else Modifier)
                 .fillMaxWidth()
                 .heightIn(min = PRIMARY_BUTTON_HEIGHT.dp)
                 // Orange liquid glass: tinted strongly enough that the label always reads.
@@ -126,6 +130,7 @@ fun SecondaryButton(
     Box(
         modifier =
             modifier
+                .magnetic()
                 .heightIn(min = PRIMARY_BUTTON_HEIGHT.dp)
                 .glass(PRIMARY_BUTTON_HEIGHT / 2, interactionSource = press)
                 .clip(CircleShape)
@@ -214,7 +219,7 @@ fun <T> ReelsChipGrid(
     }
 }
 
-/** Glass segmented control: one capsule, the selected option is an orange glass pill. */
+/** Glass segmented control: one capsule, with an orange glass pill that glides to the selected option. */
 @Composable
 fun ReelsSegmented(
     options: List<String>,
@@ -223,45 +228,63 @@ fun ReelsSegmented(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .heightIn(min = SEGMENT_HEIGHT.dp)
-                .glass(SEGMENT_HEIGHT / 2)
-                .padding(SEGMENT_INSET.dp)
-                .selectableGroup(),
-        verticalAlignment = Alignment.CenterVertically
+    Box(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = SEGMENT_HEIGHT.dp)
+            .glass(SEGMENT_HEIGHT / 2)
+            .padding(SEGMENT_INSET.dp)
     ) {
-        options.forEachIndexed { index, option ->
-            val isSelected = index == selected
+        GlidingPill(selected, options.size) {
             Box(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .heightIn(min = (SEGMENT_HEIGHT - 2 * SEGMENT_INSET).dp)
-                        .clip(CircleShape)
-                        .then(
-                            if (isSelected) {
-                                Modifier.glass(
-                                    SEGMENT_HEIGHT / 2,
-                                    tint = colors.primary.copy(alpha = SELECTED_CHIP_GLASS)
-                                )
-                            } else {
-                                Modifier
-                            }
-                        )
-                        .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(index) }),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    option,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (isSelected) colors.onPrimary else colors.onSurface
+                Modifier
+                    .fillMaxSize()
+                    .glass(SEGMENT_HEIGHT / 2, tint = colors.primary.copy(alpha = SELECTED_CHIP_GLASS))
+            )
+        }
+        Row(Modifier.fillMaxWidth().selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+            options.forEachIndexed { index, option ->
+                val isSelected = index == selected
+                val textColor by animateColorAsState(
+                    if (isSelected) colors.onPrimary else colors.onSurface,
+                    label = "segmentText"
                 )
+                Box(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = (SEGMENT_HEIGHT - 2 * SEGMENT_INSET).dp)
+                            .clip(CircleShape)
+                            .selectable(
+                                selected = isSelected,
+                                interactionSource = null,
+                                // The gliding pill is the feedback; a ripple under it would only smear it.
+                                indication = null,
+                                role = Role.Tab,
+                                onClick = { onSelect(index) }
+                            ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        option,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = textColor
+                    )
+                }
             }
         }
     }
+}
+
+/** Static row in a settings card: icon, title and value text, nothing to tap. */
+@Composable
+fun InfoRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    @DrawableRes icon: Int? = null,
+    subtitle: String? = null
+) {
+    RowFrame(modifier, icon, title, subtitle) {}
 }
 
 /** Navigation row in a settings card: icon, title, optional value text and a chevron. */

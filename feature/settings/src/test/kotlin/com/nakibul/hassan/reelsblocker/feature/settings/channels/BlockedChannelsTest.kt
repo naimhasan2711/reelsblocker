@@ -125,9 +125,32 @@ class BlockedChannelsTest {
         compose.onNodeWithContentDescription("Block channel").assertIsNotEnabled()
         compose.onNodeWithText("fixture channel").performTextReplacement("Another One")
         compose.onNodeWithContentDescription("Block channel").performClick()
-        compose.onNodeWithContentDescription("Unblock Fixture Channel").performClick()
+        compose.onNodeWithContentDescription("Options for Fixture Channel").performClick()
+        compose.onNodeWithText("Find on YouTube").assertExists()
+        compose.onNodeWithText("Unblock").performClick()
         assertTrue(BlockedChannelsEvent.Add("Another One") in events)
         assertTrue(BlockedChannelsEvent.Remove("Fixture Channel") in events)
+    }
+
+    @Test
+    fun searchFiltersTheListAndClosingShowsItAllAgain() {
+        compose.setContent {
+            ReelsTheme {
+                BlockedChannelsScreen(
+                    BlockedChannelsUiState(listOf("Fixture Channel", "Morning Show"), loading = false),
+                    {},
+                    {}
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("Search blocked channels").performClick()
+        compose.onNodeWithContentDescription("Search blocked channels").performTextInput("morn")
+        compose.onNodeWithText("Morning Show").assertExists()
+        compose.onNodeWithText("Fixture Channel").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Search blocked channels").performTextInput("zzz")
+        compose.onNodeWithText("No blocked channel matches", substring = true).assertExists()
+        compose.onNodeWithContentDescription("Close search").performClick()
+        compose.onNodeWithText("Fixture Channel").assertExists()
     }
 
     @Test

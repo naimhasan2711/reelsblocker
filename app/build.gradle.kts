@@ -6,6 +6,9 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
+/** One process per group in ScreenshotTest.kt. */
+val screenshotForks = 3
+
 /** Whether the upload signing key is configured (set in signingConfigs below). */
 var hasUploadKey = false
 
@@ -95,3 +98,6 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
 }
+
+// The screenshot classes are slow and independent: run them side by side, in separate processes.
+tasks.withType<Test>().configureEach { maxParallelForks = screenshotForks }
