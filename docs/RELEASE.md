@@ -19,7 +19,7 @@
 Every push and pull request runs `.github/workflows/ci.yml` (ktlint, detekt, debug build, unit tests,
 informational screenshot comparison). The release workflow below is planned, not written yet.
 
-Tag `vX.Y.Z` on `main` → `.github/workflows/release.yml`:
+Not set up yet. Planned as its own workflow, separate from the GitHub release below:
 placeholder check → full verification → signed AAB → Play **internal** track → artifacts
 (AAB, R8 mapping, CycloneDX SBOM).
 
